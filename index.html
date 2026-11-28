@@ -34,10 +34,10 @@ A.push([['빠른승진','폰이 3칸 앞에서 승급해요. 퀸은 될 수 없�
 CH.push({n:'킹',t:'왕을 테마로 한 캐릭터',i:art(['............','.....o.....o','....ogo...og','....oggo.ogg','....ogggoggg','....oggggggg','....ogrggbgr','....oooooooo','....ohssssss','....ohsoosss','....ohswosss','....ohssssss','....ohhhsssd','.....ohhhooh','.....ohhhhhh','...oowwhhhhh','..orrwwwhhhh','.orrrwowwhhg','.orrrwwwrrgg','.ooooooooooo'],P)});
 A.push([['민주주의','내 폰이 하나도 안 남으면 패배. 체크·체크메이트가 없고 킹이 제거돼도 지지 않아요'],['혁명군','폰이 바로 앞의 기물도 공격할 수 있어요'],['연결된 몸','좌우 순서로 이웃한 폰끼리 체인. 3칸 이상 멀어질 수 없어요'],['순고한 희생','내 폰을 잡은 기물도 함께 제거돼요'],['성공하면 혁명 실패하면 반역','50%: 모든 폰이 킹처럼 이동. 50%: 무작위 내 폰 4개 제거']]);
 CH.push({n:'혁명가',t:'혁명을 테마로 한 캐릭터',i:art(['............','.......ooooo','.....oorrrrr','....orrrrrrr','...orrrrrryr','...orrrrryyy','...ooooooooo','....ohssssss','....ohssssss','....ohsoosss','....ohswosss','....ohssssss','.....osssssd','.....ossoooo','......osssss','....orrrrrrr','..ohhorrrrrr','.ohhhhorrrwr','.ohhyhhorrhh','.ooooooooooo'],P)});
-const C=[['대폭팔','내 폰 제거 시 3×3 폭발 (킹·퀸 면역, 연쇄 없음)'],['되살아난 망령','체크메이트되거나 킹이 제거되면 시작 위치에서 1회 부활 (부활하지 못하면 패배)'],['엄청난 스피드','공격받을 때 10%로 생존, 공격자는 바로 앞에서 정지'],['몽골리아','내 폰→나이트'],['승진누락','킹·퀸 외 전부 폰'],['쑥쑥','폰이 최대 3칸 전진'],['도둑','폰이 잡은 기물로 변신'],['킹타워','킹 이동 범위 5×5 (기물은 넘지 못하고 캐슬링 불가)']];
+const C=[['대폭팔','내 폰 제거 시 3×3 폭발 (킹·퀸 면역, 연쇄 없음)'],['되살아난 망령','체크메이트되거나 킹이 제거되면 시작 위치에서 1회 부활 (부활하지 못하면 패배)'],['엄청난 스피드','공격받을 때 10%로 생존, 공격자는 바로 앞에서 정지'],['몽골리아','내 폰→나이트'],['승진누락','킹·퀸 외 전부 폰'],['쑥쑥','폰이 최대 3칸 전진'],['도둑','폰이 잡은 기물로 변신'],['킹타워','킹 이동 범위 5×5 (기물은 넘지 못하고 캐슬링 불가). 킹만 남아도 패배하지 않아요']];
 /* 규칙 */
 const sac=(S,q)=>q.t=='P'&&has(S,q.c,'u33'),dist=(a,b)=>Math.max(Math.abs(a%8-b%8),Math.abs((a>>3)-(b>>3)));
-function lost(S,c){const m=S.b.filter(p=>p&&p.c==c);if(has(S,c,'u30'))return!m.some(p=>p.t=='P');return!m.some(p=>p.t=='K')||S.com&&m.length==1}
+function lost(S,c){const m=S.b.filter(p=>p&&p.c==c);if(has(S,c,'u30'))return!m.some(p=>p.t=='P');return!m.some(p=>p.t=='K')||S.com&&m.length==1&&!has(S,c,'c7')}
 const big=(S,c)=>has(S,c,'c7')||has(S,c,'u21'),last=(S,c,t)=>has(S,c,'u20')?(c=='w'?t<32:t>=32):(c=='w'?t<8:t>55);
 const has=(S,c,k)=>S.aug[c].includes(k),ch=(S,c,i)=>has(S,c,'u'+S.ch[c]+i);
 function init(hc,com){const S={com,ch:hc,b:Array(64).fill(null),turn:'w',ply:1,aug:{w:[],b:[]},used:{},gone:[],r:0,phase:'pick',log:''};[...'RNBQKBNR'].forEach((t,x)=>{for(const[i,k,c]of[[x,t,'b'],[8+x,'P','b'],[48+x,'P','w'],[56+x,t,'w']])S.b[i]={t:k,c,o:i,d:0}});S.id=Math.random();if(com)offer(S);else S.phase='play';return S}
@@ -154,7 +154,7 @@ if(scr=='menu')h=`<h1>체스</h1><p class="c"><img class="face" src="${CH[mc].i}
 if(scr=='start')h='<h1>게임 시작</h1>'+big([btn('일반 체스',"enter('match',{com:false})",busy),btn('AI 대전',"go('ai')"),btn('증강 체스',"enter('match',{com:true})",busy),btn('증강 설명서',"go('guide')"),back('menu')]);
 if(scr=='char')h='<h1>캐릭터 선택</h1><p class="c">베타 기간에는 모든 캐릭터를 쓸 수 있어요.</p>'+faces()+big([prev('menu')]);
 if(scr=='info'){const c=CH[look];h=`<h1>${c.n}</h1><p class="c"><img class="face" src="${c.i}" alt="${c.n}"><br>${c.t}</p>${big([btn(mc==look?'선택한 캐릭터':'이 캐릭터 선택',`choose(${look})`)])}<h2>고유 증강</h2><p>증강 체스를 시작하면 이 중 3개가 나오고 1개를 골라요.</p>${list(A[look])}${big([prev('char')])}`}
-if(scr=='guide')h='<h1>증강 설명서</h1><p class="c">증강 체스의 5번째·10번째 턴에 나오는 공용 증강이에요.<br>증강 체스에서는 킹만 남으면 패배해요.</p>'+list(C)+big([prev('start')]);
+if(scr=='guide')h='<h1>증강 설명서</h1><p class="c">증강 체스의 5번째·10번째 턴에 나오는 공용 증강이에요.<br>증강 체스에서는 킹만 남으면 패배해요(킹타워 선택자는 예외).</p>'+list(C)+big([prev('start')]);
 if(scr=='ai')h=`<h1>AI 대전</h1><p>대국 시간</p>${TIME()}<p>AI 난이도</p>${seg('lv',LV.map((t,i)=>[i,t]))}<p>모드</p>${MODE()}<div class="row">${btn('확인','startAI()')}${back('start')}</div>`;
 if(scr=='custom')h=`<h1>사용자 설정</h1><div class="row"><input maxlength="12" placeholder="비밀번호 1~12자리" aria-label="비밀번호" value="${esc(key)}" oninput="key=this.value=this.value.replace(/[<>&&quot;' ]/g,'')">${btn('입장',"room('join')")}</div><p>방을 만들 때 적용할 룰</p>${MODE()}${TIME()}${seg('col',[['w','방장 백'],['b','방장 흑']])}<div class="row">${btn('방 만들기',"room('create')")}${back('menu')}</div>`;
 if(scr=='wait')h=`<h1>상대를 기다리는 중</h1>${big([btn('취소','leave()')])}`;
