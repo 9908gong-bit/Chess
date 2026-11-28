@@ -8,7 +8,12 @@ function settle(r){
   if(!r.left&&S.phase!='end')return;
   const t=String(S.win||''),win=r.left?(r.left=='w'?'b':'w'):t.startsWith('백')?'w':t.startsWith('흑')?'b':null;
   r.paid={};
-  if(!win||!(S.ply>10)||Date.now()-r.start<auth.MIN_SEC*1000)return;
+  const valid=S.ply>10&&Date.now()-r.start>=auth.MIN_SEC*1000;
+  if(r.auto&&r.com)for(const id of[r.h,r.u]){ // 증강체스 매칭만 연승 기록
+    const won=((id==r.h)==(r.col=='w')?'w':'b')==win;
+    if(!won||valid)auth.streak(id,won).catch(e=>console.error('연승 기록 실패',id,e.message));
+  }
+  if(!win||!valid)return;
   for(const id of[r.h,r.u]){
     const c=(id==r.h)==(r.col=='w')?'w':'b';
     if(r.left==c)continue; // 탈주자는 지급 없음
@@ -65,7 +70,7 @@ function api(m){
   settle(r);
   if(r.v!=before)wake(r.code);
   const{seen,h,u,key,paid,start,...pub}=r,other=host?u:h;
-  return{...pub,build:8,reward:paid?paid[pid]||0:undefined,host,joined:!!u,idle:other?(now-seen[other])/1000:0};
+  return{...pub,build:9,reward:paid?paid[pid]||0:undefined,host,joined:!!u,idle:other?(now-seen[other])/1000:0};
 }
 const server=http.createServer((q,s)=>{
   if(q.method=='POST'&&q.url=='/api'){
