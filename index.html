@@ -150,7 +150,7 @@ function begin(chs,com,min){const S=init(chs,com);S.tm={w:min*6e4,b:min*6e4};S.n
 function startAI(){mode='ai';me=rnd(2)?'w':'b';setG(begin({[me]:mc,[O[me]]:rnd(CH.length)},opt.com,opt.min));scr='game';draw();aiTurn()}
 function aiTurn(){const g=G;if(mode!='ai'||g.phase!='play'||g.turn==me)return;setTimeout(()=>{if(G!==g||g.phase!='play')return;const m=think(g,has(g,g.turn,'u41')?5:opt.lv);if(m)play(...m)},g.dragon?4000:1300)}
 function play(f,t,pr){const S=copy(G);S.tm[S.turn]=Math.max(0,left(S.turn));move(S,f,t,pr);commit(S)}
-const sleep=t=>new Promise(f=>setTimeout(f,t)),aug=a=>a[0]=='c'?C[+a[1]]:A[+a[1]]?.[+a[2]];
+const sleep=t=>new Promise(f=>setTimeout(f,t)),aug=a=>a[0]=='c'?C[+a.slice(1)]:A[+a.slice(1,-1)]?.[+a.slice(-1)];
 function showAug(c,n){const d=aug(G.aug[c][n]);if(d)$('#tip').innerHTML=`<div class="aug"><h2>${d[0]}</h2><p>${d[1]}</p><button>닫기</button></div>`}
 let sending=0,picked=null;
 async function push(u){const c=code;while(c&&c==code){try{const r=await api({a:'sync',code:c,u});return c==code?r:null}catch{msg='서버에 다시 연결하는 중';draw();await sleep(1000)}}}
