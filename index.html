@@ -28,7 +28,7 @@ const CH=[{n:'도박사',t:'카지노와 도박을 테마로 한 캐릭터',i:ar
 {n:'건축가',t:'건축과 설계를 테마로 한 캐릭터',i:art(['............','........oooo','......ooyyye','.....oyyyyye','....oyywyyye','....oyyyyyye','..oooooooooo','..oeeeeeeeee','....ohssssss','....ohooooos','....ohowboos','.....sooooss','.....osssood','......ooooss','...oobbobbbb','..obbbnbbwbb','.owwobnbbbwb','.owbobnbyyyy','.owwobnbbbbb','.ooooooooooo'],P)}];
 const SH={P:['......','......','....oo','...off','...off','....of','...ofs','...ofs','..offs','..offs','.offfs','.ooooo'],N:['......','....o.','...ofo','..offf','.ofoff','offfff','ooooff','...off','..offs','..offs','.offfs','.ooooo'],B:['.....o','....of','...off','..offo','..offo','..offf','...off','....of','...ofs','..offs','.offfs','.ooooo'],R:['......','.oo.oo','.ofoof','.offff','..offf','..offs','..offs','..offs','..offs','.offfs','offfff','oooooo'],Q:['.....o','.o..of','ofo.of','.ofoof','.offff','..offf','..ofss','...off','..offs','..offs','.offfs','.ooooo'],K:['.....o','....of','.....o','..oo.o','.offof','offffo','offfff','.offff','..osss','..offs','.offfs','.ooooo']};
 const IM={};for(const t in SH){IM['w'+t]=art(SH[t],{o:'#231b2e',f:'#fffaf0',s:'#cdb98d'});IM['b'+t]=art(SH[t],{o:'#0b0710',f:'#59417a',s:'#33244a'})}
-const A=[[['도박','50%: 킹 외 전부 제거. 50%: 킹 외 전부 고른 기물로 변신'],['주사위','1 폰→퀸 / 2~3 나이트→폰 / 4~5 룩→폰 / 6 패배'],['올인!!','폰 8개를 앞줄에 추가'],['밑장빼기','처음 제거된 내 기물 1회 부활'],['퍼팩트','2칸 이상 이동한 아군 5개가 대각선으로 이어지면 상대 폰 전멸']],
+const A=[[['도박','50%: 킹·폰을 제외한 내 기물 전부 제거. 50%: 그 기물들이 고른 기물(나이트·룩·비숍·퀸)로 변신'],['주사위','1 폰→퀸 / 2~3 나이트→폰 / 4~5 룩→폰 / 6 패배'],['올인!!','폰 8개를 앞줄에 추가'],['밑장빼기','처음 제거된 내 기물 1회 부활'],['퍼팩트','2칸 이상 이동한 아군 5개가 대각선으로 이어지면 상대 폰 전멸']],
 [['건축','비숍→룩'],['처음이 완벽하다','아무 효과 없음'],['최고의 디자인','무작위 폰 3개→룩'],['방어는 최고의 공격','나이트→룩'],['방패병','승진하면 반드시 룩']]];
 A.push([['빠른승진','폰이 3칸 앞에서 승급해요. 퀸은 될 수 없어요'],['싸움꾼','킹의 이동·공격 범위가 5×5. 아군 기물은 뛰어넘어요'],['뇌물','상대 폰 0~4개가 무작위로 내 편이 되어 서로 다른 내 폰 앞에 놓여요'],['왕의명마','나이트의 이동·공격이 3칸+2칸'],['일부다처제','무작위 내 폰 2개가 퀸이 돼요']]);
 CH.push({n:'킹',t:'왕을 테마로 한 캐릭터',i:art(['............','.....o.....o','....ogo...og','....oggo.ogg','....ogggoggg','....oggggggg','....ogrggbgr','....oooooooo','....ohssssss','....ohsoosss','....ohswosss','....ohssssss','....ohhhsssd','.....ohhhooh','.....ohhhhhh','...oowwhhhhh','..orrwwwhhhh','.orrrwowwhhg','.orrrwwwrrgg','.ooooooooooo'],P)});
@@ -41,7 +41,7 @@ function offer(S){const mix=a=>a.sort(()=>Math.random()-.5);if(!S.r)S.offer={w:m
 function apply(S,c,v){const[i,type]=String(v).split(':'),k=+i,mine=S.b.filter(p=>p&&p.c==c),turn=(f,t)=>mine.filter(p=>p.t==f).forEach(p=>p.t=t),del=f=>S.b=S.b.map(p=>p&&f(p)?null:p);
 S.aug[c].push(S.r?'c'+k:'u'+S.ch[c]+k);
 if(S.r){S.gone.push(k);if(k==3)turn('P','N');if(k==4)mine.forEach(p=>{if(!'KQ'.includes(p.t))p.t='P'})}
-else if(S.ch[c]==0){if(k==0){if(rnd(2)){del(p=>p.c==c&&p.t!='K');S.log+=KO[c]+' 도박 실패! '}else{mine.forEach(p=>{if(p.t!='K')p.t=TN[type]?type:'P'});S.log+=KO[c]+' 도박 성공! '}}
+else if(S.ch[c]==0){if(k==0){if(rnd(2)){del(p=>p.c==c&&!'KP'.includes(p.t));S.log+=KO[c]+' 도박 실패! '}else{mine.forEach(p=>{if(!'KP'.includes(p.t))p.t=['N','R','B','Q'].includes(type)?type:'Q'});S.log+=KO[c]+' 도박 성공! '}}
 if(k==1){const d=1+rnd(6);S.log+=KO[c]+' 주사위 '+d+'! ';if(d==1)turn('P','Q');else if(d<4)turn('N','P');else if(d<6)turn('R','P');else del(p=>p.c==c&&p.t=='K')}
 if(k==2)for(let x=0;x<8;x++){const j=(c=='w'?40:16)+x;S.b[j]=S.b[j]||{t:'P',c,o:j,d:0}}}
 else if(S.ch[c]==2){const mix=a=>a.sort(()=>Math.random()-.5),find=f=>S.b.map((p,i)=>p&&f(p)?i:-1).filter(i=>i>=0);
@@ -67,7 +67,7 @@ if(p.t=='P'&&last(S,p.c,t))p.t=S.ch[p.c]==1&&ch(S,p.c,4)?'R':has(S,p.c,'u20')?(p
 perfect(S);S.turn=O[S.turn];S.ply++;judge(S);if(S.phase=='play'&&S.com&&(S.ply==5&&S.r<1||S.ply==10&&S.r<2)){S.r++;S.phase='pick';offer(S)}}
 function perfect(S){for(const c of'wb'){if(S.ch[c]!=0||!ch(S,c,4))continue;const ok=i=>S.b[i]&&S.b[i].c==c&&S.b[i].d>=2,seen=new Set;for(let i=0;i<64;i++){if(seen.has(i)||!ok(i))continue;const g=[i];seen.add(i);for(const j of g)for(const s of[-9,-7,7,9]){const n=j+s;if(n>=0&&n<64&&Math.abs(n%8-j%8)==1&&!seen.has(n)&&ok(n)){seen.add(n);g.push(n)}}
 if(g.length>=5)S.b.forEach((p,n)=>{if(p&&p.c!=c&&p.t=='P'){S.b[n]=null;die(S,p,n);S.log='퍼팩트!! '}})}}}
-function judge(S){const end=t=>{S.phase='end';S.win=t},K=c=>S.b.findIndex(p=>p&&p.c==c&&p.t=='K'),w=K('w')>=0,b=K('b')>=0;if(!w||!b)return end(w?'백 승리':b?'흑 승리':'무승부');if(S.b.filter(Boolean).length==2)return end('무승부 (킹만 남음)');if(S.phase!='play')return;
+function judge(S){const end=t=>{S.phase='end';S.win=t},K=c=>S.b.findIndex(p=>p&&p.c==c&&p.t=='K'),w=K('w')>=0,b=K('b')>=0;if(!w||!b)return end(w?'백 승리':b?'흑 승리':'무승부');if(S.b.filter(Boolean).length==2)return end('무승부 (킹만 남음)');if(S.com){const lone=c=>S.b.filter(p=>p&&p.c==c).length==1;if(lone('w'))return end('흑 승리 (백은 킹만 남음)');if(lone('b'))return end('백 승리 (흑은 킹만 남음)')}if(S.phase!='play')return;
 const c=S.turn,any=()=>S.b.some((p,i)=>p&&p.c==c&&legal(S,i).length);if(any())return;const mate=check(S,c);
 if(mate&&has(S,c,'c1')&&!S.used['g'+c]){S.used['g'+c]=1;const i=K(c),k=S.b[i];S.b[i]=null;if(!S.b[k.o]){S.b[k.o]={...k,d:0};S.log+='망령 부활! ';if(any())return}}
 end(mate?KO[O[c]]+' 승리 (체크메이트)':'무승부 (스테일메이트)')}
@@ -79,7 +79,7 @@ if(p.t=='K'&&!p.d&&f==(p.c=='w'?60:4)&&!big(S,p.c)&&safe(S.b))for(const[o,s,n]of
 const V={P:1,N:3,B:3.2,R:5,Q:9,K:100},copy=o=>JSON.parse(JSON.stringify(o));
 const val=(b,c)=>b.reduce((s,p,i)=>{if(!p)return s;const x=i%8,y=i>>3;let v=V[p.t]*10+(p.t=='K'?0:(7-Math.abs(x-3.5)-Math.abs(y-3.5))*.25);if(p.t=='P')v+=(p.c=='w'?6-y:y-1)*.3;return s+(p.c==c?v:-v)},0);
 function after(S,f,t){const b=S.b.slice(),p={...b[f],d:1};if(p.t=='P'&&last(S,p.c,t))p.t=has(S,p.c,'u20')?'R':'Q';b[t]=p;b[f]=null;return{...S,b,ep:null,turn:O[S.turn]}}
-function nm(S,d,a,z,q,end){if(Date.now()>end)throw 0;if(d<=0){const s=val(S.b,S.turn);if(!q||d<=-3||s>=z)return s;a=Math.max(a,s)}
+function nm(S,d,a,z,q,end){if(Date.now()>end)throw 0;if(S.com&&S.b.filter(p=>p&&p.c==S.turn).length==1)return-1e5-d;if(d<=0){const s=val(S.b,S.turn);if(!q||d<=-3||s>=z)return s;a=Math.max(a,s)}
 const m=[];S.b.forEach((p,i)=>{if(p&&p.c==S.turn)for(const t of moves(S,i))if(d>0||S.b[t])m.push([i,t])});const w=x=>V[S.b[x[1]]?.t]||0;m.sort((x,y)=>w(y)-w(x));
 for(const[f,t]of m){if(S.b[t]?.t=='K')return 1e5+d;const v=-nm(after(S,f,t),d-1,-z,-a,q,end);if(v>=z)return v;if(v>a)a=v}return a}
 function think(S,lv){const m=[];S.b.forEach((p,i)=>{if(p&&p.c==S.turn)for(const t of legal(S,i))m.push([i,t])});let best=m[rnd(m.length)];if(lv==0&&Math.random()<.7)return best;
@@ -137,14 +137,14 @@ let look=0;const faces=()=>`<div class="grid">${CH.map((c,i)=>btn(`<img src="${c
 const list=l=>l.map(([n,d])=>`<div class="aug"><b>${n}</b><br>${d}</div>`).join(''),prev=s=>btn('뒤로',`go('${s}')`);
 function choose(i){mc=i;save('ch',i);go('menu')}
 function cards(){const o=$('#ov');if(scr!='game'||G.phase!='pick'){o.innerHTML='';cardKey='';return}const base=G.id+':'+G.r,done=c=>mode=='net'&&R['p'+c]?.r===G.r,k=base+done(me);
-if(k!=cardKey){cardKey=k;const fresh=dealt!=base;dealt=base;let n=0;o.innerHTML=`<h2>증강 선택</h2>`+[me,O[me]].map(c=>`<p>${c==me?'내 카드':'상대 카드'}</p><div class="row">${G.offer[c].map(x=>{const j=+x,a=G.r?C[j]:A[+G.ch[c]][j],img=G.r?IM[c+'PKNNPPPK'[j]]:CH[+G.ch[c]].i,can=c==me&&!done(c),g=!G.r&&G.ch[c]==0&&j==0;return`<div class="card ac ${fresh?'deal':''}" style="animation-delay:${n++*.35}s;${c==me?'':'opacity:.7'}"><img src="${img}" alt=""><b>${a[0]}</b><span>${a[1]}</span>${can?(g?[...'QRBNP'].map(t=>btn(TN[t],`pick('0:${t}')`)).join(''):btn('선택',`pick(${j})`)):done(c)&&parseInt(R['p'+c].v)==j&&c==me?'<b>선택함</b>':''}</div>`}).join('')}</div>`).join('')+`<p id="ost"></p>`}
+if(k!=cardKey){cardKey=k;const fresh=dealt!=base;dealt=base;let n=0;o.innerHTML=`<h2>증강 선택</h2>`+[me,O[me]].map(c=>`<p>${c==me?'내 카드':'상대 카드'}</p><div class="row">${G.offer[c].map(x=>{const j=+x,a=G.r?C[j]:A[+G.ch[c]][j],img=G.r?IM[c+'PKNNPPPK'[j]]:CH[+G.ch[c]].i,can=c==me&&!done(c),g=!G.r&&G.ch[c]==0&&j==0;return`<div class="card ac ${fresh?'deal':''}" style="animation-delay:${n++*.35}s;${c==me?'':'opacity:.7'}"><img src="${img}" alt=""><b>${a[0]}</b><span>${a[1]}</span>${can?(g?[...'QRBN'].map(t=>btn(TN[t],`pick('0:${t}')`)).join(''):btn('선택',`pick(${j})`)):done(c)&&parseInt(R['p'+c].v)==j&&c==me?'<b>선택함</b>':''}</div>`}).join('')}</div>`).join('')+`<p id="ost"></p>`}
 $('#ost').textContent=done(O[me])?'상대 선택 완료':done(me)?'상대가 고르는 중':''}
 function draw(){let h='';const back=s=>btn('취소',`go('${s}')`),big=l=>`<div class="menu">${l.join('')}</div>`;
 if(scr=='menu')h=`<h1>체스</h1><p class="c"><img class="face" src="${CH[mc].i}" alt="${CH[mc].n}"><br>${CH[mc].n}</p>`+big([btn('게임 시작',"go('start')"),btn('사용자 설정',"go('custom')"),btn('캐릭터 선택',"go('char')")]);
 if(scr=='start')h='<h1>게임 시작</h1>'+big([btn('일반 체스',"enter('match',{com:false})",busy),btn('AI 대전',"go('ai')"),btn('증강 체스',"enter('match',{com:true})",busy),btn('증강 설명서',"go('guide')"),back('menu')]);
 if(scr=='char')h='<h1>캐릭터 선택</h1><p class="c">베타 기간에는 모든 캐릭터를 쓸 수 있어요.</p>'+faces()+big([prev('menu')]);
 if(scr=='info'){const c=CH[look];h=`<h1>${c.n}</h1><p class="c"><img class="face" src="${c.i}" alt="${c.n}"><br>${c.t}</p>${big([btn(mc==look?'선택한 캐릭터':'이 캐릭터 선택',`choose(${look})`)])}<h2>고유 증강</h2><p>증강 체스를 시작하면 이 중 3개가 나오고 1개를 골라요.</p>${list(A[look])}${big([prev('char')])}`}
-if(scr=='guide')h='<h1>증강 설명서</h1><p class="c">증강 체스의 5번째·10번째 턴에 나오는 공용 증강이에요.</p>'+list(C)+big([prev('start')]);
+if(scr=='guide')h='<h1>증강 설명서</h1><p class="c">증강 체스의 5번째·10번째 턴에 나오는 공용 증강이에요.<br>증강 체스에서는 킹만 남으면 패배해요.</p>'+list(C)+big([prev('start')]);
 if(scr=='ai')h=`<h1>AI 대전</h1><p>대국 시간</p>${TIME()}<p>AI 난이도</p>${seg('lv',LV.map((t,i)=>[i,t]))}<p>모드</p>${MODE()}<div class="row">${btn('확인','startAI()')}${back('start')}</div>`;
 if(scr=='custom')h=`<h1>사용자 설정</h1><div class="row"><input maxlength="12" placeholder="비밀번호 1~12자리" aria-label="비밀번호" value="${esc(key)}" oninput="key=this.value=this.value.replace(/[<>&&quot;' ]/g,'')">${btn('입장',"room('join')")}</div><p>방을 만들 때 적용할 룰</p>${MODE()}${TIME()}${seg('col',[['w','방장 백'],['b','방장 흑']])}<div class="row">${btn('방 만들기',"room('create')")}${back('menu')}</div>`;
 if(scr=='wait')h=`<h1>상대를 기다리는 중</h1>${big([btn('취소','leave()')])}`;
