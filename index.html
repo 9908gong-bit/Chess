@@ -19,6 +19,7 @@ button,input{font:inherit;padding:9px 12px;border:0;border-radius:8px}button{bac
 .deal{animation:deal .5s cubic-bezier(.2,1.3,.5,1) both}@keyframes deal{from{opacity:0;transform:translate(50vw,-40vh) rotate(35deg) scale(.5)}}@media(prefers-reduced-motion:reduce){.deal{animation:none}}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px}.aug{background:var(--card);color:var(--ink);border-radius:10px;padding:10px;margin:8px 0}
 button,#bd div{touch-action:manipulation}.tag{font-size:13px;padding:5px 8px;margin:3px 3px 0 0}#tip{position:fixed;inset:0;z-index:6;background:#000a;display:flex;align-items:center;justify-content:center;padding:16px;text-align:center}#tip:empty{display:none}#tip .aug{width:100%;max-width:360px}
+#bd .land{background:#8a5a2b;box-shadow:inset 0 0 0 3px #6bbf59}
 </style></head><body><main id="v"></main><div id="ov"></div><div id="tip" onclick="this.innerHTML=''"></div><p id="ping" class="c"></p><section id="chat" hidden><div id="log"></div><form><input maxlength="80" placeholder="메시지 입력" aria-label="메시지"><button>보내기</button></form></section>
 <script>
 const $=s=>document.querySelector(s),O={w:'b',b:'w'},KO={w:'백',b:'흑'},TN={Q:'퀸',R:'룩',B:'비숍',N:'나이트',P:'폰'},rnd=n=>Math.random()*n|0;
@@ -36,8 +37,11 @@ A.push([['민주주의','내 폰이 하나도 안 남으면 패배. 체크·체�
 CH.push({n:'혁명가',t:'혁명을 테마로 한 캐릭터',i:art(['............','.......ooooo','.....oorrrrr','....orrrrrrr','...orrrrrryr','...orrrrryyy','...ooooooooo','....ohssssss','....ohssssss','....ohsoosss','....ohswosss','....ohssssss','.....osssssd','.....ossoooo','......osssss','....orrrrrrr','..ohhorrrrrr','.ohhhhorrrwr','.ohhyhhorrhh','.ooooooooooo'],P)});
 A.push([['해킹','킹을 제외한 상대 기물 중 무작위 3개를 제거해요'],['핵','매우 전설 등급 AI가 내 기물을 대신 둬요. 이후 증강은 내가 골라요'],['바이러스','내 폰마다 50%는 나이트·룩·비숍 중 하나로 변신, 50%는 승급할 수 없는 폰으로 남아요'],['이동핵','내 폰은 계속 최대 2칸까지 이동해요'],['버그','내 기물이 있던 칸은 그대로이고 기물 위치만 무작위로 바뀌어요']]);
 CH.push({n:'해커',t:'해킹을 테마로 한 캐릭터',i:art(['............','......oooooo','....ooqqqqqq','...oqqqqqqqq','..oqqqoooooo','..oqqossssss','..oqqossssss','..oqqovvvoos','..oqqovwvoos','..oqqossssss','..oqqoqqqqqq','..oqqqoqqqqq','...oqqqooooo','...oqqqqqvqq','..oqqqqqqvqq','.oqqqqqqqvqq','.oqqoqqqqqqq','.oqqoqvvqqqq','.oqqoqqqqqqq','.ooooooooooo'],{...P,v:'#3ddc84'})});
+A.push([['농사','5턴에 공용 증강을 얻으면 내 폰이 각각 폰·나이트·비숍·룩·퀸 중 하나가 돼요 (1회)'],['땅','중앙 2×2가 농지가 되어 어떤 기물도 들어가거나 지나갈 수 없어요'],['비닐하우스','7턴이 되기 전까지 내 킹은 무적이라 체크·체크메이트가 되지 않아요'],['비료','내 폰 0~8개를 무작위 제거. 1~3: 첫 차례에 2번 이동 / 4~7: 상대의 킹·폰 외 기물 2개 제거 / 8: 상대 나이트 또는 룩 전부 제거'],['과성장','폰이 한 번에 최대 4칸까지 이동해요']]);
+CH.push({n:'농부',t:'농사를 테마로 한 캐릭터',i:art(['............','.......ooooo','......oeyyyy','.....oyyyyyy','.....orrrrrr','.ooooyyyyyyy','.oyyyyyyyyyy','..oooooooooo','....ohssssss','....ohsoosss','....ohswosss','....ohssssss','.....osssssd','.....osssooo','......osssss','...oovvbvvvv','..ovvvvbbbbb','.ovvvvvbybbb','.osovvvbbbbb','.ooooooooooo'],{...P,v:'#4c9a4c'})});
 const C=[['대폭팔','내 폰 제거 시 3×3 폭발 (킹·퀸 면역, 연쇄 없음)'],['되살아난 망령','체크메이트되거나 킹이 제거되면 시작 위치에서 1회 부활 (부활하지 못하면 패배)'],['엄청난 스피드','공격받을 때 10%로 생존, 공격자는 바로 앞에서 정지'],['몽골리아','내 폰→나이트'],['승진누락','킹·퀸 외 전부 폰'],['쑥쑥','폰이 최대 3칸 전진'],['도둑','폰이 잡은 기물로 변신'],['킹타워','킹 이동 범위 5×5 (기물은 넘지 못하고 캐슬링 불가). 킹만 남아도 패배하지 않아요']];
 /* 규칙 */
+const LAND=[27,28,35,36],green=(S,c)=>has(S,c,'u52')&&S.ply<7;
 const sac=(S,q)=>q.t=='P'&&has(S,q.c,'u33'),dist=(a,b)=>Math.max(Math.abs(a%8-b%8),Math.abs((a>>3)-(b>>3)));
 function lost(S,c){const m=S.b.filter(p=>p&&p.c==c);if(has(S,c,'u30'))return!m.some(p=>p.t=='P');return!m.some(p=>p.t=='K')||S.com&&m.length==1&&!has(S,c,'c7')}
 const big=(S,c)=>has(S,c,'c7')||has(S,c,'u21'),last=(S,c,t)=>has(S,c,'u20')?(c=='w'?t<32:t>=32):(c=='w'?t<8:t>55);
@@ -46,7 +50,8 @@ function init(hc,com){const S={com,ch:hc,b:Array(64).fill(null),turn:'w',ply:1,a
 function offer(S){const mix=a=>a.sort(()=>Math.random()-.5);if(!S.r)S.offer={w:mix([0,1,2,3,4]).slice(0,3),b:mix([0,1,2,3,4]).slice(0,3)};else{const a=mix([0,1,2,3,4,5,6,7].filter(i=>!S.gone.includes(i)));S.offer={w:a.slice(0,3),b:a.slice(3,6)}}}
 function apply(S,c,v){const[i,type]=String(v).split(':'),k=+i,mine=S.b.filter(p=>p&&p.c==c),turn=(f,t)=>mine.filter(p=>p.t==f).forEach(p=>p.t=t),del=f=>S.b=S.b.map(p=>p&&f(p)?null:p);
 S.aug[c].push(S.r?'c'+k:'u'+S.ch[c]+k);
-if(S.r){S.gone.push(k);if(k==3)turn('P','N');if(k==4)mine.forEach(p=>{if(!'KQ'.includes(p.t))p.t='P'})}
+if(S.r){S.gone.push(k);if(k==3)turn('P','N');if(k==4)mine.forEach(p=>{if(!'KQ'.includes(p.t))p.t='P'});
+if(S.r==1&&has(S,c,'u50')){const ps=mine.filter(p=>p.t=='P'&&S.b.includes(p)),was=check(S,O[c]);for(let j=0;j<60;j++){ps.forEach(p=>p.t='PNBRQ'[rnd(5)]);if(was||!check(S,O[c]))break}if(!was&&check(S,O[c]))ps.forEach(p=>p.t='P');S.log+=KO[c]+' 농사 수확! '}}
 else if(S.ch[c]==0){if(k==0){if(Math.random()<.6){del(p=>p.c==c&&!'KP'.includes(p.t));S.log+=KO[c]+' 도박 실패! '}else{const r=Math.random()*100,got=r<50?'B':r<65?'R':r<87.5?'N':'Q';mine.forEach(p=>{if(p.t!='K')p.t=got});S.log+=KO[c]+' 도박 성공! '+TN[got]+' 변신! '}}
 if(k==1){const d=1+rnd(6);S.log+=KO[c]+' 주사위 '+d+'! ';if(d==1)turn('P','Q');else if(d<4)turn('N','P');else if(d<6)turn('R','P');else{const K=S.b.findIndex(p=>p&&p.c==c&&p.t=='K');S.b=S.b.map((p,i)=>p&&p.t!='K'&&dist(i,K)<=1?null:p)}}
 if(k==2)for(let x=0;x<8;x++){const j=(c=='w'?40:16)+x;S.b[j]=S.b[j]||{t:'P',c,o:j,d:0}}}
@@ -61,12 +66,15 @@ else if(S.ch[c]==4){const mix=a=>a.sort(()=>Math.random()-.5),at=f=>S.b.map((p,i
 if(k==0)calm(()=>mix(at(p=>p.c!=c&&p.t!='K')).slice(0,3).forEach(i=>S.b[i]=null));
 if(k==2)calm(()=>at(p=>p.c==c&&p.t=='P').forEach(i=>{if(rnd(2))S.b[i].t='NRB'[rnd(3)];else S.b[i].np=1}));
 if(k==4)calm(()=>{const spot=at(p=>p.c==c),list=mix(spot.map(i=>S.b[i]));spot.forEach((i,j)=>S.b[i]=list[j])})}
+else if(S.ch[c]==5){const mix=a=>a.sort(()=>Math.random()-.5),at=f=>S.b.map((p,i)=>p&&f(p)?i:-1).filter(i=>i>=0),cut=a=>a.forEach(i=>S.b[i]=null);
+if(k==1)S.land=1;
+if(k==3){const l=mix(at(p=>p.c==c&&p.t=='P')).slice(0,rnd(9)),n=l.length;cut(l);S.log+=KO[c]+' 비료 '+n+'! ';if(n>0&&n<4)S.used['x'+c]=1;else if(n>3&&n<8)cut(mix(at(p=>p.c!=c&&!'KP'.includes(p.t))).slice(0,2));else if(n==8){const t='NR'[rnd(2)];cut(at(p=>p.c!=c&&p.t==t));S.log+='상대 '+TN[t]+' 전멸! '}}}
 else{if(k==0)turn('B','R');if(k==2)mine.filter(p=>p.t=='P').sort(()=>Math.random()-.5).slice(0,3).forEach(p=>p.t='R');if(k==3)turn('N','R')}}
-function moves(S,f){const p=S.b[f],r=[],x=f%8,y=f>>3;const add=(a,b,mode)=>{if(a<0||b<0||a>7||b>7)return false;const q=S.b[b*8+a];if(q?q.c!=p.c&&mode!=1:mode!=2)r.push(b*8+a);return!q};
+function moves(S,f){const p=S.b[f],r=[],x=f%8,y=f>>3;const add=(a,b,mode)=>{if(a<0||b<0||a>7||b>7)return false;if(S.land&&LAND.includes(b*8+a))return false;const q=S.b[b*8+a];if(q&&q.t=='K'&&green(S,q.c))return false;if(q?q.c!=p.c&&mode!=1:mode!=2)r.push(b*8+a);return!q};
 if(p.t=='P'&&S.used['k'+p.c]){for(let a=-1;a<2;a++)for(let b=-1;b<2;b++)if(a||b)add(x+a,y+b)}
-else if(p.t=='P'){const d=p.c=='w'?-1:1,n=has(S,p.c,'c5')?3:has(S,p.c,'u43')?2:p.d?1:2;for(let s=1;s<=n&&add(x,y+d*s,1);s++);add(x-1,y+d,2);add(x+1,y+d,2);if(has(S,p.c,'u31'))add(x,y+d,2);const e=S.ep;if(e!=null&&e>>3==y+d&&Math.abs(e%8-x)==1&&S.b[e-d*8]&&S.b[e-d*8].c!=p.c)r.push(e)}
+else if(p.t=='P'){const d=p.c=='w'?-1:1,n=has(S,p.c,'u54')?4:has(S,p.c,'c5')?3:has(S,p.c,'u43')?2:p.d?1:2;for(let s=1;s<=n&&add(x,y+d*s,1);s++);add(x-1,y+d,2);add(x+1,y+d,2);if(has(S,p.c,'u31'))add(x,y+d,2);const e=S.ep;if(e!=null&&e>>3==y+d&&Math.abs(e%8-x)==1&&S.b[e-d*8]&&S.b[e-d*8].c!=p.c)r.push(e)}
 else if(p.t=='N')for(const[a,b]of[[1,2],[2,1],[-1,2],[-2,1],[1,-2],[2,-1],[-1,-2],[-2,-1]]){const k=has(S,p.c,'u23')?1:0;add(x+a+k*Math.sign(a),y+b+k*Math.sign(b))}
-else if(p.t=='K'){const n=big(S,p.c)?2:1;for(let a=-n;a<=n;a++)for(let b=-n;b<=n;b++){if(Math.abs(a)>1||Math.abs(b)>1){const m=S.b[(y+Math.sign(b))*8+x+Math.sign(a)];if(m&&!(m.c==p.c&&has(S,p.c,'u21')))continue}if(a||b)add(x+a,y+b)}}
+else if(p.t=='K'){const n=big(S,p.c)?2:1;for(let a=-n;a<=n;a++)for(let b=-n;b<=n;b++){if(Math.abs(a)>1||Math.abs(b)>1){const j=(y+Math.sign(b))*8+x+Math.sign(a),m=S.b[j];if(S.land&&LAND.includes(j)||m&&!(m.c==p.c&&has(S,p.c,'u21')))continue}if(a||b)add(x+a,y+b)}}
 else for(const[a,b]of[[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]]){if(p.t=='R'&&a&&b||p.t=='B'&&!(a&&b))continue;for(let s=1;add(x+a*s,y+b*s);s++);}
 return p.l==null?r:r.filter(t=>S.b.every((q,i)=>!q||q.c!=p.c||Math.abs(q.l-p.l)!=1||dist(t,i)<=Math.max(2,dist(f,i))))}
 function die(S,p,i,chain){const c=p.c,back=()=>{if(S.b[p.o])return false;S.b[p.o]={...p,d:0};return true};
@@ -74,12 +82,12 @@ if(ch(S,c,3)&&S.ch[c]==0&&!S.used['d'+c]){S.used['d'+c]=1;if(back())S.log+='밑�
 else if(p.t=='K'&&has(S,c,'c1')&&!S.used['g'+c]){S.used['g'+c]=1;if(back())S.log+='망령 부활! '}
 if(p.t=='P'&&has(S,c,'c0')&&!chain){S.log+='대폭팔! ';for(let a=-1;a<2;a++)for(let b=-1;b<2;b++){const X=i%8+a,j=((i>>3)+b)*8+X,q=S.b[j];if(X>=0&&X<8&&q&&!'KQ'.includes(q.t)){S.b[j]=null;die(S,q,j,true)}}}}
 function move(S,f,t,pr){const p=S.b[f],d=p.c=='w'?-1:1,dx=t%8-f%8,dy=(t>>3)-(f>>3),e=p.t=='P'&&t==S.ep&&!S.b[t]?t-d*8:t,q=S.b[e];S.log='';S.ep=null;
-if(q&&has(S,q.c,'c2')&&Math.random()<.1){S.log='엄청난 스피드! ';const s=t-Math.sign(dy)*8-Math.sign(dx);if(!S.b[s]){S.b[s]=p;S.b[f]=null;p.d+=Math.max(Math.abs(s%8-f%8),Math.abs((s>>3)-(f>>3)))}}
+if(q&&has(S,q.c,'c2')&&Math.random()<.1){S.log='엄청난 스피드! ';const s=t-Math.sign(dy)*8-Math.sign(dx);if(!S.b[s]&&!(S.land&&LAND.includes(s))){S.b[s]=p;S.b[f]=null;p.d+=Math.max(Math.abs(s%8-f%8),Math.abs((s>>3)-(f>>3)))}}
 else{if(p.t=='K'&&!p.d&&!dy&&Math.abs(dx)==2&&!big(S,p.c)){const o=dx>0?f+3:f-4,m=f+dx/2;S.b[m]={...S.b[o],d:1};S.b[o]=null}
 if(q)S.b[e]=null;S.b[t]=p;S.b[f]=null;p.d+=Math.max(Math.abs(dx),Math.abs(dy));if(p.t=='P'&&Math.abs(dy)>1)S.ep=t-d*8;
 if(q){const s=sac(S,q)&&p.t!='K'&&(p.t!='Q'||Math.random()<.2);if(!s&&p.t=='Q'&&sac(S,q))S.log+='희생 무효! ';die(S,q,e);if(s&&S.b[t]==p){S.b[t]=null;die(S,p,t);S.log+='순고한 희생! '}else if(p.t=='P'&&q.t!='K'&&has(S,p.c,'c6')&&S.b[t]==p)p.t=q.t}
 if(p.t=='P'&&!p.np&&last(S,p.c,t)&&delete p.l)p.t=S.ch[p.c]==1&&ch(S,p.c,4)?'R':has(S,p.c,'u20')?(pr&&pr!='Q'?pr:'R'):pr||'Q'}
-perfect(S);S.turn=O[S.turn];S.ply++;judge(S);if(S.phase=='play'&&S.com&&(S.ply==5&&S.r<1||S.ply==10&&S.r<2)){S.r++;S.phase='pick';offer(S)}}
+perfect(S);const c=S.turn;if(S.used['x'+c]){delete S.used['x'+c];if(!check(S,O[c])&&S.b.some((q,i)=>q&&q.c==c&&legal(S,i).length)){S.log+='한 번 더! ';judge(S);return}}S.turn=O[c];S.ply++;judge(S);if(S.phase=='play'&&S.com&&(S.ply==5&&S.r<1||S.ply==10&&S.r<2)){S.r++;S.phase='pick';offer(S)}}
 function perfect(S){for(const c of'wb'){if(S.ch[c]!=0||!ch(S,c,4))continue;const ok=i=>S.b[i]&&S.b[i].c==c&&S.b[i].d>=2,seen=new Set;for(let i=0;i<64;i++){if(seen.has(i)||!ok(i))continue;const g=[i];seen.add(i);for(const j of g)for(const s of[-9,-7,7,9]){const n=j+s;if(n>=0&&n<64&&Math.abs(n%8-j%8)==1&&!seen.has(n)&&ok(n)){seen.add(n);g.push(n)}}
 if(g.length>=5)S.b.forEach((p,n)=>{if(p&&p.c!=c&&p.t=='P'){S.b[n]=null;die(S,p,n);S.log='퍼팩트!! '}})}}}
 function judge(S){const end=t=>{S.phase='end';S.win=t},K=c=>S.b.findIndex(p=>p&&p.c==c&&p.t=='K'),w=lost(S,'w'),b=lost(S,'b'),why=c=>has(S,c,'u30')?' (상대 폰 전멸)':K(c)>=0?' (상대는 킹만 남음)':'';
@@ -88,20 +96,20 @@ const c=S.turn,any=()=>S.b.some((p,i)=>p&&p.c==c&&legal(S,i).length);if(any())re
 if(mate&&has(S,c,'c1')&&!S.used['g'+c]){S.used['g'+c]=1;const i=K(c),k=S.b[i];S.b[i]=null;if(!S.b[k.o]){S.b[k.o]={...k,d:0};S.log+='망령 부활! ';if(any())return}}
 end(mate?KO[O[c]]+' 승리 (체크메이트)':'무승부 (스테일메이트)')}
 /* 체크 · 캐슬링 */
-function check(S,c){if(has(S,c,'u30'))return false;const k=S.b.findIndex(p=>p&&p.c==c&&p.t=='K');return k>=0&&S.b.some((p,i)=>p&&p.c!=c&&moves(S,i).includes(k))}
-function legal(S,f){const p=S.b[f],safe=b=>!check({...S,b},p.c),r=moves(S,f).filter(t=>{const b=S.b.slice();let q=b[t];if(p.t=='P'&&t==S.ep&&!q){const e=t+(p.c=='w'?8:-8);q=b[e];b[e]=null}b[t]=p;b[f]=null;if(q&&sac(S,q)&&p.t!='K'){if(p.t=='Q'&&!safe(b))return false;b[t]=null}return safe(b)});
+function check(S,c){if(has(S,c,'u30')||green(S,c))return false;const k=S.b.findIndex(p=>p&&p.c==c&&p.t=='K');return k>=0&&S.b.some((p,i)=>p&&p.c!=c&&moves(S,i).includes(k))}
+function legal(S,f){const p=S.b[f],safe=b=>!check({...S,b,ply:S.ply+1},p.c),r=moves(S,f).filter(t=>{const b=S.b.slice();let q=b[t];if(p.t=='P'&&t==S.ep&&!q){const e=t+(p.c=='w'?8:-8);q=b[e];b[e]=null}b[t]=p;b[f]=null;if(q&&sac(S,q)&&p.t!='K'){if(p.t=='Q'&&!safe(b))return false;b[t]=null}return safe(b)});
 if(p.t=='K'&&!p.d&&f==(p.c=='w'?60:4)&&!big(S,p.c)&&safe(S.b))for(const[o,s,n]of[[3,1,2],[-4,-1,3]]){const q=S.b[f+o];if(q&&q.t=='R'&&q.c==p.c&&!q.d&&[1,2,3].slice(0,n).every(i=>!S.b[f+s*i])&&[1,2].every(i=>{const b=S.b.slice();b[f]=null;b[f+s*i]=p;return safe(b)}))r.push(f+2*s)}return r}
 /* AI */
 const V={P:1,N:3,B:3.2,R:5,Q:9,K:100},copy=o=>JSON.parse(JSON.stringify(o));
 const val=(b,c)=>b.reduce((s,p,i)=>{if(!p)return s;const x=i%8,y=i>>3;let v=(p.dm?3:V[p.t])*10+(p.t=='K'?0:(7-Math.abs(x-3.5)-Math.abs(y-3.5))*.25);if(p.t=='P')v+=(p.c=='w'?6-y:y-1)*.3;return s+(p.c==c?v:-v)},0);
-function after(S,f,t){const b=S.b.slice(),p={...b[f],d:1};if(p.t=='P'&&!p.np&&last(S,p.c,t))p.t=has(S,p.c,'u20')?'R':'Q';b[t]=b[t]&&sac(S,b[t])&&!'KQ'.includes(b[f].t)?null:p;b[f]=null;return{...S,b,ep:null,turn:O[S.turn]}}
+function after(S,f,t){const b=S.b.slice(),p={...b[f],d:1};if(p.t=='P'&&!p.np&&last(S,p.c,t))p.t=has(S,p.c,'u20')?'R':'Q';b[t]=b[t]&&sac(S,b[t])&&!'KQ'.includes(b[f].t)?null:p;b[f]=null;return{...S,b,ep:null,ply:S.ply+1,turn:O[S.turn]}}
 function nm(S,d,a,z,q,end){if(Date.now()>end)throw 0;if(lost(S,S.turn))return-1e5-d;if(d<=0){const s=val(S.b,S.turn);if(!q||d<=-3||s>=z)return s;a=Math.max(a,s)}
 const m=[];S.b.forEach((p,i)=>{if(p&&p.c==S.turn)for(const t of moves(S,i))if(d>0||S.b[t])m.push([i,t])});const w=x=>V[S.b[x[1]]?.t]||0;m.sort((x,y)=>w(y)-w(x));
 for(const[f,t]of m){if(S.b[t]?.t=='K'&&!has(S,S.b[t].c,'u30'))return 1e5+d;const v=-nm(after(S,f,t),d-1,-z,-a,q,end);if(v>=z)return v;if(v>a)a=v}return a}
 function think(S,lv){const m=[];S.b.forEach((p,i)=>{if(p&&p.c==S.turn)for(const t of legal(S,i))m.push([i,t])});let best=m[rnd(m.length)];if(lv==0&&Math.random()<.7)return best;
 const D=[1,1,2,3,6,8][lv],N=[8,15,2,.2,.01,.001][lv],end=Date.now()+(lv==5?3000:lv==4?2500:4000);try{for(let d=lv>2?1:D;d<=D;d++){let top=-1e9,pk;for(const x of m){const v=-nm(after(S,...x),d-1,-1e9,N-top,lv>2,end)+Math.random()*N;if(v>top){top=v;pk=x}}best=pk;m.splice(m.indexOf(pk),1);m.unshift(pk)}}catch{}return best}
 function aiPick(S,c){const g=k=>!S.r&&S.ch[c]==0&&k==0?'0:Q':k,lv=opt.lv,o=S.offer[c].filter(k=>!(S.r&&k==3&&has(S,c,'u30')));if(lv==1)return g(o[rnd(o.length)]);
-const score=k=>{const rate=S.r?[4,8,5,6,-9,3,7,6][k]:([[3,2,8,6,5],[7,0,9,6,1],[6,7,5,4,10],[5,7,1,8,5],[8,9,6,5,2]][S.ch[c]]?.[k]??5);if(lv==0)return-rate;if(lv==2)return rate;const n=lv==4?100:4;let s=0;for(let i=0;i<n;i++){const T=copy(S);apply(T,c,g(k));T.b.forEach(p=>p&&delete p.dm);s+=!lost(T,c)?val(T.b,c)-val(S.b,c):-1000}return s/n+rate*(lv==4?3:1)};
+const score=k=>{const rate=S.r?[4,8,5,6,-9,3,7,6][k]:([[3,2,8,6,5],[7,0,9,6,1],[6,7,5,4,10],[5,7,1,8,5],[8,9,6,5,2],[8,3,6,7,7]][S.ch[c]]?.[k]??5);if(lv==0)return-rate;if(lv==2)return rate;const n=lv==4?100:4;let s=0;for(let i=0;i<n;i++){const T=copy(S);apply(T,c,g(k));T.b.forEach(p=>p&&delete p.dm);s+=!lost(T,c)?val(T.b,c)-val(S.b,c):-1000}return s/n+rate*(lv==4?3:1)};
 return g(o.map(k=>[score(k),k]).sort((a,b)=>b[0]-a[0])[0][1])}
 /* 화면 · 진행 */
 let scr='menu',mode,G=null,R=null,me='w',code='',ver=0,lastG='',sel=null,promo=null,busy=0,msg='',key='',at=0,pid,mc=0,html='',dealt='',cardKey='',solving='',poll=0;
@@ -165,7 +173,7 @@ if(scr=='ai')h=`<h1>AI 대전</h1><p>대국 시간</p>${TIME()}<p>AI 난이도</
 if(scr=='custom')h=`<h1>사용자 설정</h1><div class="row"><input maxlength="12" placeholder="비밀번호 1~12자리" aria-label="비밀번호" value="${esc(key)}" oninput="key=this.value=this.value.replace(/[<>&&quot;' ]/g,'')">${btn('입장',"room('join')")}</div><p>방을 만들 때 적용할 룰</p>${MODE()}${TIME()}${seg('col',[['w','방장 백'],['b','방장 흑'],['r','흑백 랜덤']])}<div class="row">${btn('방 만들기',"room('create')")}${back('menu')}</div>`;
 if(scr=='wait')h=`<h1>상대를 기다리는 중</h1>${big([btn('취소','leave()')])}`;
 if(scr=='game'){const info=c=>`<div class="pl ${G.phase=='play'&&G.turn==c?'on':''}"><img src="${CH[+G.ch[c]].i}" alt=""><div style="flex:1">${KO[c]} ${CH[+G.ch[c]].n} (${c==me?'나':mode=='ai'?'AI '+LV[opt.lv]:'상대'})<br>${G.aug[c].map((a,n)=>btn(aug(a)?.[0],`showAug('${c}',${n})`,0,'tag')).join('')}</div><b id="c${c}"></b></div>`;
-const ms=sel!=null?legal(G,sel):[],chk=G.phase=='play'&&check(G,G.turn);let cells='';for(let n=0;n<64;n++){const i=me=='b'?63-n:n,p=G.b[i];cells+=`<div class="${(i%8+(i>>3))%2?'d':''} ${i==sel?'s':''} ${ms.includes(i)?'m':chk&&p?.t=='K'&&p.c==G.turn?'chk':''}" onclick="tap(${i})">${p?`<img src="${IM[p.c+p.t]}" alt="${KO[p.c]} ${TN[p.t]||'킹'}">`:''}</div>`}
+const ms=sel!=null?legal(G,sel):[],chk=G.phase=='play'&&check(G,G.turn);let cells='';for(let n=0;n<64;n++){const i=me=='b'?63-n:n,p=G.b[i];cells+=`<div class="${(i%8+(i>>3))%2?'d':''} ${G.land&&LAND.includes(i)?'land':''} ${i==sel?'s':''} ${ms.includes(i)?'m':chk&&p?.t=='K'&&p.c==G.turn?'chk':''}" onclick="tap(${i})">${p?`<img src="${IM[p.c+p.t]}" alt="${KO[p.c]} ${TN[p.t]||'킹'}">`:''}</div>`}
 h=`<div class="row">${info(O[me])}</div><div id="bd">${cells}</div><div class="row">${info(me)}</div><p class="c">${G.phase=='end'?esc(G.win):(chk?'체크! ':'')+KO[G.turn]+' 차례'+(G.turn==me&&has(G,me,'u41')?' (핵 AI가 두는 중)':'')} ${esc(G.log)}</p>${promo?'<div class="row">'+[...(has(G,me,'u20')?'NRB':'QNRB')].map(t=>btn(`<img width="40" src="${IM[me+t]}" alt=""><br>${TN[t]}`,`play(${promo},'${t}')`)).join('')+'</div>':''}<div class="row">${G.phase=='play'?btn('기권','resign()'):''}${G.phase=='end'?btn('메뉴로','leave()'):btn(quitting?'한 번 더 누르면 패배':'나가기','quit()')}</div>`}
 h+=`<p class="c">${msg}</p>`;if(h!=html)$('#v').innerHTML=html=h;$('#chat').hidden=!(mode=='net'&&scr=='game');cards();tick()}
 let autoFor=null;
