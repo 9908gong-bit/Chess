@@ -34,6 +34,8 @@ A.push([['빠른승진','폰이 3칸 앞에서 승급해요. 퀸은 될 수 없�
 CH.push({n:'킹',t:'왕을 테마로 한 캐릭터',i:art(['............','.....o.....o','....ogo...og','....oggo.ogg','....ogggoggg','....oggggggg','....ogrggbgr','....oooooooo','....ohssssss','....ohsoosss','....ohswosss','....ohssssss','....ohhhsssd','.....ohhhooh','.....ohhhhhh','...oowwhhhhh','..orrwwwhhhh','.orrrwowwhhg','.orrrwwwrrgg','.ooooooooooo'],P)});
 A.push([['민주주의','내 폰이 하나도 안 남으면 패배. 체크·체크메이트가 없고 킹이 제거돼도 지지 않아요'],['혁명군','폰이 바로 앞의 기물도 공격할 수 있어요'],['연결된 몸','좌우 순서로 이웃한 폰끼리 체인. 3칸 이상 멀어질 수 없어요'],['순고한 희생','내 폰을 잡은 기물도 함께 제거돼요. 킹이 잡으면 무효, 퀸이 잡으면 20% 확률로만 제거돼요'],['성공하면 혁명 실패하면 반역','50%: 모든 폰이 킹처럼 이동. 50%: 무작위 내 폰 4개 제거']]);
 CH.push({n:'혁명가',t:'혁명을 테마로 한 캐릭터',i:art(['............','.......ooooo','.....oorrrrr','....orrrrrrr','...orrrrrryr','...orrrrryyy','...ooooooooo','....ohssssss','....ohssssss','....ohsoosss','....ohswosss','....ohssssss','.....osssssd','.....ossoooo','......osssss','....orrrrrrr','..ohhorrrrrr','.ohhhhorrrwr','.ohhyhhorrhh','.ooooooooooo'],P)});
+A.push([['해킹','킹을 제외한 상대 기물 중 무작위 3개를 제거해요'],['핵','매우 전설 등급 AI가 내 기물을 대신 둬요. 이후 증강은 내가 골라요'],['바이러스','내 폰마다 50%는 나이트·룩·비숍 중 하나로 변신, 50%는 승급할 수 없는 폰으로 남아요'],['이동핵','내 폰은 계속 최대 2칸까지 이동해요'],['버그','내 기물이 있던 칸은 그대로이고 기물 위치만 무작위로 바뀌어요']]);
+CH.push({n:'해커',t:'해킹을 테마로 한 캐릭터',i:art(['............','......oooooo','....ooqqqqqq','...oqqqqqqqq','..oqqqoooooo','..oqqossssss','..oqqossssss','..oqqovvvoos','..oqqovwvoos','..oqqossssss','..oqqoqqqqqq','..oqqqoqqqqq','...oqqqooooo','...oqqqqqvqq','..oqqqqqqvqq','.oqqqqqqqvqq','.oqqoqqqqqqq','.oqqoqvvqqqq','.oqqoqqqqqqq','.ooooooooooo'],{...P,v:'#3ddc84'})});
 const C=[['대폭팔','내 폰 제거 시 3×3 폭발 (킹·퀸 면역, 연쇄 없음)'],['되살아난 망령','체크메이트되거나 킹이 제거되면 시작 위치에서 1회 부활 (부활하지 못하면 패배)'],['엄청난 스피드','공격받을 때 10%로 생존, 공격자는 바로 앞에서 정지'],['몽골리아','내 폰→나이트'],['승진누락','킹·퀸 외 전부 폰'],['쑥쑥','폰이 최대 3칸 전진'],['도둑','폰이 잡은 기물로 변신'],['킹타워','킹 이동 범위 5×5 (기물은 넘지 못하고 캐슬링 불가). 킹만 남아도 패배하지 않아요']];
 /* 규칙 */
 const sac=(S,q)=>q.t=='P'&&has(S,q.c,'u33'),dist=(a,b)=>Math.max(Math.abs(a%8-b%8),Math.abs((a>>3)-(b>>3)));
@@ -55,10 +57,14 @@ else if(S.ch[c]==3){const own=S.b.map((p,i)=>p&&p.c==c&&p.t=='P'?i:-1).filter(i=
 if(k==0)mine.forEach(p=>{if(p.t=='K')p.dm=1});
 if(k==2)own.sort((a,z)=>a%8-z%8).forEach((i,n)=>S.b[i].l=n);
 if(k==4){if(rnd(2)){S.used['k'+c]=1;S.log+=KO[c]+' 혁명 성공! '}else{own.sort(()=>Math.random()-.5).slice(0,4).forEach(i=>S.b[i]=null);S.log+=KO[c]+' 반역! '}}}
+else if(S.ch[c]==4){const mix=a=>a.sort(()=>Math.random()-.5),at=f=>S.b.map((p,i)=>p&&f(p)?i:-1).filter(i=>i>=0),calm=fn=>{const old=S.b;for(let j=0;j<80;j++){S.b=old.map(p=>p&&{...p});fn();if(!check(S,'w')&&!check(S,'b'))break}};
+if(k==0)calm(()=>mix(at(p=>p.c!=c&&p.t!='K')).slice(0,3).forEach(i=>S.b[i]=null));
+if(k==2)calm(()=>at(p=>p.c==c&&p.t=='P').forEach(i=>{if(rnd(2))S.b[i].t='NRB'[rnd(3)];else S.b[i].np=1}));
+if(k==4)calm(()=>{const spot=at(p=>p.c==c),list=mix(spot.map(i=>S.b[i]));spot.forEach((i,j)=>S.b[i]=list[j])})}
 else{if(k==0)turn('B','R');if(k==2)mine.filter(p=>p.t=='P').sort(()=>Math.random()-.5).slice(0,3).forEach(p=>p.t='R');if(k==3)turn('N','R')}}
 function moves(S,f){const p=S.b[f],r=[],x=f%8,y=f>>3;const add=(a,b,mode)=>{if(a<0||b<0||a>7||b>7)return false;const q=S.b[b*8+a];if(q?q.c!=p.c&&mode!=1:mode!=2)r.push(b*8+a);return!q};
 if(p.t=='P'&&S.used['k'+p.c]){for(let a=-1;a<2;a++)for(let b=-1;b<2;b++)if(a||b)add(x+a,y+b)}
-else if(p.t=='P'){const d=p.c=='w'?-1:1,n=has(S,p.c,'c5')?3:p.d?1:2;for(let s=1;s<=n&&add(x,y+d*s,1);s++);add(x-1,y+d,2);add(x+1,y+d,2);if(has(S,p.c,'u31'))add(x,y+d,2);const e=S.ep;if(e!=null&&e>>3==y+d&&Math.abs(e%8-x)==1&&S.b[e-d*8]&&S.b[e-d*8].c!=p.c)r.push(e)}
+else if(p.t=='P'){const d=p.c=='w'?-1:1,n=has(S,p.c,'c5')?3:has(S,p.c,'u43')?2:p.d?1:2;for(let s=1;s<=n&&add(x,y+d*s,1);s++);add(x-1,y+d,2);add(x+1,y+d,2);if(has(S,p.c,'u31'))add(x,y+d,2);const e=S.ep;if(e!=null&&e>>3==y+d&&Math.abs(e%8-x)==1&&S.b[e-d*8]&&S.b[e-d*8].c!=p.c)r.push(e)}
 else if(p.t=='N')for(const[a,b]of[[1,2],[2,1],[-1,2],[-2,1],[1,-2],[2,-1],[-1,-2],[-2,-1]]){const k=has(S,p.c,'u23')?1:0;add(x+a+k*Math.sign(a),y+b+k*Math.sign(b))}
 else if(p.t=='K'){const n=big(S,p.c)?2:1;for(let a=-n;a<=n;a++)for(let b=-n;b<=n;b++){if(Math.abs(a)>1||Math.abs(b)>1){const m=S.b[(y+Math.sign(b))*8+x+Math.sign(a)];if(m&&!(m.c==p.c&&has(S,p.c,'u21')))continue}if(a||b)add(x+a,y+b)}}
 else for(const[a,b]of[[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]]){if(p.t=='R'&&a&&b||p.t=='B'&&!(a&&b))continue;for(let s=1;add(x+a*s,y+b*s);s++);}
@@ -72,7 +78,7 @@ if(q&&has(S,q.c,'c2')&&Math.random()<.1){S.log='엄청난 스피드! ';const s=t
 else{if(p.t=='K'&&!p.d&&!dy&&Math.abs(dx)==2&&!big(S,p.c)){const o=dx>0?f+3:f-4,m=f+dx/2;S.b[m]={...S.b[o],d:1};S.b[o]=null}
 if(q)S.b[e]=null;S.b[t]=p;S.b[f]=null;p.d+=Math.max(Math.abs(dx),Math.abs(dy));if(p.t=='P'&&Math.abs(dy)>1)S.ep=t-d*8;
 if(q){const s=sac(S,q)&&p.t!='K'&&(p.t!='Q'||Math.random()<.2);if(!s&&p.t=='Q'&&sac(S,q))S.log+='희생 무효! ';die(S,q,e);if(s&&S.b[t]==p){S.b[t]=null;die(S,p,t);S.log+='순고한 희생! '}else if(p.t=='P'&&q.t!='K'&&has(S,p.c,'c6')&&S.b[t]==p)p.t=q.t}
-if(p.t=='P'&&last(S,p.c,t)&&delete p.l)p.t=S.ch[p.c]==1&&ch(S,p.c,4)?'R':has(S,p.c,'u20')?(pr&&pr!='Q'?pr:'R'):pr||'Q'}
+if(p.t=='P'&&!p.np&&last(S,p.c,t)&&delete p.l)p.t=S.ch[p.c]==1&&ch(S,p.c,4)?'R':has(S,p.c,'u20')?(pr&&pr!='Q'?pr:'R'):pr||'Q'}
 perfect(S);S.turn=O[S.turn];S.ply++;judge(S);if(S.phase=='play'&&S.com&&(S.ply==5&&S.r<1||S.ply==10&&S.r<2)){S.r++;S.phase='pick';offer(S)}}
 function perfect(S){for(const c of'wb'){if(S.ch[c]!=0||!ch(S,c,4))continue;const ok=i=>S.b[i]&&S.b[i].c==c&&S.b[i].d>=2,seen=new Set;for(let i=0;i<64;i++){if(seen.has(i)||!ok(i))continue;const g=[i];seen.add(i);for(const j of g)for(const s of[-9,-7,7,9]){const n=j+s;if(n>=0&&n<64&&Math.abs(n%8-j%8)==1&&!seen.has(n)&&ok(n)){seen.add(n);g.push(n)}}
 if(g.length>=5)S.b.forEach((p,n)=>{if(p&&p.c!=c&&p.t=='P'){S.b[n]=null;die(S,p,n);S.log='퍼팩트!! '}})}}}
@@ -88,14 +94,14 @@ if(p.t=='K'&&!p.d&&f==(p.c=='w'?60:4)&&!big(S,p.c)&&safe(S.b))for(const[o,s,n]of
 /* AI */
 const V={P:1,N:3,B:3.2,R:5,Q:9,K:100},copy=o=>JSON.parse(JSON.stringify(o));
 const val=(b,c)=>b.reduce((s,p,i)=>{if(!p)return s;const x=i%8,y=i>>3;let v=(p.dm?3:V[p.t])*10+(p.t=='K'?0:(7-Math.abs(x-3.5)-Math.abs(y-3.5))*.25);if(p.t=='P')v+=(p.c=='w'?6-y:y-1)*.3;return s+(p.c==c?v:-v)},0);
-function after(S,f,t){const b=S.b.slice(),p={...b[f],d:1};if(p.t=='P'&&last(S,p.c,t))p.t=has(S,p.c,'u20')?'R':'Q';b[t]=b[t]&&sac(S,b[t])&&!'KQ'.includes(b[f].t)?null:p;b[f]=null;return{...S,b,ep:null,turn:O[S.turn]}}
+function after(S,f,t){const b=S.b.slice(),p={...b[f],d:1};if(p.t=='P'&&!p.np&&last(S,p.c,t))p.t=has(S,p.c,'u20')?'R':'Q';b[t]=b[t]&&sac(S,b[t])&&!'KQ'.includes(b[f].t)?null:p;b[f]=null;return{...S,b,ep:null,turn:O[S.turn]}}
 function nm(S,d,a,z,q,end){if(Date.now()>end)throw 0;if(lost(S,S.turn))return-1e5-d;if(d<=0){const s=val(S.b,S.turn);if(!q||d<=-3||s>=z)return s;a=Math.max(a,s)}
 const m=[];S.b.forEach((p,i)=>{if(p&&p.c==S.turn)for(const t of moves(S,i))if(d>0||S.b[t])m.push([i,t])});const w=x=>V[S.b[x[1]]?.t]||0;m.sort((x,y)=>w(y)-w(x));
 for(const[f,t]of m){if(S.b[t]?.t=='K'&&!has(S,S.b[t].c,'u30'))return 1e5+d;const v=-nm(after(S,f,t),d-1,-z,-a,q,end);if(v>=z)return v;if(v>a)a=v}return a}
 function think(S,lv){const m=[];S.b.forEach((p,i)=>{if(p&&p.c==S.turn)for(const t of legal(S,i))m.push([i,t])});let best=m[rnd(m.length)];if(lv==0&&Math.random()<.7)return best;
-const D=[1,1,2,3,6][lv],N=[8,15,2,.2,.01][lv],end=Date.now()+(lv==4?2500:4000);try{for(let d=lv>2?1:D;d<=D;d++){let top=-1e9,pk;for(const x of m){const v=-nm(after(S,...x),d-1,-1e9,N-top,lv>2,end)+Math.random()*N;if(v>top){top=v;pk=x}}best=pk;m.splice(m.indexOf(pk),1);m.unshift(pk)}}catch{}return best}
+const D=[1,1,2,3,6,8][lv],N=[8,15,2,.2,.01,.001][lv],end=Date.now()+(lv==5?3000:lv==4?2500:4000);try{for(let d=lv>2?1:D;d<=D;d++){let top=-1e9,pk;for(const x of m){const v=-nm(after(S,...x),d-1,-1e9,N-top,lv>2,end)+Math.random()*N;if(v>top){top=v;pk=x}}best=pk;m.splice(m.indexOf(pk),1);m.unshift(pk)}}catch{}return best}
 function aiPick(S,c){const g=k=>!S.r&&S.ch[c]==0&&k==0?'0:Q':k,lv=opt.lv,o=S.offer[c].filter(k=>!(S.r&&k==3&&has(S,c,'u30')));if(lv==1)return g(o[rnd(o.length)]);
-const score=k=>{const rate=S.r?[4,8,5,6,-9,3,7,6][k]:([[3,2,8,6,5],[7,0,9,6,1],[6,7,5,4,10],[5,7,1,8,5]][S.ch[c]]?.[k]??5);if(lv==0)return-rate;if(lv==2)return rate;const n=lv==4?100:4;let s=0;for(let i=0;i<n;i++){const T=copy(S);apply(T,c,g(k));T.b.forEach(p=>p&&delete p.dm);s+=!lost(T,c)?val(T.b,c)-val(S.b,c):-1000}return s/n+rate*(lv==4?3:1)};
+const score=k=>{const rate=S.r?[4,8,5,6,-9,3,7,6][k]:([[3,2,8,6,5],[7,0,9,6,1],[6,7,5,4,10],[5,7,1,8,5],[8,9,6,5,2]][S.ch[c]]?.[k]??5);if(lv==0)return-rate;if(lv==2)return rate;const n=lv==4?100:4;let s=0;for(let i=0;i<n;i++){const T=copy(S);apply(T,c,g(k));T.b.forEach(p=>p&&delete p.dm);s+=!lost(T,c)?val(T.b,c)-val(S.b,c):-1000}return s/n+rate*(lv==4?3:1)};
 return g(o.map(k=>[score(k),k]).sort((a,b)=>b[0]-a[0])[0][1])}
 /* 화면 · 진행 */
 let scr='menu',mode,G=null,R=null,me='w',code='',ver=0,lastG='',sel=null,promo=null,busy=0,msg='',key='',at=0,pid,mc=0,html='',dealt='',cardKey='',solving='',poll=0;
@@ -110,7 +116,7 @@ function setG(S){G=S;at=Date.now();sel=promo=null}
 const left=c=>G.tm[c]-(G.phase=='play'&&G.turn==c?Date.now()-at:0);
 function begin(chs,com,min){const S=init(chs,com);S.tm={w:min*6e4,b:min*6e4};S.n=1;return S}
 function startAI(){mode='ai';me=rnd(2)?'w':'b';setG(begin({[me]:mc,[O[me]]:rnd(CH.length)},opt.com,opt.min));scr='game';draw();aiTurn()}
-function aiTurn(){const g=G;if(mode!='ai'||g.phase!='play'||g.turn==me)return;setTimeout(()=>{if(G!==g||g.phase!='play')return;const m=think(g,opt.lv);if(m)play(...m)},1300)}
+function aiTurn(){const g=G;if(mode!='ai'||g.phase!='play'||g.turn==me)return;setTimeout(()=>{if(G!==g||g.phase!='play')return;const m=think(g,has(g,g.turn,'u41')?5:opt.lv);if(m)play(...m)},1300)}
 function play(f,t,pr){const S=copy(G);S.tm[S.turn]=Math.max(0,left(S.turn));move(S,f,t,pr);commit(S)}
 const sleep=t=>new Promise(f=>setTimeout(f,t)),aug=a=>a[0]=='c'?C[+a[1]]:A[+a[1]]?.[+a[2]];
 function showAug(c,n){const d=aug(G.aug[c][n]);if(d)$('#tip').innerHTML=`<div class="aug"><h2>${d[0]}</h2><p>${d[1]}</p><button>닫기</button></div>`}
@@ -118,7 +124,7 @@ let sending=0,picked=null;
 async function push(u){const c=code;while(c&&c==code){try{const r=await api({a:'sync',code:c,u});return c==code?r:null}catch{msg='서버에 다시 연결하는 중';draw();await sleep(1000)}}}
 async function commit(S,extra){if(mode=='ai'){setG(S);draw();aiTurn()}else{S.n=(G.n||0)+(S.phase=='end'?1000:1);const g=JSON.stringify(S);lastG=g;setG(S);draw();sending++;const r=await push({g,...extra});sending--;if(r)onRoom(r)}}
 function resolve(){if(mode=='net'&&R&&R.host&&G&&G.phase=='pick'&&R.pw?.r===G.r&&R.pb?.r===G.r){const S=copy(G);S.log='';apply(S,'w',R.pw.v);apply(S,'b',R.pb.v);S.phase='play';judge(S);commit(S,{pw:null,pb:null})}}
-function tap(i){if(busy||promo||G.phase!='play'||G.turn!=me)return;if(sel!=null&&legal(G,sel).includes(i)){const p=G.b[sel];if(p.t=='P'&&last(G,me,i)&&!(G.ch[me]==1&&ch_(me,4))){promo=[sel,i];draw()}else play(sel,i)}else{sel=G.b[i]?.c==me?i:null;draw()}}
+function tap(i){if(busy||promo||G.phase!='play'||G.turn!=me||has(G,me,'u41'))return;if(sel!=null&&legal(G,sel).includes(i)){const p=G.b[sel];if(p.t=='P'&&!p.np&&last(G,me,i)&&!(G.ch[me]==1&&ch_(me,4))){promo=[sel,i];draw()}else play(sel,i)}else{sel=G.b[i]?.c==me?i:null;draw()}}
 const ch_=(c,i)=>has(G,c,'u'+G.ch[c]+i);
 function pick(v){if(busy||G.phase!='pick')return;if(mode=='ai'){const S=copy(G),p={[me]:v,[O[me]]:aiPick(S,O[me])};S.log='';for(const c of'wb')apply(S,c,p[c]);S.phase='play';judge(S);commit(S)}else if(R['p'+me]?.r!==G.r){picked={r:G.r,v,id:G.id};R['p'+me]=picked;draw();push({['p'+me]:picked}).then(r=>r&&onRoom(r));resolve()}}
 function finish(text){const S=copy(G);S.phase='end';S.win=text;commit(S)}
@@ -160,9 +166,11 @@ if(scr=='custom')h=`<h1>사용자 설정</h1><div class="row"><input maxlength="
 if(scr=='wait')h=`<h1>상대를 기다리는 중</h1>${big([btn('취소','leave()')])}`;
 if(scr=='game'){const info=c=>`<div class="pl ${G.phase=='play'&&G.turn==c?'on':''}"><img src="${CH[+G.ch[c]].i}" alt=""><div style="flex:1">${KO[c]} ${CH[+G.ch[c]].n} (${c==me?'나':mode=='ai'?'AI '+LV[opt.lv]:'상대'})<br>${G.aug[c].map((a,n)=>btn(aug(a)?.[0],`showAug('${c}',${n})`,0,'tag')).join('')}</div><b id="c${c}"></b></div>`;
 const ms=sel!=null?legal(G,sel):[],chk=G.phase=='play'&&check(G,G.turn);let cells='';for(let n=0;n<64;n++){const i=me=='b'?63-n:n,p=G.b[i];cells+=`<div class="${(i%8+(i>>3))%2?'d':''} ${i==sel?'s':''} ${ms.includes(i)?'m':chk&&p?.t=='K'&&p.c==G.turn?'chk':''}" onclick="tap(${i})">${p?`<img src="${IM[p.c+p.t]}" alt="${KO[p.c]} ${TN[p.t]||'킹'}">`:''}</div>`}
-h=`<div class="row">${info(O[me])}</div><div id="bd">${cells}</div><div class="row">${info(me)}</div><p class="c">${G.phase=='end'?esc(G.win):(chk?'체크! ':'')+KO[G.turn]+' 차례'} ${esc(G.log)}</p>${promo?'<div class="row">'+[...(has(G,me,'u20')?'NRB':'QNRB')].map(t=>btn(`<img width="40" src="${IM[me+t]}" alt=""><br>${TN[t]}`,`play(${promo},'${t}')`)).join('')+'</div>':''}<div class="row">${G.phase=='play'?btn('기권','resign()'):''}${G.phase=='end'?btn('메뉴로','leave()'):btn(quitting?'한 번 더 누르면 패배':'나가기','quit()')}</div>`}
+h=`<div class="row">${info(O[me])}</div><div id="bd">${cells}</div><div class="row">${info(me)}</div><p class="c">${G.phase=='end'?esc(G.win):(chk?'체크! ':'')+KO[G.turn]+' 차례'+(G.turn==me&&has(G,me,'u41')?' (핵 AI가 두는 중)':'')} ${esc(G.log)}</p>${promo?'<div class="row">'+[...(has(G,me,'u20')?'NRB':'QNRB')].map(t=>btn(`<img width="40" src="${IM[me+t]}" alt=""><br>${TN[t]}`,`play(${promo},'${t}')`)).join('')+'</div>':''}<div class="row">${G.phase=='play'?btn('기권','resign()'):''}${G.phase=='end'?btn('메뉴로','leave()'):btn(quitting?'한 번 더 누르면 패배':'나가기','quit()')}</div>`}
 h+=`<p class="c">${msg}</p>`;if(h!=html)$('#v').innerHTML=html=h;$('#chat').hidden=!(mode=='net'&&scr=='game');cards();tick()}
-function tick(){if(scr!='game'||!G)return;for(const c of'wb'){const s=Math.max(0,Math.ceil(left(c)/1000)),e=$('#c'+c);if(e)e.textContent=(s/60|0)+':'+String(s%60).padStart(2,'0')}if(G.phase=='play'&&left(G.turn)<=(mode=='ai'||G.turn==me?0:-3000))finish(KO[O[G.turn]]+' 승리 (시간 초과)')}
+let autoFor=null;
+function auto(){const g=G;if(g.phase!='play'||g.turn!=me||autoFor===g||!has(g,me,'u41'))return;autoFor=g;setTimeout(()=>{if(G!==g||g.phase!='play')return;const m=think(g,5);if(m&&G===g)play(...m)},600)}
+function tick(){if(scr!='game'||!G)return;auto();for(const c of'wb'){const s=Math.max(0,Math.ceil(left(c)/1000)),e=$('#c'+c);if(e)e.textContent=(s/60|0)+':'+String(s%60).padStart(2,'0')}if(G.phase=='play'&&left(G.turn)<=(mode=='ai'||G.turn==me?0:-3000))finish(KO[O[G.turn]]+' 승리 (시간 초과)')}
 setInterval(tick,250);
 (async()=>{for(;;){const c=code;if(!c){await sleep(150);continue}try{const r=await api({a:'wait',code:c,since:ver});if(c==code){onRoom(r);if(!r.gone&&r.v==null)await sleep(1000)}}catch{if(c==code){msg='서버에 다시 연결하는 중';draw()}await sleep(1000)}}})();
 if(load('room')){code=load('room');mode='net';scr='wait'}
