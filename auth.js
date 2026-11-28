@@ -1,0 +1,101 @@
+// 회원가입, 로그인, GM 기능. 비밀번호는 코드에 적지 않고 환경 변수로 받습니다.
+const crypto=require('crypto');
+const BETA=process.env.BETA!=='off'; // 베타: 모든 캐릭터 사용 가능
+const ID=/^[a-z0-9]{4,16}$/;
+const gmId=(process.env.GM_ID||'').trim().toLowerCase(),gmPw=process.env.GM_PASSWORD||'';
+let db=null;
+if(process.env.DATABASE_URL){const{Pool}=require('pg');db=new Pool({connectionString:process.env.DATABASE_URL,max:4,connectionTimeoutMillis:15000});db.on&&db.on('error',e=>console.error('DB',e.message))}
+const q=async(sql,v)=>(await db.query(sql,v)).rows;
+const scrypt=(pw,salt)=>new Promise((ok,no)=>crypto.scrypt(pw,salt,64,(e,k)=>e?no(e):ok(k)));
+const hash=async pw=>{const s=crypto.randomBytes(16).toString('hex');return s+':'+(await scrypt(pw,s)).toString('hex')};
+const verify=async(pw,h)=>{const[s,k]=h.split(':');return crypto.timingSafeEqual(await scrypt(pw,s),Buffer.from(k,'hex'))};
+const sha=t=>crypto.createHash('sha256').update(t).digest('hex');
+const cache=new Map(),tries=new Map();
+
+async function setup(){
+  await q("CREATE TABLE IF NOT EXISTS users(id text PRIMARY KEY,pass text NOT NULL,role text NOT NULL DEFAULT 'user',coins integer NOT NULL DEFAULT 0,chars text NOT NULL DEFAULT '',banned boolean NOT NULL DEFAULT false,reason text NOT NULL DEFAULT '')");
+  await q('CREATE TABLE IF NOT EXISTS sessions(token text PRIMARY KEY,uid text NOT NULL,expires bigint NOT NULL)');
+  await q('CREATE TABLE IF NOT EXISTS gm_logs(at bigint NOT NULL,gm text NOT NULL,target text NOT NULL,act text NOT NULL,val text NOT NULL)');
+  if(!gmId)return console.log('GM_ID가 없어 GM 계정을 만들지 않았습니다.');
+  if(!ID.test(gmId)||gmPw.length<10)return console.error('GM 설정 확인: 아이디는 영문 소문자·숫자 4~16자, 비밀번호는 10자 이상');
+  await q("UPDATE users SET role='user' WHERE role='gm' AND id<>$1",[gmId]);
+  const[u]=await q('SELECT pass FROM users WHERE id=$1',[gmId]);
+  if(!u)await q('INSERT INTO users(id,pass) VALUES($1,$2)',[gmId,await hash(gmPw)]);
+  else if(!await verify(gmPw,u.pass)){await q('DELETE FROM sessions WHERE uid=$1',[gmId]);await q('UPDATE users SET pass=$2 WHERE id=$1',[gmId,await hash(gmPw)])}
+  await q("UPDATE users SET role='gm',banned=false,reason='' WHERE id=$1",[gmId]);
+  console.log('GM 계정 준비 완료');
+}
+let started;
+const ready=()=>started||(started=setup().catch(e=>{started=null;throw e}));
+if(db)ready().catch(e=>console.error('DB 준비 실패',e.message));
+
+const list=u=>u.chars?u.chars.split(',').map(Number):[];
+const pub=u=>({id:u.id,role:u.role,coins:u.coins,chars:list(u),all:BETA||u.role=='gm',banned:u.banned,reason:u.reason});
+const owns=(u,ch)=>BETA||u.role=='gm'||!ch||list(u).includes(ch);
+function limited(key,max){const now=Date.now();let t=tries.get(key);if(!t||t.until<now)tries.set(key,t={n:0,until:now+300000});return ++t.n>max}
+
+async function gm(u,m,kick){
+  if(m.op=='logs')return{logs:await q('SELECT * FROM gm_logs ORDER BY at DESC LIMIT 20')};
+  const t=String(m.target||'').trim().toLowerCase();
+  const find=async()=>(await q('SELECT * FROM users WHERE id=$1',[t]))[0];
+  const x=await find();
+  if(!x)return{err:'없는 계정이에요.'};
+  let val='';
+  if(m.op=='coins'){
+    const n=Number(m.val);
+    if(!Number.isInteger(n)||!n||Math.abs(n)>1000000)return{err:'재화는 1~1,000,000 사이의 정수로 입력해 주세요(회수는 음수).'};
+    val=n;await q('UPDATE users SET coins=$2 WHERE id=$1',[t,Math.max(0,x.coins+n)]);
+  }else if(m.op=='char'){
+    const n=Number(m.val);
+    if(!Number.isInteger(n)||n<0||n>99)return{err:'잘못된 캐릭터예요.'};
+    val=n;await q('UPDATE users SET chars=$2 WHERE id=$1',[t,[...new Set([...list(x),n])].join(',')]);
+  }else if(m.op=='ban'||m.op=='unban'){
+    const ban=m.op=='ban';
+    if(ban&&x.role=='gm')return{err:'GM 계정은 정지할 수 없어요.'};
+    val=ban?String(m.reason||'').slice(0,80):'';
+    await q('UPDATE users SET banned=$2,reason=$3 WHERE id=$1',[t,ban,val]);
+    if(ban){await q('DELETE FROM sessions WHERE uid=$1',[t]);kick(t)}
+  }else if(m.op!='info')return{err:'잘못된 요청이에요.'};
+  for(const[k,c]of cache)if(c.u.id==t)cache.delete(k);
+  if(m.op!='info')await q('INSERT INTO gm_logs(at,gm,target,act,val) VALUES($1,$2,$3,$4,$5)',[Date.now(),u.id,t,m.op,String(val)]);
+  return{target:pub(await find()),msg:m.op=='info'?'':'처리했어요.'};
+}
+
+// 응답할 내용이 있으면 돌려주고, 게임 요청이면 m.pid를 계정 아이디로 바꾼 뒤 null
+exports.handle=async function(m,req,kick){
+  if(!db)return{err:'DB가 아직 연결되지 않았어요. Render의 DATABASE_URL을 확인해 주세요.'};
+  await ready();
+  const a=m.a;
+  if(a=='signup'||a=='login'){
+    const id=String(m.id||'').trim().toLowerCase(),pw=String(m.pw||'');
+    if(!ID.test(id))return{err:'아이디는 영문·숫자 4~16자예요.'};
+    if(pw.length<8||pw.length>64)return{err:'비밀번호는 8~64자예요.'};
+    const ip=String(req.headers['x-forwarded-for']||req.socket.remoteAddress).split(',')[0];
+    if(limited(a+ip+(a=='login'?id:''),a=='login'?8:10)||a=='login'&&limited('id'+id,40))return{err:'시도가 너무 많아요. 5분 뒤에 다시 해 주세요.'};
+    if(a=='signup'){
+      if(id==gmId)return{err:'사용할 수 없는 아이디예요.'};
+      const made=await q('INSERT INTO users(id,pass) VALUES($1,$2) ON CONFLICT (id) DO NOTHING RETURNING id',[id,await hash(pw)]);
+      if(!made.length)return{err:'이미 있는 아이디예요.'};
+    }
+    const[u]=await q('SELECT * FROM users WHERE id=$1',[id]);
+    if(!u||a=='login'&&!await verify(pw,u.pass))return{err:'아이디 또는 비밀번호가 맞지 않아요.'};
+    if(u.banned)return{err:'정지된 계정이에요. '+u.reason};
+    const token=crypto.randomBytes(32).toString('hex');
+    await q('INSERT INTO sessions(token,uid,expires) VALUES($1,$2,$3)',[sha(token),id,Date.now()+30*864e5]);
+    return{token,user:pub(u)};
+  }
+  const key=sha(String(m.token||''));
+  if(a=='logout'){cache.delete(key);await q('DELETE FROM sessions WHERE token=$1',[key]);return{}}
+  let c=cache.get(key);
+  if(!c||c.until<Date.now()||a=='me'||a=='gm'){
+    const[s]=await q('SELECT uid FROM sessions WHERE token=$1 AND expires>$2',[key,Date.now()]);
+    const u=s&&(await q('SELECT * FROM users WHERE id=$1',[s.uid]))[0];
+    if(!u||u.banned){cache.delete(key);return{logout:true,err:u?'정지된 계정이에요. '+u.reason:'다시 로그인해 주세요.'}}
+    cache.set(key,c={u,until:Date.now()+30000});
+  }
+  if(a=='me')return{user:pub(c.u)};
+  if(a=='gm')return c.u.role=='gm'?gm(c.u,m,kick):{err:'권한이 없어요.'};
+  m.pid=c.u.id;delete m.token;
+  if(['match','create','join'].includes(a)&&!owns(c.u,Number(m.ch)))return{err:'보유하지 않은 캐릭터예요.'};
+  return null;
+};

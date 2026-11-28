@@ -1,5 +1,13 @@
 const http=require('http'),fs=require('fs'),path=require('path'),crypto=require('crypto');
+const auth=require('./auth');
 const rooms=new Map(),waits=new Map();
+function kick(uid){ // 정지된 계정은 진행 중인 방에서 패배 처리
+  for(const r of rooms.values()){
+    if(r.h!=uid&&r.u!=uid)continue;
+    if(!r.u){rooms.delete(r.code);continue}
+    if(!r.left&&!(r.g&&JSON.parse(r.g).phase=='end')){r.left=(r.h==uid)==(r.col=='w')?'w':'b';r.v++;wake(r.code)}
+  }
+}
 const wake=code=>{for(const f of waits.get(code)||[])setImmediate(f)};
 function api(m){
   const now=Date.now(),{a,pid}=m,ch=Number.isInteger(m.ch)&&m.ch>=0&&m.ch<100?m.ch:0;
@@ -39,15 +47,18 @@ function api(m){
   if(typeof m.chat=='string'&&m.chat){r['m'+c]=[...r['m'+c],{t:now,s:m.chat.slice(0,80)}].slice(-30);r.v++}
   if(r.v!=before)wake(r.code);
   const{seen,h,u,key,...pub}=r,other=host?u:h;
-  return{...pub,build:5,host,joined:!!u,idle:other?(now-seen[other])/1000:0};
+  return{...pub,build:6,host,joined:!!u,idle:other?(now-seen[other])/1000:0};
 }
 const server=http.createServer((q,s)=>{
   if(q.method=='POST'&&q.url=='/api'){
     let body='';
     q.on('data',d=>{body+=d;if(body.length>30000)q.destroy()});
-    q.on('end',()=>{
+    q.on('end',async()=>{
       const run=m=>{if(s.destroyed)return;let out;try{out=api(m)}catch{out={err:'잘못된 요청이에요.'}}s.writeHead(200,{'content-type':'application/json','cache-control':'no-store'});s.end(JSON.stringify(out))};
       let m;try{m=JSON.parse(body)||{}}catch{m={}}
+      let early;
+      try{early=await auth.handle(m,q,kick)}catch(e){console.error(e.message);early={err:'계정 저장소에 연결하지 못했어요. 잠시 후 다시 시도해 주세요.'}}
+      if(early){s.writeHead(200,{'content-type':'application/json','cache-control':'no-store'});return s.end(JSON.stringify(early))}
       if(m.a=='wait'){
         m.a='sync';delete m.u;delete m.chat;
         const r=rooms.get(m.code);
