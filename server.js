@@ -19,7 +19,7 @@ function api(m){
     if(a=='create'){
       if(old&&old.h!=pid)return{err:'이미 사용 중인 비밀번호예요.'};
       if(old)rooms.delete(old.code);
-      return make(crypto.randomUUID(),{key,com:!!m.com,min:[5,10,15].includes(m.min)?m.min:10,col:m.col=='b'?'b':'w'});
+      return make(crypto.randomUUID(),{key,com:!!m.com,min:[5,10,15].includes(m.min)?m.min:10,col:m.col=='r'?(Math.random()<.5?'w':'b'):m.col=='b'?'b':'w'});
     }
     if(!old)return{err:'그 비밀번호의 방이 없어요.'};
     if(old.h==pid)return{code:old.code};
@@ -39,7 +39,7 @@ function api(m){
   if(typeof m.chat=='string'&&m.chat){r['m'+c]=[...r['m'+c],{t:now,s:m.chat.slice(0,80)}].slice(-30);r.v++}
   if(r.v!=before)wake(r.code);
   const{seen,h,u,key,...pub}=r,other=host?u:h;
-  return{...pub,build:4,host,joined:!!u,idle:other?(now-seen[other])/1000:0};
+  return{...pub,build:5,host,joined:!!u,idle:other?(now-seen[other])/1000:0};
 }
 const server=http.createServer((q,s)=>{
   if(q.method=='POST'&&q.url=='/api'){
