@@ -65,7 +65,7 @@ function api(m){
   settle(r);
   if(r.v!=before)wake(r.code);
   const{seen,h,u,key,paid,start,...pub}=r,other=host?u:h;
-  return{...pub,build:7,reward:paid?paid[pid]||0:undefined,host,joined:!!u,idle:other?(now-seen[other])/1000:0};
+  return{...pub,build:8,reward:paid?paid[pid]||0:undefined,host,joined:!!u,idle:other?(now-seen[other])/1000:0};
 }
 const server=http.createServer((q,s)=>{
   if(q.method=='POST'&&q.url=='/api'){

@@ -1,6 +1,8 @@
 // 회원가입, 로그인, GM 기능. 비밀번호는 코드에 적지 않고 환경 변수로 받습니다.
 const crypto=require('crypto');
-const BETA=process.env.BETA!=='off'; // 베타: 모든 캐릭터 사용 가능
+const BETA=process.env.BETA==='on'; // on이면 모든 캐릭터 무료
+const PRICE=[1000,900,1000,1200,999,1000,1500,0]; // 캐릭터 번호 순서의 골드 가격 (7번 백수는 무료)
+const buying=new Set();
 const ID=/^[a-z0-9]{4,16}$/;
 const gmId=(process.env.GM_ID||'').trim().toLowerCase(),gmPw=process.env.GM_PASSWORD||'';
 let db=null;
@@ -33,7 +35,7 @@ const ready=()=>started||(started=setup().catch(e=>{started=null;throw e}));
 if(db)ready().catch(e=>console.error('DB 준비 실패',e.message));
 
 const list=u=>u.chars?u.chars.split(',').map(Number):[];
-const pub=u=>({id:u.id,role:u.role,coins:u.coins,chars:list(u),all:BETA||u.role=='gm',banned:u.banned,reason:u.reason});
+const pub=u=>({id:u.id,role:u.role,coins:u.coins,chars:list(u),all:BETA||u.role=='gm',price:PRICE,banned:u.banned,reason:u.reason});
 const owns=(u,ch)=>BETA||u.role=='gm'||ch==7||list(u).includes(ch);
 function limited(key,max){const now=Date.now();let t=tries.get(key);if(!t||t.until<now)tries.set(key,t={n:0,until:now+300000});return ++t.n>max}
 
@@ -46,7 +48,7 @@ async function gm(u,m,kick){
   let val='';
   if(m.op=='coins'){
     const n=Number(m.val);
-    if(!Number.isInteger(n)||!n||Math.abs(n)>1000000)return{err:'재화는 1~1,000,000 사이의 정수로 입력해 주세요(회수는 음수).'};
+    if(!Number.isInteger(n)||!n||Math.abs(n)>1000000)return{err:'골드는 1~1,000,000 사이의 정수로 입력해 주세요(회수는 음수).'};
     val=n;await q('UPDATE users SET coins=$2 WHERE id=$1',[t,Math.max(0,x.coins+n)]);
   }else if(m.op=='char'){
     const n=Number(m.val);
@@ -97,6 +99,20 @@ exports.handle=async function(m,req,kick){
     cache.set(key,c={u,until:Date.now()+30000});
   }
   if(a=='me')return{user:pub(c.u)};
+  if(a=='buy'){
+    const i=Number(m.item),id=c.u.id;
+    if(!Number.isInteger(i)||!(PRICE[i]>0))return{err:'살 수 없는 캐릭터예요.'};
+    if(buying.has(id))return{err:'구매를 처리하고 있어요.'};
+    buying.add(id);
+    try{
+      const find=async()=>(await q('SELECT * FROM users WHERE id=$1',[id]))[0],u=await find();
+      if(owns(u,i))return{err:'이미 보유한 캐릭터예요.'};
+      const done=await q('UPDATE users SET coins=coins-$2,chars=$3 WHERE id=$1 AND coins>=$2 RETURNING id',[id,PRICE[i],[...list(u),i].join(',')]);
+      if(!done.length)return{err:'골드가 부족해요.'};
+      for(const[k,x]of cache)if(x.u.id==id)cache.delete(k);
+      return{user:pub(await find())};
+    }finally{buying.delete(id)}
+  }
   if(a=='aistart'){
     if(![0,1,2,3,4].includes(m.lv))return{err:'잘못된 난이도예요.'};
     const ticket=crypto.randomBytes(12).toString('hex');aiGames.set(c.u.id,{ticket,lv:m.lv,at:Date.now()});return{ticket};
