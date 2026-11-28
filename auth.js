@@ -10,7 +10,10 @@ const scrypt=(pw,salt)=>new Promise((ok,no)=>crypto.scrypt(pw,salt,64,(e,k)=>e?n
 const hash=async pw=>{const s=crypto.randomBytes(16).toString('hex');return s+':'+(await scrypt(pw,s)).toString('hex')};
 const verify=async(pw,h)=>{const[s,k]=h.split(':');return crypto.timingSafeEqual(await scrypt(pw,s),Buffer.from(k,'hex'))};
 const sha=t=>crypto.createHash('sha256').update(t).digest('hex');
-const cache=new Map(),tries=new Map();
+const cache=new Map(),tries=new Map(),aiGames=new Map();
+const AI_WIN=[30,100,150,200,250],AI_LOSE=10,MIN_SEC=Number(process.env.MIN_SEC??30);
+async function reward(uid,n){await q('UPDATE users SET coins=coins+$2 WHERE id=$1',[uid,n]);for(const[k,c]of cache)if(c.u.id==uid)cache.delete(k)}
+exports.reward=reward;exports.MIN_SEC=MIN_SEC;
 
 async function setup(){
   await q("CREATE TABLE IF NOT EXISTS users(id text PRIMARY KEY,pass text NOT NULL,role text NOT NULL DEFAULT 'user',coins integer NOT NULL DEFAULT 0,chars text NOT NULL DEFAULT '',banned boolean NOT NULL DEFAULT false,reason text NOT NULL DEFAULT '')");
@@ -31,7 +34,7 @@ if(db)ready().catch(e=>console.error('DB 준비 실패',e.message));
 
 const list=u=>u.chars?u.chars.split(',').map(Number):[];
 const pub=u=>({id:u.id,role:u.role,coins:u.coins,chars:list(u),all:BETA||u.role=='gm',banned:u.banned,reason:u.reason});
-const owns=(u,ch)=>BETA||u.role=='gm'||!ch||list(u).includes(ch);
+const owns=(u,ch)=>BETA||u.role=='gm'||ch==7||list(u).includes(ch);
 function limited(key,max){const now=Date.now();let t=tries.get(key);if(!t||t.until<now)tries.set(key,t={n:0,until:now+300000});return ++t.n>max}
 
 async function gm(u,m,kick){
@@ -94,6 +97,17 @@ exports.handle=async function(m,req,kick){
     cache.set(key,c={u,until:Date.now()+30000});
   }
   if(a=='me')return{user:pub(c.u)};
+  if(a=='aistart'){
+    if(![0,1,2,3,4].includes(m.lv))return{err:'잘못된 난이도예요.'};
+    const ticket=crypto.randomBytes(12).toString('hex');aiGames.set(c.u.id,{ticket,lv:m.lv,at:Date.now()});return{ticket};
+  }
+  if(a=='aiend'){ // 한 판에 한 번, 10수와 최소 시간 이상일 때만 지급
+    const g=aiGames.get(c.u.id);
+    if(!g||g.ticket!==m.ticket)return{reward:0};
+    aiGames.delete(c.u.id);
+    if(!(m.ply>10)||Date.now()-g.at<MIN_SEC*1000||!['win','lose'].includes(m.result))return{reward:0};
+    const n=m.result=='win'?AI_WIN[g.lv]:AI_LOSE;await reward(c.u.id,n);return{reward:n};
+  }
   if(a=='gm')return c.u.role=='gm'?gm(c.u,m,kick):{err:'권한이 없어요.'};
   m.pid=c.u.id;delete m.token;
   if(['match','create','join'].includes(a)&&!owns(c.u,Number(m.ch)))return{err:'보유하지 않은 캐릭터예요.'};

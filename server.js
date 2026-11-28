@@ -1,11 +1,27 @@
 const http=require('http'),fs=require('fs'),path=require('path'),crypto=require('crypto');
 const auth=require('./auth');
 const rooms=new Map(),waits=new Map();
+// 온라인 보상: 일반·증강 매칭은 승300/패30, 비밀번호 방은 승패 모두 50
+function settle(r){
+  if(r.paid||!r.g||!r.u)return;
+  const S=JSON.parse(r.g);
+  if(!r.left&&S.phase!='end')return;
+  const t=String(S.win||''),win=r.left?(r.left=='w'?'b':'w'):t.startsWith('백')?'w':t.startsWith('흑')?'b':null;
+  r.paid={};
+  if(!win||!(S.ply>10)||Date.now()-r.start<auth.MIN_SEC*1000)return;
+  for(const id of[r.h,r.u]){
+    const c=(id==r.h)==(r.col=='w')?'w':'b';
+    if(r.left==c)continue; // 탈주자는 지급 없음
+    const n=r.auto?(c==win?300:30):50;
+    r.paid[id]=n;auth.reward(id,n).catch(e=>console.error('보상 지급 실패',id,n,e.message));
+  }
+  r.v++;wake(r.code);
+}
 function kick(uid){ // 정지된 계정은 진행 중인 방에서 패배 처리
   for(const r of rooms.values()){
     if(r.h!=uid&&r.u!=uid)continue;
     if(!r.u){rooms.delete(r.code);continue}
-    if(!r.left&&!(r.g&&JSON.parse(r.g).phase=='end')){r.left=(r.h==uid)==(r.col=='w')?'w':'b';r.v++;wake(r.code)}
+    if(!r.left&&!(r.g&&JSON.parse(r.g).phase=='end')){r.left=(r.h==uid)==(r.col=='w')?'w':'b';r.v++;wake(r.code);settle(r)}
   }
 }
 const wake=code=>{for(const f of waits.get(code)||[])setImmediate(f)};
@@ -39,15 +55,17 @@ function api(m){
   const host=pid==r.h,c=host==(r.col=='w')?'w':'b';
   r.seen[pid]=now;
   const over=()=>!!r.g&&JSON.parse(r.g).phase=='end';
-  if(a=='leave'){if(!r.u)rooms.delete(r.code);else{r.closed=true;if(!r.left&&!over())r.left=c;r.v++}wake(r.code);return{}}
+  if(a=='leave'){if(!r.u)rooms.delete(r.code);else{r.closed=true;if(!r.left&&!over())r.left=c;r.v++;settle(r)}wake(r.code);return{}}
   const before=r.v;
   const foe=host?r.u:r.h;
   if(!r.left&&r.g&&foe&&now-r.seen[foe]>30000&&!over()){r.left=c=='w'?'b':'w';r.v++}
   if(m.u&&!r.left)for(const k of['g','p'+c,...(host?['pw','pb']:[])])if(k in m.u){if(k=='g'&&r.g&&!(JSON.parse(m.u.g).n>JSON.parse(r.g).n))continue;r[k]=m.u[k];r.v++}
   if(typeof m.chat=='string'&&m.chat){r['m'+c]=[...r['m'+c],{t:now,s:m.chat.slice(0,80)}].slice(-30);r.v++}
+  if(r.g&&!r.start)r.start=now;
+  settle(r);
   if(r.v!=before)wake(r.code);
-  const{seen,h,u,key,...pub}=r,other=host?u:h;
-  return{...pub,build:6,host,joined:!!u,idle:other?(now-seen[other])/1000:0};
+  const{seen,h,u,key,paid,start,...pub}=r,other=host?u:h;
+  return{...pub,build:7,reward:paid?paid[pid]||0:undefined,host,joined:!!u,idle:other?(now-seen[other])/1000:0};
 }
 const server=http.createServer((q,s)=>{
   if(q.method=='POST'&&q.url=='/api'){
