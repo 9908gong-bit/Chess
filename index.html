@@ -18,7 +18,8 @@ button,input{font:inherit;padding:9px 12px;border:0;border-radius:8px}button{bac
 #ov .ac{display:flex;flex-direction:column;align-items:center;gap:4px;max-width:160px;min-height:200px;padding:6px;border:4px double #b07d1c;border-radius:12px}.ac img{height:70px;object-fit:contain}.ac button{padding:5px 8px}
 .deal{animation:deal .5s cubic-bezier(.2,1.3,.5,1) both}@keyframes deal{from{opacity:0;transform:translate(50vw,-40vh) rotate(35deg) scale(.5)}}@media(prefers-reduced-motion:reduce){.deal{animation:none}}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px}.aug{background:var(--card);color:var(--ink);border-radius:10px;padding:10px;margin:8px 0}
-</style></head><body><main id="v"></main><div id="ov"></div><section id="chat" hidden><div id="log"></div><form><input maxlength="80" placeholder="메시지 입력" aria-label="메시지"><button>보내기</button></form></section>
+button,#bd div{touch-action:manipulation}.tag{font-size:13px;padding:5px 8px;margin:3px 3px 0 0}#tip{position:fixed;inset:0;z-index:6;background:#000a;display:flex;align-items:center;justify-content:center;padding:16px;text-align:center}#tip:empty{display:none}#tip .aug{width:100%;max-width:360px}
+</style></head><body><main id="v"></main><div id="ov"></div><div id="tip" onclick="this.innerHTML=''"></div><section id="chat" hidden><div id="log"></div><form><input maxlength="80" placeholder="메시지 입력" aria-label="메시지"><button>보내기</button></form></section>
 <script>
 const $=s=>document.querySelector(s),O={w:'b',b:'w'},KO={w:'백',b:'흑'},TN={Q:'퀸',R:'룩',B:'비숍',N:'나이트',P:'폰'},rnd=n=>Math.random()*n|0;
 function art(h,p){const c=document.createElement('canvas'),w=h[0].length*2;c.width=w*8;c.height=h.length*8;const x=c.getContext('2d');h.forEach((r,j)=>[...r+[...r].reverse().join('')].forEach((k,i)=>{if(p[k]){x.fillStyle=p[k];x.fillRect(i*8,j*8,8,8)}}));return c.toDataURL()}
@@ -91,26 +92,31 @@ const MODE=()=>seg('com',[[false,'일반 모드'],[true,'증강 모드']]),TIME=
 function go(s){scr=s;msg='';draw();window.scrollTo?.(0,0)}
 function setG(S){G=S;at=Date.now();sel=promo=null}
 const left=c=>G.tm[c]-(G.phase=='play'&&G.turn==c?Date.now()-at:0);
-function begin(chs,com,min){const S=init(chs,com);S.tm={w:min*6e4,b:min*6e4};return S}
+function begin(chs,com,min){const S=init(chs,com);S.tm={w:min*6e4,b:min*6e4};S.n=1;return S}
 function startAI(){mode='ai';me=rnd(2)?'w':'b';setG(begin({[me]:mc,[O[me]]:rnd(CH.length)},opt.com,opt.min));scr='game';draw();aiTurn()}
 function aiTurn(){const g=G;if(mode!='ai'||g.phase!='play'||g.turn==me)return;setTimeout(()=>{if(G!==g||g.phase!='play')return;const m=think(g,opt.lv);if(m)play(...m)},1300)}
 function play(f,t,pr){const S=copy(G);S.tm[S.turn]=Math.max(0,left(S.turn));move(S,f,t,pr);commit(S)}
-async function commit(S,extra){if(mode=='ai'){setG(S);draw();aiTurn()}else{busy=1;await send({u:{g:JSON.stringify(S),...extra}});busy=0;draw()}}
+const sleep=t=>new Promise(f=>setTimeout(f,t)),aug=a=>a[0]=='c'?C[+a[1]]:A[+a[1]]?.[+a[2]];
+function showAug(c,n){const d=aug(G.aug[c][n]);if(d)$('#tip').innerHTML=`<div class="aug"><h2>${d[0]}</h2><p>${d[1]}</p><button>닫기</button></div>`}
+let sending=0,picked=null;
+async function push(u){const c=code;while(c&&c==code){try{const r=await api({a:'sync',code:c,u});return c==code?r:null}catch{msg='서버에 다시 연결하는 중';draw();await sleep(1000)}}}
+async function commit(S,extra){if(mode=='ai'){setG(S);draw();aiTurn()}else{S.n=(G.n||0)+(S.phase=='end'?1000:1);const g=JSON.stringify(S);lastG=g;setG(S);draw();sending++;const r=await push({g,...extra});sending--;if(r)onRoom(r)}}
+function resolve(){if(mode=='net'&&R&&R.host&&G&&G.phase=='pick'&&R.pw?.r===G.r&&R.pb?.r===G.r){const S=copy(G);S.log='';apply(S,'w',R.pw.v);apply(S,'b',R.pb.v);S.phase='play';judge(S);commit(S,{pw:null,pb:null})}}
 function tap(i){if(busy||promo||G.phase!='play'||G.turn!=me)return;if(sel!=null&&legal(G,sel).includes(i)){const p=G.b[sel];if(p.t=='P'&&(i<8||i>55)&&!(G.ch[me]==1&&ch_(me,4))){promo=[sel,i];draw()}else play(sel,i)}else{sel=G.b[i]?.c==me?i:null;draw()}}
 const ch_=(c,i)=>has(G,c,'u'+G.ch[c]+i);
-function pick(v){if(busy||G.phase!='pick')return;if(mode=='ai'){const S=copy(G),p={[me]:v,[O[me]]:aiPick(S,O[me])};S.log='';for(const c of'wb')apply(S,c,p[c]);S.phase='play';judge(S);commit(S)}else if(R['p'+me]?.r!==G.r){busy=1;send({u:{['p'+me]:{r:G.r,v}}}).then(()=>{busy=0;draw()})}}
+function pick(v){if(busy||G.phase!='pick')return;if(mode=='ai'){const S=copy(G),p={[me]:v,[O[me]]:aiPick(S,O[me])};S.log='';for(const c of'wb')apply(S,c,p[c]);S.phase='play';judge(S);commit(S)}else if(R['p'+me]?.r!==G.r){picked={r:G.r,v,id:G.id};R['p'+me]=picked;draw();push({['p'+me]:picked}).then(r=>r&&onRoom(r));resolve()}}
 function finish(text){const S=copy(G);S.phase='end';S.win=text;commit(S)}
 function resign(){if(confirm('기권할까요?'))finish(KO[O[me]]+' 승리 (기권)')}
 /* 서버 */
 const api=m=>fetch('/api',{method:'POST',body:JSON.stringify({pid,ch:mc,...m})}).then(r=>r.json());
-async function enter(a,more){if(busy)return;busy=1;msg='';try{const r=await api({a,...more});if(r.err)msg=r.err;else{mode='net';code=r.code;save('room',code);ver=0;lastG='';G=R=null;scr='wait'}}catch{msg='온라인 대전은 서버에 올린 뒤 이용할 수 있어요.'}busy=0;draw()}
+async function enter(a,more){if(busy)return;busy=1;msg='';try{const r=await api({a,...more});if(r.err)msg=r.err;else{mode='net';code=r.code;save('room',code);ver=0;lastG='';G=R=null;scr='wait';send({})}}catch{msg='온라인 대전은 서버에 올린 뒤 이용할 수 있어요.'}busy=0;draw()}
 const room=a=>{if(!key)return go('custom'),msg='비밀번호를 입력해 주세요.',draw();enter(a,{key,com:opt.com,min:opt.min,col:opt.col})};
 async function send(m){const c=code;try{const r=await api({a:'sync',code:c,...m});if(c&&c==code)onRoom(r)}catch{msg='서버에 다시 연결하는 중';draw()}}
 function onRoom(r){if(r.gone){leave();msg='방이 사라졌어요.';return draw()}if(r.v<ver)return;ver=r.v;R=r;me=r.host?r.col:O[r.col];msg=r.idle>10?'상대 재접속 대기 중':'';
-if(r.g&&r.g!==lastG){lastG=r.g;setG(JSON.parse(r.g));scr='game'}
+if(r.g&&r.g!==lastG){const S=JSON.parse(r.g);if(!G||S.n>G.n||!sending&&S.n==G.n){lastG=r.g;setG(S);scr='game'}}
 if(r.host&&r.joined&&!r.g&&solving!=code){solving=code;const w=r.col=='w';send({u:{g:JSON.stringify(begin({w:w?r.hc:r.gc,b:w?r.gc:r.hc},r.com,r.min))}}).then(()=>{if(!lastG)solving=''})}
 if(G&&r.left&&G.phase!='end'){G.phase='end';G.win=KO[me]+' 승리 (상대 나감)'}
-if(r.host&&G?.phase=='pick'&&r.pw?.r===G.r&&r.pb?.r===G.r&&solving!=r.g){solving=r.g;const S=copy(G);S.log='';apply(S,'w',r.pw.v);apply(S,'b',r.pb.v);S.phase='play';judge(S);send({u:{g:JSON.stringify(S),pw:null,pb:null}}).then(()=>{if(lastG==r.g)solving=''})}
+if(picked&&G?.phase=='pick'&&picked.id===G.id&&picked.r===G.r&&r['p'+me]?.r!==G.r)r['p'+me]=picked;resolve();
 chat();draw()}
 function leave(){if(code)api({a:'leave',code}).catch(()=>{});code='';save('room','');G=R=null;mode='';busy=0;go('menu')}
 function chat(){const l=$('#log'),n=l.childElementCount;l.textContent='';[...R.mw.map(m=>[m,'w']),...R.mb.map(m=>[m,'b'])].sort((a,b)=>a[0].t-b[0].t).forEach(([m,c])=>{const d=document.createElement('div');d.textContent=KO[c]+': '+m.s;l.append(d)});if(l.childElementCount!=n)l.scrollTop=1e5}
@@ -131,12 +137,13 @@ if(scr=='guide')h='<h1>증강 설명서</h1><p class="c">증강 체스의 5번�
 if(scr=='ai')h=`<h1>AI 대전</h1><p>대국 시간</p>${TIME()}<p>AI 난이도</p>${seg('lv',LV.map((t,i)=>[i,t]))}<p>모드</p>${MODE()}<div class="row">${btn('확인','startAI()')}${back('start')}</div>`;
 if(scr=='custom')h=`<h1>사용자 설정</h1><div class="row"><input maxlength="12" placeholder="비밀번호 1~12자리" aria-label="비밀번호" value="${esc(key)}" oninput="key=this.value=this.value.replace(/[<>&&quot;' ]/g,'')">${btn('입장',"room('join')")}</div><p>방을 만들 때 적용할 룰</p>${MODE()}${TIME()}${seg('col',[['w','방장 백'],['b','방장 흑']])}<div class="row">${btn('방 만들기',"room('create')")}${back('menu')}</div>`;
 if(scr=='wait')h=`<h1>상대를 기다리는 중</h1>${big([btn('취소','leave()')])}`;
-if(scr=='game'){const info=c=>`<div class="pl ${G.phase=='play'&&G.turn==c?'on':''}"><img src="${CH[+G.ch[c]].i}" alt=""><div style="flex:1">${KO[c]} ${CH[+G.ch[c]].n} (${c==me?'나':mode=='ai'?'AI '+LV[opt.lv]:'상대'})<br>${G.aug[c].map(a=>(a[0]=='c'?C[+a[1]]:A[+a[1]][+a[2]])?.[0]).join(', ')}</div><b id="c${c}"></b></div>`;
+if(scr=='game'){const info=c=>`<div class="pl ${G.phase=='play'&&G.turn==c?'on':''}"><img src="${CH[+G.ch[c]].i}" alt=""><div style="flex:1">${KO[c]} ${CH[+G.ch[c]].n} (${c==me?'나':mode=='ai'?'AI '+LV[opt.lv]:'상대'})<br>${G.aug[c].map((a,n)=>btn(aug(a)?.[0],`showAug('${c}',${n})`,0,'tag')).join('')}</div><b id="c${c}"></b></div>`;
 const ms=sel!=null?legal(G,sel):[],chk=G.phase=='play'&&check(G,G.turn);let cells='';for(let n=0;n<64;n++){const i=me=='b'?63-n:n,p=G.b[i];cells+=`<div class="${(i%8+(i>>3))%2?'d':''} ${i==sel?'s':''} ${ms.includes(i)?'m':chk&&p?.t=='K'&&p.c==G.turn?'chk':''}" onclick="tap(${i})">${p?`<img src="${IM[p.c+p.t]}" alt="${KO[p.c]} ${TN[p.t]||'킹'}">`:''}</div>`}
 h=`<div class="row">${info(O[me])}</div><div id="bd">${cells}</div><div class="row">${info(me)}</div><p class="c">${G.phase=='end'?esc(G.win):(chk?'체크! ':'')+KO[G.turn]+' 차례'} ${esc(G.log)}</p>${promo?'<div class="row">'+[...'QNRB'].map(t=>btn(`<img width="40" src="${IM[me+t]}" alt=""><br>${TN[t]}`,`play(${promo},'${t}')`)).join('')+'</div>':''}<div class="row">${G.phase=='play'?btn('기권','resign()'):''}${btn('메뉴로','leave()')}</div>`}
 h+=`<p class="c">${msg}</p>`;if(h!=html)$('#v').innerHTML=html=h;$('#chat').hidden=!(mode=='net'&&scr=='game');cards();tick()}
-function tick(){if(scr!='game'||!G)return;for(const c of'wb'){const s=Math.max(0,Math.ceil(left(c)/1000)),e=$('#c'+c);if(e)e.textContent=(s/60|0)+':'+String(s%60).padStart(2,'0')}if(G.phase=='play'&&!busy&&left(G.turn)<=(mode=='ai'||G.turn==me?0:-3000))finish(KO[O[G.turn]]+' 승리 (시간 초과)')}
-setInterval(tick,250);setInterval(async()=>{if(code&&!poll){poll=1;await send({});poll=0}},800);
+function tick(){if(scr!='game'||!G)return;for(const c of'wb'){const s=Math.max(0,Math.ceil(left(c)/1000)),e=$('#c'+c);if(e)e.textContent=(s/60|0)+':'+String(s%60).padStart(2,'0')}if(G.phase=='play'&&left(G.turn)<=(mode=='ai'||G.turn==me?0:-3000))finish(KO[O[G.turn]]+' 승리 (시간 초과)')}
+setInterval(tick,250);
+(async()=>{for(;;){const c=code;if(!c){await sleep(150);continue}try{const r=await api({a:'wait',code:c,since:ver});if(c==code){onRoom(r);if(!r.gone&&r.v==null)await sleep(1000)}}catch{if(c==code){msg='서버에 다시 연결하는 중';draw()}await sleep(1000)}}})();
 if(load('room')){code=load('room');mode='net';scr='wait'}
 draw();
 </script></body></html>

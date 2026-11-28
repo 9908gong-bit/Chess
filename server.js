@@ -1,14 +1,15 @@
 const http=require('http'),fs=require('fs'),path=require('path'),crypto=require('crypto');
-const rooms=new Map();
+const rooms=new Map(),waits=new Map();
+const wake=code=>{for(const f of waits.get(code)||[])setImmediate(f)};
 function api(m){
   const now=Date.now(),{a,pid}=m,ch=Number.isInteger(m.ch)&&m.ch>=0&&m.ch<100?m.ch:0;
   for(const[k,r]of rooms)if(now-Math.max(...Object.values(r.seen))>6e5)rooms.delete(k);
   if(typeof pid!='string'||!pid)return{err:'잘못된 요청이에요.'};
   const make=(code,o)=>{rooms.set(code,{code,v:1,h:pid,u:'',hc:ch,gc:0,g:'',pw:null,pb:null,mw:[],mb:[],left:false,seen:{[pid]:now},...o});return{code}};
-  const join=r=>{r.u=pid;r.gc=ch;r.seen[pid]=now;r.v++;return{code:r.code}};
+  const join=r=>{r.u=pid;r.gc=ch;r.seen[pid]=now;r.v++;wake(r.code);return{code:r.code}};
   if(a=='match'){
     const com=!!m.com;
-    for(const r of rooms.values())if(r.auto&&r.com==com&&!r.u&&r.h!=pid&&now-r.seen[r.h]<5000)return join(r);
+    for(const r of rooms.values())if(r.auto&&r.com==com&&!r.u&&r.h!=pid&&now-r.seen[r.h]<8000)return join(r);
     return make(crypto.randomUUID(),{auto:true,com,min:10,col:Math.random()<.5?'w':'b'});
   }
   if(a=='create'||a=='join'){
@@ -29,9 +30,11 @@ function api(m){
   if(!r||(pid!=r.h&&pid!=r.u))return{gone:true};
   const host=pid==r.h,c=host==(r.col=='w')?'w':'b';
   r.seen[pid]=now;
-  if(a=='leave'){if(!r.u)rooms.delete(r.code);else{r.left=true;r.v++}return{}}
-  if(m.u)for(const k of['g','p'+c,...(host?['pw','pb']:[])])if(k in m.u){r[k]=m.u[k];r.v++}
+  if(a=='leave'){if(!r.u)rooms.delete(r.code);else{r.left=true;r.v++}wake(r.code);return{}}
+  const before=r.v;
+  if(m.u)for(const k of['g','p'+c,...(host?['pw','pb']:[])])if(k in m.u){if(k=='g'&&r.g&&!(JSON.parse(m.u.g).n>JSON.parse(r.g).n))continue;r[k]=m.u[k];r.v++}
   if(typeof m.chat=='string'&&m.chat){r['m'+c]=[...r['m'+c],{t:now,s:m.chat.slice(0,80)}].slice(-30);r.v++}
+  if(r.v!=before)wake(r.code);
   const{seen,h,u,key,...pub}=r,other=host?u:h;
   return{...pub,host,joined:!!u,idle:other?(now-seen[other])/1000:0};
 }
@@ -39,6 +42,20 @@ http.createServer((q,s)=>{
   if(q.method=='POST'&&q.url=='/api'){
     let body='';
     q.on('data',d=>{body+=d;if(body.length>30000)q.destroy()});
-    q.on('end',()=>{let out;try{out=api(JSON.parse(body))}catch{out={err:'잘못된 요청이에요.'}}s.writeHead(200,{'content-type':'application/json'});s.end(JSON.stringify(out))});
+    q.on('end',()=>{
+      const run=m=>{if(s.destroyed)return;let out;try{out=api(m)}catch{out={err:'잘못된 요청이에요.'}}s.writeHead(200,{'content-type':'application/json'});s.end(JSON.stringify(out))};
+      let m;try{m=JSON.parse(body)||{}}catch{m={}}
+      if(m.a=='wait'){
+        m.a='sync';delete m.u;delete m.chat;
+        const r=rooms.get(m.code);
+        if(r&&m.pid&&(m.pid==r.h||m.pid==r.u)&&r.v<=m.since){
+          r.seen[m.pid]=Date.now();
+          const set=waits.get(m.code)||new Set();waits.set(m.code,set);
+          const reply=()=>{if(!set.delete(reply))return;clearTimeout(timer);if(!set.size)waits.delete(m.code);run(m)};
+          const timer=setTimeout(reply,4000);set.add(reply);return;
+        }
+      }
+      run(m);
+    });
   }else{s.writeHead(200,{'content-type':'text/html; charset=utf-8'});fs.createReadStream(path.join(__dirname,'index.html')).pipe(s)}
 }).listen(process.env.PORT||3000,()=>console.log('체스 서버 실행'));
