@@ -15,7 +15,7 @@ function api(m){
   if(a=='create'||a=='join'){
     const key=String(m.key||'');
     if(!key||key.length>12)return{err:'비밀번호는 1~12자리예요.'};
-    const old=[...rooms.values()].find(r=>r.key==key&&!r.left&&now-r.seen[r.h]<6e4);
+    const old=[...rooms.values()].find(r=>r.key==key&&!r.left&&!r.closed&&now-r.seen[r.h]<6e4);
     if(a=='create'){
       if(old&&old.h!=pid)return{err:'이미 사용 중인 비밀번호예요.'};
       if(old)rooms.delete(old.code);
@@ -30,20 +30,23 @@ function api(m){
   if(!r||(pid!=r.h&&pid!=r.u))return{gone:true};
   const host=pid==r.h,c=host==(r.col=='w')?'w':'b';
   r.seen[pid]=now;
-  if(a=='leave'){if(!r.u)rooms.delete(r.code);else{r.left=true;r.v++}wake(r.code);return{}}
+  const over=()=>!!r.g&&JSON.parse(r.g).phase=='end';
+  if(a=='leave'){if(!r.u)rooms.delete(r.code);else{r.closed=true;if(!r.left&&!over())r.left=c;r.v++}wake(r.code);return{}}
   const before=r.v;
-  if(m.u)for(const k of['g','p'+c,...(host?['pw','pb']:[])])if(k in m.u){if(k=='g'&&r.g&&!(JSON.parse(m.u.g).n>JSON.parse(r.g).n))continue;r[k]=m.u[k];r.v++}
+  const foe=host?r.u:r.h;
+  if(!r.left&&r.g&&foe&&now-r.seen[foe]>30000&&!over()){r.left=c=='w'?'b':'w';r.v++}
+  if(m.u&&!r.left)for(const k of['g','p'+c,...(host?['pw','pb']:[])])if(k in m.u){if(k=='g'&&r.g&&!(JSON.parse(m.u.g).n>JSON.parse(r.g).n))continue;r[k]=m.u[k];r.v++}
   if(typeof m.chat=='string'&&m.chat){r['m'+c]=[...r['m'+c],{t:now,s:m.chat.slice(0,80)}].slice(-30);r.v++}
   if(r.v!=before)wake(r.code);
   const{seen,h,u,key,...pub}=r,other=host?u:h;
-  return{...pub,host,joined:!!u,idle:other?(now-seen[other])/1000:0};
+  return{...pub,build:4,host,joined:!!u,idle:other?(now-seen[other])/1000:0};
 }
-http.createServer((q,s)=>{
+const server=http.createServer((q,s)=>{
   if(q.method=='POST'&&q.url=='/api'){
     let body='';
     q.on('data',d=>{body+=d;if(body.length>30000)q.destroy()});
     q.on('end',()=>{
-      const run=m=>{if(s.destroyed)return;let out;try{out=api(m)}catch{out={err:'잘못된 요청이에요.'}}s.writeHead(200,{'content-type':'application/json'});s.end(JSON.stringify(out))};
+      const run=m=>{if(s.destroyed)return;let out;try{out=api(m)}catch{out={err:'잘못된 요청이에요.'}}s.writeHead(200,{'content-type':'application/json','cache-control':'no-store'});s.end(JSON.stringify(out))};
       let m;try{m=JSON.parse(body)||{}}catch{m={}}
       if(m.a=='wait'){
         m.a='sync';delete m.u;delete m.chat;
@@ -57,5 +60,7 @@ http.createServer((q,s)=>{
       }
       run(m);
     });
-  }else{s.writeHead(200,{'content-type':'text/html; charset=utf-8'});fs.createReadStream(path.join(__dirname,'index.html')).pipe(s)}
+  }else{s.writeHead(200,{'content-type':'text/html; charset=utf-8','cache-control':'no-cache'});fs.createReadStream(path.join(__dirname,'index.html')).pipe(s)}
 }).listen(process.env.PORT||3000,()=>console.log('체스 서버 실행'));
+server.keepAliveTimeout=120000;
+server.headersTimeout=125000;
