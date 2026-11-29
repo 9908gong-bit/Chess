@@ -56,7 +56,15 @@ function api(m){
     if(old.u&&old.u!=pid)return{err:'이미 가득 찬 방이에요.'};
     return join(old);
   }
+  if(a=='watch'){ // 비밀번호 방 관전: 진행 중인 게임만
+    const key=String(m.key||''),w=[...rooms.values()].find(r=>r.key&&r.key==key&&r.u&&r.g&&!r.left&&!r.closed&&JSON.parse(r.g).phase!='end'&&now-Math.max(r.seen[r.h],r.seen[r.u])<60000);
+    return w?{code:w.code}:{err:'없는 듯합니다'};
+  }
   const r=rooms.get(m.code);
+  if(a=='sync'&&m.watch&&r&&r.key&&pid!=r.h&&pid!=r.u){ // 읽기 전용
+    const{seen,h,u,key,paid,start,gAt,...view}=r;
+    return{...view,build:13,watching:true,host:false,joined:!!u,idle:0,age:now-(gAt||now)};
+  }
   if(!r||(pid!=r.h&&pid!=r.u))return{gone:true};
   const host=pid==r.h,c=host==(r.col=='w')?'w':'b';
   r.seen[pid]=now;
@@ -72,11 +80,12 @@ function api(m){
   if(!r.left&&r.g&&foe&&now-r.seen[foe]>30000&&!over()){r.left=c=='w'?'b':'w';r.v++}
   if(m.u&&!r.left)for(const k of['g','p'+c,...(host?['pw','pb']:[])])if(k in m.u){if(k=='g'&&r.g&&!(JSON.parse(m.u.g).n>JSON.parse(r.g).n))continue;r[k]=m.u[k];r.v++}
   if(typeof m.chat=='string'&&m.chat){r['m'+c]=[...r['m'+c],{t:now,s:m.chat.slice(0,80)}].slice(-30);r.v++}
+  if(m.u&&m.u.g&&r.g===m.u.g)r.gAt=now;
   if(r.g&&!r.start)r.start=now;
   settle(r);
   if(r.v!=before)wake(r.code);
   const{seen,h,u,key,paid,start,...pub}=r,other=host?u:h;
-  return{...pub,build:12,reward:paid?paid[pid]||0:undefined,host,joined:!!u,idle:other?(now-seen[other])/1000:0};
+  return{...pub,build:13,reward:paid?paid[pid]||0:undefined,host,joined:!!u,idle:other?(now-seen[other])/1000:0};
 }
 const server=http.createServer((q,s)=>{
   if(q.method=='POST'&&q.url=='/api'){
@@ -91,8 +100,8 @@ const server=http.createServer((q,s)=>{
       if(m.a=='wait'){
         m.a='sync';delete m.u;delete m.chat;
         const r=rooms.get(m.code);
-        if(r&&m.pid&&(m.pid==r.h||m.pid==r.u)&&r.v<=m.since){
-          r.seen[m.pid]=Date.now();
+        if(r&&m.pid&&(m.pid==r.h||m.pid==r.u||m.watch&&r.key)&&r.v<=m.since){
+          if(m.pid==r.h||m.pid==r.u)r.seen[m.pid]=Date.now();
           const set=waits.get(m.code)||new Set();waits.set(m.code,set);
           const reply=()=>{if(!set.delete(reply))return;clearTimeout(timer);if(!set.size)waits.delete(m.code);run(m)};
           const timer=setTimeout(reply,4000);set.add(reply);return;
