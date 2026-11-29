@@ -17,6 +17,8 @@ const cache=new Map(),tries=new Map(),aiGames=new Map();
 const AI_WIN=[30,100,150,200,250],AI_LOSE=10,MIN_SEC=Number(process.env.MIN_SEC??30);
 async function reward(uid,n){await q('UPDATE users SET coins=coins+$2 WHERE id=$1',[uid,n]);for(const[k,c]of cache)if(c.u.id==uid)cache.delete(k)}
 exports.reward=reward;
+const botGames=new Map();
+exports.botStart=(uid,com)=>{const ticket=crypto.randomBytes(12).toString('hex');botGames.set(uid,{ticket,com,at:Date.now()});return ticket};
 exports.streak=async(uid,won)=>{await ready();await q(won?'UPDATE users SET streak=streak+1,shadow=(shadow OR streak+1>=5) WHERE id=$1':'UPDATE users SET streak=0 WHERE id=$1',[uid]);for(const[k,c]of cache)if(c.u.id==uid)cache.delete(k)};exports.MIN_SEC=MIN_SEC;
 
 async function setup(){
@@ -118,6 +120,15 @@ exports.handle=async function(m,req,kick){
       for(const[k,x]of cache)if(x.u.id==id)cache.delete(k);
       return{user:pub(await find())};
     }finally{buying.delete(id)}
+  }
+  if(a=='botend'){ // 매칭 대기 봇전: 매칭전과 같은 보상(승 300, 패 30)과 연승
+    const g=botGames.get(c.u.id);
+    if(!g||g.ticket!==m.ticket)return{reward:0};
+    botGames.delete(c.u.id);
+    const valid=m.ply>10&&Date.now()-g.at>=MIN_SEC*1000,won=m.result=='win';
+    if(g.com&&(!won||valid))await exports.streak(c.u.id,won);
+    if(!valid||!['win','lose'].includes(m.result))return{reward:0};
+    const n=won?300:30;await reward(c.u.id,n);return{reward:n};
   }
   if(a=='aistart'){
     if(![0,1,2,3,4].includes(m.lv))return{err:'잘못된 난이도예요.'};

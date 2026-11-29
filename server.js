@@ -22,6 +22,7 @@ function settle(r){
   }
   r.v++;wake(r.code);
 }
+const BOT_MS=Number(process.env.BOT_MS??4000);
 function kick(uid){ // 정지된 계정은 진행 중인 방에서 패배 처리
   for(const r of rooms.values()){
     if(r.h!=uid&&r.u!=uid)continue;
@@ -34,11 +35,11 @@ function api(m){
   const now=Date.now(),{a,pid}=m,ch=Number.isInteger(m.ch)&&m.ch>=0&&m.ch<100?m.ch:0;
   for(const[k,r]of rooms)if(now-Math.max(...Object.values(r.seen))>6e5)rooms.delete(k);
   if(typeof pid!='string'||!pid)return{err:'잘못된 요청이에요.'};
-  const make=(code,o)=>{rooms.set(code,{code,v:1,h:pid,u:'',hc:ch,gc:0,g:'',pw:null,pb:null,mw:[],mb:[],left:false,seen:{[pid]:now},...o});return{code}};
+  const make=(code,o)=>{rooms.set(code,{code,at:now,v:1,h:pid,u:'',hc:ch,gc:0,g:'',pw:null,pb:null,mw:[],mb:[],left:false,seen:{[pid]:now},...o});return{code}};
   const join=r=>{r.u=pid;r.gc=ch;r.seen[pid]=now;r.v++;wake(r.code);return{code:r.code}};
   if(a=='match'){
     const com=!!m.com;
-    for(const r of rooms.values())if(r.auto&&r.com==com&&!r.u&&r.h!=pid&&now-r.seen[r.h]<8000)return join(r);
+    for(const r of rooms.values())if(r.auto&&!r.bot&&r.com==com&&!r.u&&r.h!=pid&&now-r.seen[r.h]<8000)return join(r);
     return make(crypto.randomUUID(),{auto:true,com,min:10,col:Math.random()<.5?'w':'b'});
   }
   if(a=='create'||a=='join'){
@@ -59,6 +60,11 @@ function api(m){
   if(!r||(pid!=r.h&&pid!=r.u))return{gone:true};
   const host=pid==r.h,c=host==(r.col=='w')?'w':'b';
   r.seen[pid]=now;
+  // 자동 매칭에 상대가 없으면 봇 대전: 난이도 어려움~전설, 그림자 군주는 7%
+  if(a=='sync'&&r.auto&&!r.u&&(r.bot||now-r.at>=BOT_MS)){
+    if(!r.bot)r.bot={ticket:auth.botStart(pid,r.com),com:r.com,col:r.col,lv:2+Math.floor(Math.random()*3),ch:Math.random()<.07?8:Math.floor(Math.random()*8)};
+    return{bot:r.bot};
+  }
   const over=()=>!!r.g&&JSON.parse(r.g).phase=='end';
   if(a=='leave'){if(!r.u)rooms.delete(r.code);else{r.closed=true;if(!r.left&&!over())r.left=c;r.v++;settle(r)}wake(r.code);return{}}
   const before=r.v;
@@ -70,7 +76,7 @@ function api(m){
   settle(r);
   if(r.v!=before)wake(r.code);
   const{seen,h,u,key,paid,start,...pub}=r,other=host?u:h;
-  return{...pub,build:9,reward:paid?paid[pid]||0:undefined,host,joined:!!u,idle:other?(now-seen[other])/1000:0};
+  return{...pub,build:10,reward:paid?paid[pid]||0:undefined,host,joined:!!u,idle:other?(now-seen[other])/1000:0};
 }
 const server=http.createServer((q,s)=>{
   if(q.method=='POST'&&q.url=='/api'){

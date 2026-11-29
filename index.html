@@ -185,7 +185,7 @@ const m=[];S.b.forEach((p,i)=>{if(p&&p.c==S.turn)for(const t of[...moves(S,i),..
 for(const[f,t]of m){if(S.b[t]?.t=='K'&&!has(S,S.b[t].c,'u30'))return 1e5+d;const v=-nm(after(S,f,t),d-1,-z,-a,q,end);if(v>=z)return v;if(v>a)a=v}return a}
 function think(S,lv){const m=[];S.b.forEach((p,i)=>{if(p&&p.c==S.turn){for(const t of legal(S,i))m.push([i,t]);for(const t of legal(S,i,1))m.push([i,t,undefined,true])}});let best=m[rnd(m.length)];if(lv==0&&Math.random()<.7)return best;
 const D=[1,1,2,3,6,8][lv],N=[8,15,2,.2,.01,.001][lv],end=Date.now()+(lv==5?3000:lv==4?2500:4000);try{for(let d=lv>2?1:D;d<=D;d++){let top=-1e9,pk;for(const x of m){const v=-nm(after(S,...x),d-1,-1e9,N-top,lv>2,end)+Math.random()*N;if(v>top){top=v;pk=x}}best=pk;m.splice(m.indexOf(pk),1);m.unshift(pk)}}catch{}return best}
-function aiPick(S,c){const g=k=>!S.r&&S.ch[c]==0&&k==0?'0:Q':k,lv=opt.lv,o=S.offer[c].filter(k=>!(S.r&&k==3&&has(S,c,'u30')));if(lv==1)return g(o[rnd(o.length)]);
+function aiPick(S,c){const g=k=>!S.r&&S.ch[c]==0&&k==0?'0:Q':k,lv=BOT?BOT.lv:opt.lv,o=S.offer[c].filter(k=>!(S.r&&k==3&&has(S,c,'u30')));if(lv==1)return g(o[rnd(o.length)]);
 const score=k=>{const rate=S.r?[4,8,5,6,-9,3,7,6,5,0,7,5,4][k]:([[3,2,8,6,5],[7,0,9,6,1],[6,7,5,4,10],[5,7,1,8,5],[8,9,6,5,2],[8,3,6,7,7],[8,6,6,5,5]][S.ch[c]]?.[k]??5);if(lv==0)return-rate;if(lv==2)return rate;const n=lv==4?100:4;let s=0;for(let i=0;i<n;i++){const T=copy(S);apply(T,c,g(k));T.b.forEach(p=>p&&delete p.dm);s+=!lost(T,c)?val(T.b,c)-val(S.b,c):-1000}return s/n+rate*(lv==4?3:1)};
 return g(o.map(k=>[score(k),k]).sort((a,b)=>b[0]-a[0])[0][1])}
 /* 화면 · 진행 */
@@ -228,17 +228,36 @@ let resigning=false;
 function resign(){if(!resigning){resigning=true;draw();setTimeout(()=>{resigning=false;draw()},3000);return}resigning=false;finish(KO[O[me]]+' 승리 (기권)')}
 /* 서버 */
 let lastRecv=0,polling=0;
-const api=m=>{const c=new AbortController(),s=Date.now(),t=setTimeout(()=>c.abort(),m.a=='wait'?7000:m.a=='sync'?5000:60000);return fetch('/api',{method:'POST',body:JSON.stringify({ch:mc,...m,token}),signal:c.signal}).then(r=>r.json()).then(r=>{lastRecv=Date.now();if(r.logout){token='';save('token','');user=null;code='';save('room','');G=R=null;scr='menu';msg=r.err||'';draw()}if(m.a=='sync'&&!r.err)$('#ping').textContent=r.build==9||!r.v?'서버 응답 '+(lastRecv-s)+'ms':'server.js가 이전 버전이에요';return r}).finally(()=>clearTimeout(t))};
+const api=m=>{if(BOT&&m.code===BOT.code)return sleep(m.a=='wait'?600:80).then(()=>{lastRecv=Date.now();return botApi(m)});const c=new AbortController(),s=Date.now(),t=setTimeout(()=>c.abort(),m.a=='wait'?7000:m.a=='sync'?5000:60000);return fetch('/api',{method:'POST',body:JSON.stringify({ch:mc,...m,token}),signal:c.signal}).then(r=>r.json()).then(r=>{lastRecv=Date.now();if(r.logout){token='';save('token','');user=null;code='';save('room','');G=R=null;scr='menu';msg=r.err||'';draw()}if(m.a=='sync'&&!r.err)$('#ping').textContent=r.build==10||!r.v?'서버 응답 '+(lastRecv-s)+'ms':'server.js가 이전 버전이에요';return r}).finally(()=>clearTimeout(t))};
 /* 계정 */
 let user=null,token=load('token')||'',gmInfo=null,gmLogs=null;const F={id:'',pw:'',t:'',n:'100',why:''};
 const attr=t=>String(t??'').replace(/[&"'<>]/g,c=>'&#'+c.charCodeAt(0)+';'),owned=i=>!!user&&(user.all||i==7||user.chars.includes(i));
 const field=(k,hint,type='text')=>`<input type="${type}" placeholder="${hint}" aria-label="${hint}" autocapitalize="off" value="${attr(F[k])}" oninput="F.${k}=this.value">`;
+let BOT=null,brainWorker=null;
+const BRAIN=document.currentScript?.textContent.split('/* 화면 · '+'진행 */')[0];
+const saveBot=()=>save('bot',BOT?JSON.stringify(BOT):'');
+function startBot(b){BOT={code:'x'+b.ticket,ticket:b.ticket,lv:b.lv,key:null,ended:false,room:{v:1,host:true,joined:true,hc:mc,gc:b.ch,col:b.col,com:b.com,min:10,g:'',pw:null,pb:null,mw:[],mb:[],left:false,idle:0,build:10}};code=BOT.code;ver=0;lastG=solving='';save('room',code);saveBot();send({})}
+function botApi(m){const B=BOT;if(!B||m.code!==B.code)return{gone:true};const r=B.room;
+if(m.a=='leave'){const live=!B.ended;BOT=null;saveBot();if(live)api({a:'botend',ticket:B.ticket,result:'leave',ply:0}).catch(()=>{});return{}}
+if(m.u){if(m.u.g&&(!r.g||JSON.parse(m.u.g).n>JSON.parse(r.g).n)){r.g=m.u.g;r.v++}for(const k of['pw','pb'])if(k in m.u){r[k]=m.u[k];r.v++}}
+if(m.chat){r['m'+r.col]=[...r['m'+r.col],{t:Date.now(),s:m.chat}].slice(-30);r.v++}
+botEnd();botTurn();saveBot();return{...r}}
+function botEnd(){const B=BOT;if(!B||B.ended||!B.room.g)return;const S=JSON.parse(B.room.g);if(S.phase!='end')return;B.ended=true;const w=S.win||'',c=B.room.col;
+api({a:'botend',ticket:B.ticket,ply:S.ply,result:w.startsWith(KO[c])?'win':w.startsWith(KO[O[c]])?'lose':'draw'}).then(x=>{B.room.reward=x.reward||0;B.room.v++;saveBot()}).catch(()=>{B.ended=false})}
+// 수 계산은 별도 작업자에서 해서 화면이 멈추지 않게 함
+function brain(S,lv){return new Promise(done=>{const here=()=>done(think(S,lv));try{if(!BRAIN)return here();if(!brainWorker)brainWorker=new Worker(URL.createObjectURL(new Blob(['self.document={createElement:()=>({getContext:()=>({fillRect(){}}),toDataURL:()=>""}),querySelector:()=>null};'+BRAIN+';onmessage=e=>postMessage(think(e.data.S,e.data.lv))'],{type:'text/javascript'})));brainWorker.onmessage=e=>done(e.data);brainWorker.onerror=()=>{brainWorker=null;here()};brainWorker.postMessage({S,lv})}catch{here()}})}
+async function botTurn(){const B=BOT;if(!B||!B.room.g)return;const r=B.room,g0=r.g,S=JSON.parse(g0),c=O[r.col],key=S.phase=='pick'?'p'+S.id+S.r:'m'+S.n;
+if(B.key===key||S.phase=='end'||S.phase=='play'&&S.turn!=c||S.phase=='pick'&&r['p'+c]?.r===S.r)return;B.key=key;const began=Date.now();
+if(S.phase=='pick'){await sleep(4000+rnd(9000));if(BOT!==B||r.g!==g0)return;r['p'+c]={r:S.r,v:aiPick(S,c)};r.v++}
+else{const delay=Math.random()<.15?8000+rnd(1500):800+rnd(3500),fx=Math.max(0,at-began),m=await brain(S,has(S,c,'u41')?5:B.lv);await sleep(Math.max(0,fx+delay-(Date.now()-began)));if(BOT!==B||r.g!==g0||!m)return;
+const T=copy(S);T.tm[c]=Math.max(0,T.tm[c]-Math.max(0,Date.now()-began-fx));move(T,...m);T.n=S.n+(T.phase=='end'?1000:1);r.g=JSON.stringify(T);r.v++;botEnd()}
+saveBot()}
 async function refresh(){if(!token)return;try{const r=await api({a:'me'});if(r.user){user=r.user;if(!owned(mc))mc=7;msg=''}else if(r.err)msg=r.err;draw()}catch{if(!user)setTimeout(refresh,3000)}}
 // 버그 테스트용 계정: 이 기기 안에서만 동작, AI 대전만 가능. 정식 공개 전에는 지우세요.
 const betaUser=()=>({id:'베타',beta:true,role:'user',all:true,coins:0,chars:[]});
 async function signin(a){if(busy)return;if(a=='login'&&F.id.trim()=='베타'&&F.pw=='00'){token='';save('token','');save('room','');save('beta','1');user=betaUser();F.pw='';msg='';scr='menu';return draw()}busy=1;msg='확인하는 중이에요';draw();try{const r=await api({a,id:F.id,pw:F.pw});if(r.err)msg=r.err;else{token=r.token;save('token',token);user=r.user;F.pw='';msg='';scr='menu';if(!owned(mc))mc=7}}catch{msg='서버에 연결하지 못했어요. 잠시 후 다시 눌러 주세요.'}busy=0;draw()}
 async function buy(i){const price=user.price?.[i];if(busy||!price)return;if(user.coins<price){msg='골드가 부족해요. '+(price-user.coins)+'골드가 더 필요해요.';return draw()}if(!confirm(CH[i].n+' 캐릭터를 '+price+'골드에 살까요?'))return;busy=1;msg='';try{const r=await api({a:'buy',item:i});if(r.err)msg=r.err;else{user=r.user;mc=i;save('ch',i);msg='구매했어요!'}}catch{msg='구매 결과를 확인하지 못했어요. 목록에서 다시 확인해 주세요.';refresh()}busy=0;draw()}
-function logout(){if(token)api({a:'logout'}).catch(()=>{});save('beta','');token='';save('token','');user=null;gmInfo=gmLogs=null;msg='';scr='menu';draw()}
+function logout(){if(token)api({a:'logout'}).catch(()=>{});BOT=null;saveBot();save('beta','');token='';save('token','');user=null;gmInfo=gmLogs=null;msg='';scr='menu';draw()}
 async function gmDo(op,val){if(busy||op=='ban'&&!confirm(F.t+' 계정을 정지할까요?'))return;busy=1;msg='';try{const r=await api({a:'gm',op,target:F.t,val:op=='coins'?Number(F.n):val,reason:F.why});if(r.err)msg=r.err;else{gmLogs=r.logs||null;gmInfo=r.target||null;msg=r.msg||'';refresh()}}catch{msg='서버에 연결하지 못했어요.'}busy=0;draw()}
 function gmView(){const x=gmInfo,names={coins:'골드',char:'캐릭터',ban:'정지',unban:'정지 해제'};return`<h1>GM 메뉴</h1><div class="menu">${field('t','대상 아이디')}${btn('계정 조회',"gmDo('info')")}${x?`<div class="aug"><b>${attr(x.id)}</b><br>골드 ${+x.coins}<br>지급 캐릭터: ${x.chars.map(i=>CH[i]?.n).join(', ')||'없음'}<br>${x.banned?'정지됨 '+attr(x.reason):'정상'}</div>`:''}${field('n','골드 수량 (회수는 음수)','number')}${btn('골드 지급',"gmDo('coins')")}<p>캐릭터 지급</p><div class="row">${CH.map((c,i)=>btn(c.n,`gmDo('char',${i})`)).join('')}</div>${field('why','정지 사유')}${btn('계정 정지',"gmDo('ban')")}${btn('정지 해제',"gmDo('unban')")}${btn('지급 내역',"gmDo('logs')")}${gmLogs?gmLogs.map(l=>`<div class="aug">${new Date(+l.at).toLocaleString('ko-KR')}<br>${attr(l.target)}: ${names[l.act]||''} ${attr(l.act=='char'?CH[l.val]?.n:l.val)}</div>`).join('')||'<p>내역 없음</p>':''}${btn('뒤로',"go('menu')")}</div>`}
 setInterval(()=>{if(!code)$('#ping').textContent='';else if(!polling&&Date.now()-lastRecv>1200){polling=1;send({}).finally(()=>polling=0)}},300);
@@ -246,7 +265,7 @@ document.addEventListener?.('visibilitychange',()=>{if(code&&!document.hidden)se
 async function enter(a,more){if(busy||user?.beta)return;busy=1;msg='';try{const r=await api({a,...more});if(r.err)msg=r.err;else{mode='net';rewardText='';ticket=null;code=r.code;save('room',code);ver=0;lastG='';G=R=null;scr='wait';send({})}}catch{msg='서버에 연결하지 못했어요. 잠시 후 다시 눌러 주세요.'}busy=0;draw()}
 const room=a=>{if(!key)return go('custom'),msg='비밀번호를 입력해 주세요.',draw();enter(a,{key,com:opt.com,min:opt.min,col:opt.col})};
 async function send(m){const c=code;try{const r=await api({a:'sync',code:c,...m});if(c&&c==code)onRoom(r)}catch{msg='서버에 다시 연결하는 중';draw()}}
-function onRoom(r){if(r.gone){leave();msg='방이 사라졌어요.';return draw()}if(r.v<ver)return;ver=r.v;R=r;me=r.host?r.col:O[r.col];msg=r.idle>10?'상대 재접속 대기 중':'';
+function onRoom(r){if(r.bot)return startBot(r.bot);if(r.gone){leave();msg='방이 사라졌어요.';return draw()}if(r.v<ver)return;ver=r.v;R=r;me=r.host?r.col:O[r.col];msg=r.idle>10?'상대 재접속 대기 중':'';
 if(r.g&&r.g!==lastG){const S=JSON.parse(r.g);if(!G||S.n>G.n||!sending&&S.n==G.n){lastG=r.g;setG(S);scr='game'}}
 if(r.host&&r.joined&&!r.g&&solving!=code){solving=code;const w=r.col=='w';send({u:{g:JSON.stringify(begin({w:w?r.hc:r.gc,b:w?r.gc:r.hc},r.com,r.min))}}).then(()=>{if(!lastG)solving=''})}
 if(G&&r.left&&G.phase!='end'){G.phase='end';G.win=KO[O[r.left]]+' 승리 (탈주)'}
@@ -287,6 +306,7 @@ function tick(){if(scr!='game'||!G)return;pickClock();auto();for(const c of'wb')
 setInterval(tick,250);
 (async()=>{for(;;){const c=code;if(!c){await sleep(150);continue}try{const r=await api({a:'wait',code:c,since:ver});if(c==code){onRoom(r);if(!r.gone&&r.v==null)await sleep(1000)}}catch{if(c==code){msg='서버에 다시 연결하는 중';draw()}await sleep(1000)}}})();
 if(load('beta')){user=betaUser();token=''}
+try{if(token&&load('bot')){BOT=JSON.parse(load('bot'));BOT.key=null}}catch{}
 if(load('room')&&token){code=load('room');mode='net';scr='wait'}
 refresh();
 draw();
