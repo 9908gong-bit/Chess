@@ -1,7 +1,9 @@
 // 회원가입, 로그인, GM 기능. 비밀번호는 코드에 적지 않고 환경 변수로 받습니다.
 const crypto=require('crypto');
 const BETA=process.env.BETA==='on'; // on이면 모든 캐릭터 무료
-const PRICE=[1000,900,1000,1200,999,1000,1500,0,3000];
+const PRICE=[1000,900,1000,1200,999,1000,1500,0,3000,5500]; // 9번 전뢰의 죄수
+const day=(k,d)=>Date.parse(process.env[k]||d+'T00:00:00+09:00'),OPEN9=day('OPEN9','2027-02-01'),END9=day('END9','2027-02-10'),BOT9=day('BOT9','2027-02-02');
+exports.botChar=()=>{const r=Math.random();return r<.07?8:r<.1&&Date.now()>=BOT9?9:Math.floor(Math.random()*8)};
 const LIMITED=8,LIMIT_END=Date.parse(process.env.LIMIT_END||'2027-01-12T00:00:00+09:00'); // 그림자 군주 판매 종료 // 캐릭터 번호 순서의 골드 가격 (7번 백수는 무료)
 const buying=new Set();
 const ID=/^[a-z0-9]{4,16}$/;
@@ -19,13 +21,16 @@ async function reward(uid,n){await q('UPDATE users SET coins=coins+$2 WHERE id=$
 exports.reward=reward;
 const botGames=new Map();
 exports.botStart=(uid,com)=>{const ticket=crypto.randomBytes(12).toString('hex');botGames.set(uid,{ticket,com,at:Date.now()});return ticket};
-exports.streak=async(uid,won)=>{await ready();await q(won?'UPDATE users SET streak=streak+1,shadow=(shadow OR streak+1>=5) WHERE id=$1':'UPDATE users SET streak=0 WHERE id=$1',[uid]);for(const[k,c]of cache)if(c.u.id==uid)cache.delete(k)};exports.MIN_SEC=MIN_SEC;
+exports.streak=async(uid,won,com)=>{await ready();if(com)await q(won?'UPDATE users SET streak=streak+1,shadow=(shadow OR streak+1>=5) WHERE id=$1':'UPDATE users SET streak=0 WHERE id=$1',[uid]);
+if(Date.now()>=OPEN9&&Date.now()<END9){const k=com?'bolt_a':'bolt_n'; // 전뢰의 죄수: 일반 2연승, 증강 3연승 (기간 중에만 기록)
+await q(won?'UPDATE users SET '+k+'='+k+'+1,'+k+'ok=('+k+'ok OR '+k+'+1>='+(com?3:2)+') WHERE id=$1':'UPDATE users SET '+k+'=0 WHERE id=$1',[uid])}for(const[k,c]of cache)if(c.u.id==uid)cache.delete(k)};exports.MIN_SEC=MIN_SEC;
 
 async function setup(){
   await q("CREATE TABLE IF NOT EXISTS users(id text PRIMARY KEY,pass text NOT NULL,role text NOT NULL DEFAULT 'user',coins integer NOT NULL DEFAULT 0,chars text NOT NULL DEFAULT '',banned boolean NOT NULL DEFAULT false,reason text NOT NULL DEFAULT '')");
   await q('CREATE TABLE IF NOT EXISTS sessions(token text PRIMARY KEY,uid text NOT NULL,expires bigint NOT NULL)');
   await q('CREATE TABLE IF NOT EXISTS gm_logs(at bigint NOT NULL,gm text NOT NULL,target text NOT NULL,act text NOT NULL,val text NOT NULL)');
   await q('ALTER TABLE users ADD COLUMN IF NOT EXISTS streak integer NOT NULL DEFAULT 0');
+  for(const k of['bolt_n','bolt_a']){await q('ALTER TABLE users ADD COLUMN IF NOT EXISTS '+k+' integer NOT NULL DEFAULT 0');await q('ALTER TABLE users ADD COLUMN IF NOT EXISTS '+k+'ok boolean NOT NULL DEFAULT false')}
   await q('ALTER TABLE users ADD COLUMN IF NOT EXISTS shadow boolean NOT NULL DEFAULT false');
   if(!gmId)return console.log('GM_ID가 없어 GM 계정을 만들지 않았습니다.');
   if(!ID.test(gmId)||gmPw.length<10)return console.error('GM 설정 확인: 아이디는 영문 소문자·숫자 4~16자, 비밀번호는 10자 이상');
@@ -41,7 +46,7 @@ const ready=()=>started||(started=setup().catch(e=>{started=null;throw e}));
 if(db)ready().catch(e=>console.error('DB 준비 실패',e.message));
 
 const list=u=>u.chars?u.chars.split(',').map(Number):[];
-const pub=u=>({id:u.id,role:u.role,coins:u.coins,chars:list(u),all:BETA||u.role=='gm',price:PRICE,streak:u.streak||0,eligible:!!u.shadow,over:Date.now()>=LIMIT_END,banned:u.banned,reason:u.reason});
+const pub=u=>({id:u.id,role:u.role,coins:u.coins,chars:list(u),all:BETA||u.role=='gm',price:PRICE,streak:u.streak||0,eligible:!!u.shadow,over:Date.now()>=LIMIT_END,open9:Date.now()>=OPEN9,over9:Date.now()>=END9,bn:u.bolt_n||0,ba:u.bolt_a||0,bnok:!!u.bolt_nok,baok:!!u.bolt_aok,banned:u.banned,reason:u.reason});
 const owns=(u,ch)=>BETA||u.role=='gm'||ch==7||list(u).includes(ch);
 function limited(key,max){const now=Date.now();let t=tries.get(key);if(!t||t.until<now)tries.set(key,t={n:0,until:now+300000});return ++t.n>max}
 
@@ -114,6 +119,9 @@ exports.handle=async function(m,req,kick){
       const find=async()=>(await q('SELECT * FROM users WHERE id=$1',[id]))[0],u=await find();
       if(owns(u,i))return{err:'이미 보유한 캐릭터예요.'};
       if(i==LIMITED&&Date.now()>=LIMIT_END)return{err:'획득불가'};
+      if(i==9&&Date.now()<OPEN9)return{err:'아직 구매할 수 없어요.'};
+      if(i==9&&Date.now()>=END9)return{err:'획득불가'};
+      if(i==9&&!(u.bolt_nok&&u.bolt_aok))return{err:'일반체스 2연승과 증강체스 3연승을 달성해야 해요.'};
       if(i==LIMITED&&!u.shadow)return{err:'증강체스 5연승 후 구매할 수 있어요.'};
       const done=await q('UPDATE users SET coins=coins-$2,chars=$3 WHERE id=$1 AND coins>=$2 RETURNING id',[id,PRICE[i],[...list(u),i].join(',')]);
       if(!done.length)return{err:'골드가 부족해요.'};
@@ -126,7 +134,7 @@ exports.handle=async function(m,req,kick){
     if(!g||g.ticket!==m.ticket)return{reward:0};
     botGames.delete(c.u.id);
     const valid=m.ply>10&&Date.now()-g.at>=MIN_SEC*1000,won=m.result=='win';
-    if(g.com&&(!won||valid))await exports.streak(c.u.id,won);
+    if(!won||valid)await exports.streak(c.u.id,won,g.com);
     if(!valid||!['win','lose'].includes(m.result))return{reward:0};
     const n=won?300:30;await reward(c.u.id,n);return{reward:n};
   }

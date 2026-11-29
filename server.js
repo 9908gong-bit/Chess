@@ -9,9 +9,9 @@ function settle(r){
   const t=String(S.win||''),win=r.left?(r.left=='w'?'b':'w'):t.startsWith('백')?'w':t.startsWith('흑')?'b':null;
   r.paid={};
   const valid=S.ply>10&&Date.now()-r.start>=auth.MIN_SEC*1000;
-  if(r.auto&&r.com)for(const id of[r.h,r.u]){ // 증강체스 매칭만 연승 기록
+  if(r.auto)for(const id of[r.h,r.u]){ // 매칭전 연승 기록
     const won=((id==r.h)==(r.col=='w')?'w':'b')==win;
-    if(!won||valid)auth.streak(id,won).catch(e=>console.error('연승 기록 실패',id,e.message));
+    if(!won||valid)auth.streak(id,won,r.com).catch(e=>console.error('연승 기록 실패',id,e.message));
   }
   if(!win||!valid)return;
   for(const id of[r.h,r.u]){
@@ -62,7 +62,7 @@ function api(m){
   r.seen[pid]=now;
   // 자동 매칭에 상대가 없으면 봇 대전: 난이도 어려움~전설, 그림자 군주는 7%
   if(a=='sync'&&r.auto&&!r.u&&(r.bot||now-r.at>=BOT_MS)){
-    if(!r.bot)r.bot={ticket:auth.botStart(pid,r.com),com:r.com,col:r.col,lv:2+Math.floor(Math.random()*3),ch:Math.random()<.07?8:Math.floor(Math.random()*8)};
+    if(!r.bot)r.bot={ticket:auth.botStart(pid,r.com),com:r.com,col:r.col,lv:2+Math.floor(Math.random()*3),ch:auth.botChar()};
     return{bot:r.bot};
   }
   const over=()=>!!r.g&&JSON.parse(r.g).phase=='end';
@@ -76,7 +76,7 @@ function api(m){
   settle(r);
   if(r.v!=before)wake(r.code);
   const{seen,h,u,key,paid,start,...pub}=r,other=host?u:h;
-  return{...pub,build:10,reward:paid?paid[pid]||0:undefined,host,joined:!!u,idle:other?(now-seen[other])/1000:0};
+  return{...pub,build:12,reward:paid?paid[pid]||0:undefined,host,joined:!!u,idle:other?(now-seen[other])/1000:0};
 }
 const server=http.createServer((q,s)=>{
   if(q.method=='POST'&&q.url=='/api'){
