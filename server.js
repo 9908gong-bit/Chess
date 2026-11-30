@@ -63,7 +63,7 @@ function api(m){
   const r=rooms.get(m.code);
   if(a=='sync'&&m.watch&&r&&r.key&&pid!=r.h&&pid!=r.u){ // 읽기 전용
     const{seen,h,u,key,paid,start,gAt,...view}=r;
-    return{...view,build:14,watching:true,host:false,joined:!!u,idle:0,age:now-(gAt||now)};
+    return{...view,build:15,watching:true,host:false,joined:!!u,idle:0,age:now-(gAt||now)};
   }
   if(!r||(pid!=r.h&&pid!=r.u))return{gone:true};
   const host=pid==r.h,c=host==(r.col=='w')?'w':'b';
@@ -85,7 +85,7 @@ function api(m){
   settle(r);
   if(r.v!=before)wake(r.code);
   const{seen,h,u,key,paid,start,...pub}=r,other=host?u:h;
-  return{...pub,build:14,reward:paid?paid[pid]||0:undefined,host,joined:!!u,idle:other?(now-seen[other])/1000:0};
+  return{...pub,build:15,reward:paid?paid[pid]||0:undefined,host,joined:!!u,idle:other?(now-seen[other])/1000:0};
 }
 const server=http.createServer((q,s)=>{
   if(q.method=='POST'&&q.url=='/api'){

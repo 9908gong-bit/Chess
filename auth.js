@@ -2,8 +2,8 @@
 const crypto=require('crypto');
 const BETA=process.env.BETA==='on'; // on이면 모든 캐릭터 무료
 const PRICE=[1000,900,1000,1200,999,1000,1500,0,3000,5500]; // 9번 전뢰의 죄수
-const day=(k,d)=>Date.parse(process.env[k]||d+'T00:00:00+09:00'),OPEN9=day('OPEN9','2027-02-01'),END9=day('END9','2027-02-10'),BOT9=day('BOT9','2027-02-02');
-exports.botChar=()=>{const r=Math.random();return r<.07?8:r<.1&&Date.now()>=BOT9?9:Math.floor(Math.random()*8)};
+const day=(k,d)=>Date.parse(process.env[k]||d+'T00:00:00+09:00'),OPEN9=day('OPEN9','2027-02-01'),END9=day('END9','2027-02-10'),BOT9=day('BOT9','2027-02-02'),OPEN10=day('OPEN10','2027-03-10'),END10=day('END10','2027-03-21'),BOT10=Date.parse(process.env.BOT10||'2027-03-10T15:00:00+09:00'); // 10번 별의 창조자: 3/10~3/20, 봇은 3/10 15시부터
+exports.botChar=()=>{const r=Math.random();return r<.07?8:r<.1&&Date.now()>=BOT9?9:r>=.1&&r<.13&&Date.now()>=BOT10?10:Math.floor(Math.random()*8)};
 const LIMITED=8,LIMIT_END=Date.parse(process.env.LIMIT_END||'2027-01-12T00:00:00+09:00'); // 그림자 군주 판매 종료 // 캐릭터 번호 순서의 골드 가격 (7번 백수는 무료)
 const buying=new Set();
 const ID=/^[a-z0-9]{4,16}$/;
@@ -46,7 +46,7 @@ const ready=()=>started||(started=setup().catch(e=>{started=null;throw e}));
 if(db)ready().catch(e=>console.error('DB 준비 실패',e.message));
 
 const list=u=>u.chars?u.chars.split(',').map(Number):[];
-const pub=u=>({id:u.id,role:u.role,coins:u.coins,chars:list(u),all:BETA||u.role=='gm',price:PRICE,streak:u.streak||0,eligible:!!u.shadow,over:Date.now()>=LIMIT_END,open9:Date.now()>=OPEN9,over9:Date.now()>=END9,bn:u.bolt_n||0,ba:u.bolt_a||0,bnok:!!u.bolt_nok,baok:!!u.bolt_aok,banned:u.banned,reason:u.reason});
+const pub=u=>({id:u.id,role:u.role,coins:u.coins,chars:list(u),all:BETA||u.role=='gm',price:PRICE,streak:u.streak||0,eligible:!!u.shadow,over:Date.now()>=LIMIT_END,open9:Date.now()>=OPEN9,open10:Date.now()>=OPEN10,over10:Date.now()>=END10,over9:Date.now()>=END9,bn:u.bolt_n||0,ba:u.bolt_a||0,bnok:!!u.bolt_nok,baok:!!u.bolt_aok,banned:u.banned,reason:u.reason});
 const owns=(u,ch)=>BETA||u.role=='gm'||ch==7||list(u).includes(ch);
 function limited(key,max){const now=Date.now();let t=tries.get(key);if(!t||t.until<now)tries.set(key,t={n:0,until:now+300000});return ++t.n>max}
 
@@ -120,6 +120,7 @@ exports.handle=async function(m,req,kick){
       if(owns(u,i))return{err:'이미 보유한 캐릭터예요.'};
       if(i==LIMITED&&Date.now()>=LIMIT_END)return{err:'획득불가'};
       if(i==9&&Date.now()<OPEN9)return{err:'아직 구매할 수 없어요.'};
+      if(i==10&&(Date.now()<OPEN10||Date.now()>=END10))return{err:'획득불가'};
       if(i==9&&Date.now()>=END9)return{err:'획득불가'};
       if(i==9&&!(u.bolt_nok&&u.bolt_aok))return{err:'일반체스 2연승과 증강체스 3연승을 달성해야 해요.'};
       if(i==LIMITED&&!u.shadow)return{err:'증강체스 5연승 후 구매할 수 있어요.'};
