@@ -22,7 +22,7 @@ function settle(r){
   }
   r.v++;wake(r.code);
 }
-const BOT_MS=Number(process.env.BOT_MS??4000);
+const BOT_MS=Number(process.env.BOT_MS??2500);
 function kick(uid){ // 정지된 계정은 진행 중인 방에서 패배 처리
   for(const r of rooms.values()){
     if(r.h!=uid&&r.u!=uid)continue;
@@ -63,7 +63,7 @@ function api(m){
   const r=rooms.get(m.code);
   if(a=='sync'&&m.watch&&r&&r.key&&pid!=r.h&&pid!=r.u){ // 읽기 전용
     const{seen,h,u,key,paid,start,gAt,...view}=r;
-    return{...view,build:13,watching:true,host:false,joined:!!u,idle:0,age:now-(gAt||now)};
+    return{...view,build:14,watching:true,host:false,joined:!!u,idle:0,age:now-(gAt||now)};
   }
   if(!r||(pid!=r.h&&pid!=r.u))return{gone:true};
   const host=pid==r.h,c=host==(r.col=='w')?'w':'b';
@@ -85,7 +85,7 @@ function api(m){
   settle(r);
   if(r.v!=before)wake(r.code);
   const{seen,h,u,key,paid,start,...pub}=r,other=host?u:h;
-  return{...pub,build:13,reward:paid?paid[pid]||0:undefined,host,joined:!!u,idle:other?(now-seen[other])/1000:0};
+  return{...pub,build:14,reward:paid?paid[pid]||0:undefined,host,joined:!!u,idle:other?(now-seen[other])/1000:0};
 }
 const server=http.createServer((q,s)=>{
   if(q.method=='POST'&&q.url=='/api'){
@@ -104,7 +104,7 @@ const server=http.createServer((q,s)=>{
           if(m.pid==r.h||m.pid==r.u)r.seen[m.pid]=Date.now();
           const set=waits.get(m.code)||new Set();waits.set(m.code,set);
           const reply=()=>{if(!set.delete(reply))return;clearTimeout(timer);if(!set.size)waits.delete(m.code);run(m)};
-          const timer=setTimeout(reply,4000);set.add(reply);return;
+          const timer=setTimeout(reply,r.auto&&!r.u&&!r.bot?Math.max(50,BOT_MS+20-(Date.now()-r.at)):4000);set.add(reply);return;
         }
       }
       run(m);
