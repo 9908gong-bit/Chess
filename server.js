@@ -63,7 +63,7 @@ function api(m){
   const r=rooms.get(m.code);
   if(a=='sync'&&m.watch&&r&&r.key&&pid!=r.h&&pid!=r.u){ // 읽기 전용
     const{seen,h,u,key,paid,start,gAt,...view}=r;
-    return{...view,build:15,watching:true,host:false,joined:!!u,idle:0,age:now-(gAt||now)};
+    return{...view,build:16,watching:true,host:false,joined:!!u,idle:0,age:now-(gAt||now)};
   }
   if(!r||(pid!=r.h&&pid!=r.u))return{gone:true};
   const host=pid==r.h,c=host==(r.col=='w')?'w':'b';
@@ -78,14 +78,14 @@ function api(m){
   const before=r.v;
   const foe=host?r.u:r.h;
   if(!r.left&&r.g&&foe&&now-r.seen[foe]>30000&&!over()){r.left=c=='w'?'b':'w';r.v++}
-  if(m.u&&!r.left)for(const k of['g','p'+c,...(host?['pw','pb']:[])])if(k in m.u){if(k=='g'&&r.g&&!(JSON.parse(m.u.g).n>JSON.parse(r.g).n))continue;r[k]=m.u[k];r.v++}
+  if(m.u&&!r.left)for(const k of['g','p'+c,'d'+c,...(host?['pw','pb']:[])])if(k in m.u){if(k=='g'&&r.g&&!(JSON.parse(m.u.g).n>JSON.parse(r.g).n))continue;r[k]=m.u[k];r.v++}
   if(typeof m.chat=='string'&&m.chat){r['m'+c]=[...r['m'+c],{t:now,s:m.chat.slice(0,80)}].slice(-30);r.v++}
   if(m.u&&m.u.g&&r.g===m.u.g)r.gAt=now;
   if(r.g&&!r.start)r.start=now;
   settle(r);
   if(r.v!=before)wake(r.code);
   const{seen,h,u,key,paid,start,...pub}=r,other=host?u:h;
-  return{...pub,build:15,reward:paid?paid[pid]||0:undefined,host,joined:!!u,idle:other?(now-seen[other])/1000:0};
+  return{...pub,build:16,reward:paid?paid[pid]||0:undefined,host,joined:!!u,idle:other?(now-seen[other])/1000:0};
 }
 const server=http.createServer((q,s)=>{
   if(q.method=='POST'&&q.url=='/api'){
