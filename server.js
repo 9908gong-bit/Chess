@@ -109,6 +109,12 @@ const server=http.createServer((q,s)=>{
       }
       run(m);
     });
+  }else if(q.method=='GET'&&q.url.split('?')[0]=='/creator-astrorum.mp3'){ // 보스전 브금 (범위 요청 지원)
+    const f=path.join(__dirname,'creator-astrorum.mp3');fs.stat(f,(e,st)=>{if(e){s.writeHead(404);return s.end()}
+      const m=/bytes=(\d*)-(\d*)/.exec(q.headers.range||'');const h={'content-type':'audio/mpeg','cache-control':'public, max-age=604800','accept-ranges':'bytes'};
+      if(m){const a=m[1]?+m[1]:0,b=m[2]?Math.min(+m[2],st.size-1):st.size-1;if(a>b||a>=st.size){s.writeHead(416,{'content-range':'bytes */'+st.size});return s.end()}
+        s.writeHead(206,{...h,'content-range':`bytes ${a}-${b}/${st.size}`,'content-length':b-a+1});fs.createReadStream(f,{start:a,end:b}).pipe(s)}
+      else{s.writeHead(200,{...h,'content-length':st.size});fs.createReadStream(f).pipe(s)}})
   }else{s.writeHead(200,{'content-type':'text/html; charset=utf-8','cache-control':'no-cache'});fs.createReadStream(path.join(__dirname,'index.html')).pipe(s)}
 }).listen(process.env.PORT||3000,()=>console.log('체스 서버 실행'));
 server.keepAliveTimeout=120000;
