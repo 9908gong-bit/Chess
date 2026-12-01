@@ -4,6 +4,7 @@ const BETA=process.env.BETA==='on'; // on이면 모든 캐릭터 무료
 const PRICE=[1000,900,1000,1200,999,1000,1500,0,3000,5500]; // 9번 전뢰의 죄수
 const day=(k,d)=>Date.parse(process.env[k]||d+'T00:00:00+09:00'),OPEN9=day('OPEN9','2027-02-01'),END9=day('END9','2027-02-10'),BOT9=day('BOT9','2027-02-02'),OPEN10=day('OPEN10','2027-03-10'),END10=day('END10','2027-03-21'),BOT10=Date.parse(process.env.BOT10||'2027-03-10T15:00:00+09:00'); // 10번 별의 창조자: 3/10~3/20, 봇은 3/10 15시부터
 exports.botChar=()=>{const r=Math.random();return r<.07?8:r<.1&&Date.now()>=BOT9?9:r>=.1&&r<.13&&Date.now()>=BOT10?10:Math.floor(Math.random()*8)};
+const BOSS_END=Date.parse(process.env.BOSS_END||'2027-03-13T00:00:00+09:00'),KEY_PRICE={1:12000,5:49000,10:89000},bossGames=new Map(); // 보스전(별의 창조자): 3/12까지
 const LIMITED=8,LIMIT_END=Date.parse(process.env.LIMIT_END||'2027-01-12T00:00:00+09:00'); // 그림자 군주 판매 종료 // 캐릭터 번호 순서의 골드 가격 (7번 백수는 무료)
 const buying=new Set();
 const ID=/^[a-z0-9]{4,16}$/;
@@ -32,6 +33,7 @@ async function setup(){
   await q('ALTER TABLE users ADD COLUMN IF NOT EXISTS streak integer NOT NULL DEFAULT 0');
   for(const k of['bolt_n','bolt_a']){await q('ALTER TABLE users ADD COLUMN IF NOT EXISTS '+k+' integer NOT NULL DEFAULT 0');await q('ALTER TABLE users ADD COLUMN IF NOT EXISTS '+k+'ok boolean NOT NULL DEFAULT false')}
   await q('ALTER TABLE users ADD COLUMN IF NOT EXISTS shadow boolean NOT NULL DEFAULT false');
+  await q('ALTER TABLE users ADD COLUMN IF NOT EXISTS keys integer NOT NULL DEFAULT 0');
   if(!gmId)return console.log('GM_ID가 없어 GM 계정을 만들지 않았습니다.');
   if(!ID.test(gmId)||gmPw.length<10)return console.error('GM 설정 확인: 아이디는 영문 소문자·숫자 4~16자, 비밀번호는 10자 이상');
   await q("UPDATE users SET role='user' WHERE role='gm' AND id<>$1",[gmId]);
@@ -46,7 +48,7 @@ const ready=()=>started||(started=setup().catch(e=>{started=null;throw e}));
 if(db)ready().catch(e=>console.error('DB 준비 실패',e.message));
 
 const list=u=>u.chars?u.chars.split(',').map(Number):[];
-const pub=u=>({id:u.id,role:u.role,coins:u.coins,chars:list(u),all:BETA||u.role=='gm',price:PRICE,streak:u.streak||0,eligible:!!u.shadow,over:Date.now()>=LIMIT_END,open9:Date.now()>=OPEN9,open10:Date.now()>=OPEN10,over10:Date.now()>=END10,over9:Date.now()>=END9,bn:u.bolt_n||0,ba:u.bolt_a||0,bnok:!!u.bolt_nok,baok:!!u.bolt_aok,banned:u.banned,reason:u.reason});
+const pub=u=>({id:u.id,role:u.role,coins:u.coins,chars:list(u),all:BETA||u.role=='gm',price:PRICE,streak:u.streak||0,eligible:!!u.shadow,over:Date.now()>=LIMIT_END,open9:Date.now()>=OPEN9,open10:Date.now()>=OPEN10,over10:Date.now()>=END10,over9:Date.now()>=END9,bn:u.bolt_n||0,ba:u.bolt_a||0,bnok:!!u.bolt_nok,baok:!!u.bolt_aok,banned:u.banned,reason:u.reason,keys:u.keys||0,bossOver:Date.now()>=BOSS_END});
 const owns=(u,ch)=>BETA||u.role=='gm'||ch==7||list(u).includes(ch);
 function limited(key,max){const now=Date.now();let t=tries.get(key);if(!t||t.until<now)tries.set(key,t={n:0,until:now+300000});return ++t.n>max}
 
@@ -61,6 +63,10 @@ async function gm(u,m,kick){
     const n=Number(m.val);
     if(!Number.isInteger(n)||!n||Math.abs(n)>1000000)return{err:'골드는 1~1,000,000 사이의 정수로 입력해 주세요(회수는 음수).'};
     val=n;await q('UPDATE users SET coins=$2 WHERE id=$1',[t,Math.max(0,x.coins+n)]);
+  }else if(m.op=='keys'){
+    const n=Number(m.val);
+    if(!Number.isInteger(n)||!n||Math.abs(n)>1000)return{err:'열쇠는 1~1,000 사이의 정수로 입력해 주세요(회수는 음수).'};
+    val=n;await q('UPDATE users SET keys=$2 WHERE id=$1',[t,Math.max(0,(x.keys||0)+n)]);
   }else if(m.op=='char'){
     const n=Number(m.val);
     if(!Number.isInteger(n)||n<0||n>99)return{err:'잘못된 캐릭터예요.'};
@@ -129,6 +135,33 @@ exports.handle=async function(m,req,kick){
       for(const[k,x]of cache)if(x.u.id==id)cache.delete(k);
       return{user:pub(await find())};
     }finally{buying.delete(id)}
+  }
+  if(a=='buykey'){ // 별의 열쇠: 1개 12000, 5개 49000, 10개 89000
+    const n=Number(m.n),price=KEY_PRICE[n];
+    if(!price)return{err:'잘못된 상품이에요.'};
+    const done=await q('UPDATE users SET coins=coins-$2,keys=keys+$3 WHERE id=$1 AND coins>=$2 RETURNING id',[c.u.id,price,n]);
+    if(!done.length)return{err:'골드가 부족해요.'};
+    for(const[k,x]of cache)if(x.u.id==c.u.id)cache.delete(k);
+    return{user:pub((await q('SELECT * FROM users WHERE id=$1',[c.u.id]))[0])};
+  }
+  if(a=='bossstart'){ // 열쇠 1개 소모 (GM은 무제한, 기간 제한 없음)
+    const gm=c.u.role=='gm',u=(await q('SELECT * FROM users WHERE id=$1',[c.u.id]))[0];
+    if(!gm&&Date.now()>=BOSS_END)return{err:'보스전 기간이 끝났어요.'};
+    if(!gm&&owns(u,10))return{err:'이미 별의 창조자를 보유하고 있어요.'};
+    if(!gm&&!(await q('UPDATE users SET keys=keys-1 WHERE id=$1 AND keys>=1 RETURNING id',[c.u.id])).length)return{err:'별의 열쇠가 부족해요.'};
+    for(const[k,x]of cache)if(x.u.id==c.u.id)cache.delete(k);
+    const ticket=crypto.randomBytes(12).toString('hex');bossGames.set(c.u.id,{ticket,at:Date.now()});
+    return{ticket,user:pub((await q('SELECT * FROM users WHERE id=$1',[c.u.id]))[0])};
+  }
+  if(a=='bossend'){ // 이기면 상자: 80% 별의 창조자, 20% 꽝 (판정은 서버에서)
+    const g=bossGames.get(c.u.id);
+    if(!g||g.ticket!==m.ticket)return{box:null};
+    bossGames.delete(c.u.id);
+    if(m.result!='win'||!(m.ply>=20)||Date.now()-g.at<MIN_SEC*1000)return{box:null};
+    const hit=Math.random()<.8,u=(await q('SELECT * FROM users WHERE id=$1',[c.u.id]))[0];
+    if(hit&&!owns(u,10))await q('UPDATE users SET chars=$2 WHERE id=$1',[c.u.id,[...list(u),10].join(',')]);
+    for(const[k,x]of cache)if(x.u.id==c.u.id)cache.delete(k);
+    return{box:hit?'star':'miss',user:pub((await q('SELECT * FROM users WHERE id=$1',[c.u.id]))[0])};
   }
   if(a=='botend'){ // 매칭 대기 봇전: 매칭전과 같은 보상(승 300, 패 30)과 연승
     const g=botGames.get(c.u.id);
