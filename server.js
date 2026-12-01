@@ -87,6 +87,13 @@ function api(m){
   const{seen,h,u,key,paid,start,...pub}=r,other=host?u:h;
   return{...pub,build:16,reward:paid?paid[pid]||0:undefined,host,joined:!!u,idle:other?(now-seen[other])/1000:0};
 }
+
+// 보스전 노래 찾기: 같은 폴더의 mp3 → 없으면 같은 폴더의 zip 안에 든 mp3를 꺼내 씀 (한 번 읽으면 메모리에 보관)
+let bgmBuf=null;
+function bgmFile(){if(bgmBuf)return bgmBuf;try{const list=fs.readdirSync(__dirname),mp3=list.find(n=>/astrorum.*\.mp3$/i.test(n))||list.find(n=>/\.mp3$/i.test(n));if(mp3)return bgmBuf=fs.readFileSync(path.join(__dirname,mp3));
+for(const z of list.filter(n=>/\.zip$/i.test(n))){const b=fs.readFileSync(path.join(__dirname,z));let e=b.length-22;while(e>=0&&b.readUInt32LE(e)!==0x06054b50)e--;if(e<0)continue;let p=b.readUInt32LE(e+16);const cnt=b.readUInt16LE(e+10);let pick=null;
+for(let k=0;k<cnt;k++){const method=b.readUInt16LE(p+10),size=b.readUInt32LE(p+20),nl=b.readUInt16LE(p+28),xl=b.readUInt16LE(p+30),cl=b.readUInt16LE(p+32),off=b.readUInt32LE(p+42),name=b.toString('utf8',p+46,p+46+nl);if(/\.mp3$/i.test(name)&&(!pick||/astrorum/i.test(name)))pick={method,size,off};p+=46+nl+xl+cl}
+if(pick){const L=pick.off,start=L+30+b.readUInt16LE(L+26)+b.readUInt16LE(L+28),raw=b.subarray(start,start+pick.size);return bgmBuf=pick.method==8?require('zlib').inflateRawSync(raw):Buffer.from(raw)}}}catch(e){console.error('브금 파일',e.message)}return null}
 const server=http.createServer((q,s)=>{
   if(q.method=='POST'&&q.url=='/api'){
     let body='';
@@ -110,11 +117,10 @@ const server=http.createServer((q,s)=>{
       run(m);
     });
   }else if(q.method=='GET'&&q.url.split('?')[0]=='/creator-astrorum.mp3'){ // 보스전 브금 (범위 요청 지원)
-    let f=path.join(__dirname,'creator-astrorum.mp3');if(!fs.existsSync(f)){const alt=fs.readdirSync(__dirname).find(n=>/\.mp3$/i.test(n)&&/astrorum/i.test(n))||fs.readdirSync(__dirname).find(n=>/\.mp3$/i.test(n));if(alt)f=path.join(__dirname,alt)}fs.stat(f,(e,st)=>{if(e){s.writeHead(404);return s.end()}
-      const m=/bytes=(\d*)-(\d*)/.exec(q.headers.range||'');const h={'content-type':'audio/mpeg','cache-control':'public, max-age=604800','accept-ranges':'bytes'};
-      if(m){const a=m[1]?+m[1]:0,b=m[2]?Math.min(+m[2],st.size-1):st.size-1;if(a>b||a>=st.size){s.writeHead(416,{'content-range':'bytes */'+st.size});return s.end()}
-        s.writeHead(206,{...h,'content-range':`bytes ${a}-${b}/${st.size}`,'content-length':b-a+1});fs.createReadStream(f,{start:a,end:b}).pipe(s)}
-      else{s.writeHead(200,{...h,'content-length':st.size});fs.createReadStream(f).pipe(s)}})
+    const buf=bgmFile();if(!buf){s.writeHead(404);return s.end()}
+    const n=buf.length,m=/bytes=(\d*)-(\d*)/.exec(q.headers.range||''),h={'content-type':'audio/mpeg','cache-control':'public, max-age=604800','accept-ranges':'bytes'};
+    if(m){const a=m[1]?+m[1]:0,b=m[2]?Math.min(+m[2],n-1):n-1;if(a>b||a>=n){s.writeHead(416,{'content-range':'bytes */'+n});return s.end()}s.writeHead(206,{...h,'content-range':`bytes ${a}-${b}/${n}`,'content-length':b-a+1});s.end(buf.subarray(a,b+1))}
+    else{s.writeHead(200,{...h,'content-length':n});s.end(buf)}
   }else{s.writeHead(200,{'content-type':'text/html; charset=utf-8','cache-control':'no-cache'});fs.createReadStream(path.join(__dirname,'index.html')).pipe(s)}
 }).listen(process.env.PORT||3000,()=>console.log('체스 서버 실행'));
 server.keepAliveTimeout=120000;
