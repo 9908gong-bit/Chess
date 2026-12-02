@@ -380,6 +380,10 @@ body.lcp .aug{background:#ffffff14;color:#fff;border:1px solid #ffffff2a;backdro
 .dstage .dmis{position:absolute;display:block;width:14cqw;height:2.2cqw;margin:-1.1cqw 0 0 -14cqw;transform-origin:100% 50%;border-radius:2cqw;z-index:6;background:linear-gradient(90deg,#c79bff00,#9ff6ff99 45%,#e9fdff 85%,#fff 100%);box-shadow:0 0 2.5cqw #9ff6ff,0 0 5cqw #c79bff88;opacity:0;animation:dmis .55s cubic-bezier(.5,0,.8,.6) both}
 @keyframes dmis{0%{opacity:1;transform:translate(var(--dx),var(--dy)) rotate(var(--a))}95%{opacity:1;transform:translate(0,0) rotate(var(--a))}100%{opacity:0;transform:translate(0,0) rotate(var(--a))}}
 .dstage .dbst{position:absolute;display:block;width:16cqw;height:16cqw;margin:-8cqw 0 0 -8cqw;border-radius:50%;z-index:7;background:radial-gradient(#fff,#bff6ff 25%,#c79bff66 50%,#0000 70%);opacity:0;animation:uburst .6s ease-out both}
+.card.ac.goldc{animation:goldsh 2.4s ease-in-out infinite alternate}
+.card.ac.diac{position:relative;overflow:hidden;animation:goldsh 2.2s ease-in-out infinite alternate}
+.card.ac.diac::after{inset:0 auto 0 0;width:60%;background:linear-gradient(105deg,#fff0 0%,#ffffffcc 50%,#fff0 100%);background-size:100% 100%;transform:translateX(-120%) skewX(-12deg);animation:diasw 2.2s ease-in-out infinite}
+@keyframes diasw{0%{transform:translateX(-120%) skewX(-12deg)}55%,100%{transform:translateX(260%) skewX(-12deg)}}
 </style></head><body><main id="v"></main><div id="ovbg"></div><div id="ov"></div><div id="fx" onclick="this.innerHTML=''"></div><div id="tip" onclick="this.innerHTML=''"></div><p id="ping" class="c"></p><section id="chat" hidden><div id="log"></div><form><input maxlength="80" placeholder="메시지 입력" aria-label="메시지"><button>보내기</button></form></section>
 <script>
 const $=s=>document.querySelector(s),O={w:'b',b:'w'},KO={w:'백',b:'흑'},TN={U:'천마',Q:'퀸',R:'룩',B:'비숍',N:'나이트',P:'폰',X:'차',M:'마',Y:'상',C:'포',G:'사',Z:'졸',O:'바둑돌'},rnd=n=>Math.random()*n|0;
