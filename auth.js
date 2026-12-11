@@ -8,6 +8,38 @@ const BOSS_END=Date.parse(process.env.BOSS_END||'2027-03-13T00:00:00+09:00'),KEY
 const LIMITED=8,LIMIT_END=Date.parse(process.env.LIMIT_END||'2027-01-12T00:00:00+09:00'); // 그림자 군주 판매 종료 // 캐릭터 번호 순서의 골드 가격 (7번 백수는 무료)
 const buying=new Set();
 const ID=/^[a-z0-9]{4,16}$/;
+// 닉네임: 한글·영문·숫자 2~10자, 대소문자 무시하고 중복 불가
+const NICK=/^[가-힣a-zA-Z0-9]{2,10}$/,NICK_BAN=['gm','admin','운영','관리자','베타','시발','씨발','병신','좆','섹스','fuck','shit','sex','개새'];
+const nickBad=n=>!NICK.test(n)?'닉네임은 한글·영문·숫자 2~10자예요.':NICK_BAN.some(w=>n.toLowerCase().includes(w))?'사용할 수 없는 닉네임이에요.':'';
+const nicks=new Set(); // 실제 유저 닉네임(소문자): 봇 닉네임이 겹치지 않게
+// 자동 매칭 봇 닉네임: 고정 목록을 돌리지 않고 매번 조합해서 만든다
+const pick=a=>a[Math.floor(Math.random()*a.length)],chance=p=>Math.random()<p;
+const SUR='김이박최정강조윤장임한오서신권황안송류전홍고문양손배백허남심노하곽성차주우구민진';
+const GIVEN='민준 서준 도윤 예준 시우 하준 주원 지호 지후 준우 준서 건우 현우 도현 지훈 우진 선우 서진 민재 현준 연우 유준 정우 승우 승현 시윤 준혁 은우 지환 승민 지우 서연 서윤 지유 서현 하은 하윤 민서 지민 윤서 채원 지원 수아 지아 다은 은서 예은 수빈 소율 예린 지윤 유나 민지 수민 혜원 성민 동현 재현 상우 영훈 진우 태민 경민 정민 은지 슬기 혜진 태양 한결 가온 하람 동규 재민 수호 유진 다인'.split(' ');
+const ADJ='졸린 배고픈 행복한 귀여운 작은 조용한 빠른 느린 용감한 게으른 멋진 심심한 신난 착한 수상한 엉뚱한 배부른 추운 하얀 검은 파란 노란 잠많은 소심한 동글동글 말랑한 촉촉한 바삭한 매운 달콤한'.split(' ');
+const NOUN='고양이 강아지 판다 토끼 곰 여우 펭귄 다람쥐 호랑이 사자 늑대 햄스터 오리 거북이 부엉이 감자 고구마 만두 라면 떡볶이 치킨 피자 우유 두부 호떡 붕어빵 구름 별 달 바다 하늘 나무 사과 딸기 복숭아 귤 기사 마법사 용사 학생 아저씨 고수 초보 장인 냥이 댕댕이 쿼카 수달 참치 연어 김밥 순대 마카롱 쿠키 도넛'.split(' ');
+const CHESSW='체스 폰 나이트 비숍 룩 퀸 킹 캐슬링 앙파상 체크 메이트'.split(' ');
+const TAIL='초보 고수 중독 장인 러버 만세 짱 덕후 하는중 배우는중 좋아 왕 맨 신 천재 못함 연습중'.split(' ');
+const EN='sky moon star blue dark king ace zero luna neo ray jay leo max ryu choco milk mint cat dog fox bear tiger wolf happy lucky cool nova pixel ghost storm frost apple peach lemon coco momo toto bibi noah rain snow knight rook pawn queen night angel devil hero lazy sleepy'.split(' ');
+const KEY='rRseEfaqQtTdwWczxvg',VOW=['k','o','i','O','j','p','u','P','h','hk','ho','hl','y','n','nj','np','nl','b','m','ml','l'],FIN=['','r','R','rt','s','sw','sg','e','f','fr','fa','fq','ft','fx','fv','fg','a','q','qt','t','T','d','w','c','z','x','v','g'];
+const qwerty=w=>[...w].map(ch=>{const k=ch.charCodeAt(0)-0xAC00;if(k<0||k>11171)return'';return KEY[Math.floor(k/588)]+VOW[Math.floor(k%588/28)]+FIN[k%28]}).join('').toLowerCase();
+const yy=()=>String(pick([85,88,90,92,93,94,95,96,97,98,99,0,1,2,3,4,5,6,7,8,9,10,11])).padStart(2,'0'),num=()=>chance(.3)?yy():chance(.4)?String(1+Math.floor(Math.random()*99)):pick(['123','1004','777','7','99','11','0','486','1234','2580','0412','1225','0101','69','88','3']);
+const cap=w=>chance(.18)?w[0].toUpperCase()+w.slice(1):w;
+const MAKERS=[
+ [18,()=>pick(ADJ)+pick(NOUN)+(chance(.2)?num():'')],
+ [10,()=>pick(GIVEN)+(chance(.5)?pick(['이','짱','쓰','님','99','','','']):num())],
+ [6,()=>pick(SUR)+pick(GIVEN)+(chance(.35)?num():'')],
+ [12,()=>qwerty(chance(.5)?pick(SUR)+pick(GIVEN):pick(GIVEN))+(chance(.75)?num():'')],
+ [12,()=>cap(pick(EN))+(chance(.45)?pick(EN):num())],
+ [6,()=>[...Array(chance(.5)?3:2)].map(()=>pick('abcdefghijklmnoprstwy')).join('')+(chance(.5)?yy()+pick(['','','01','12','23','07']):pick(['0412','1225','1004','0303','0815']))],
+ [12,()=>pick(CHESSW)+pick(TAIL)+(chance(.15)?num():'')],
+ [10,()=>pick(NOUN)+pick(['러버','덕후','공주','왕자','짱','킹','대장','조아','최고','맛집','파','사랑','','',''])+(chance(.35)?num():'')],
+ [4,()=>{const n=pick(NOUN);return chance(.5)?n+n:n+pick(['123','1','2','00','0'])}],
+ [5,()=>pick(['오늘도','내일은','그냥','아무나','진짜','나는야','우리집','동네','월요일','새벽'])+pick(NOUN.concat(TAIL))],
+ [5,()=>cap(pick(EN))+pick(['_','',''])+pick(GIVEN.map(qwerty).slice(0,30))]];
+const TOTAL=MAKERS.reduce((a,m)=>a+m[0],0),recentBot=new Map();
+exports.botNick=uid=>{const seen=recentBot.get(uid)||[];for(let k=0;k<60;k++){let r=Math.random()*TOTAL,f=MAKERS[0][1];for(const[w,g]of MAKERS){if((r-=w)<0){f=g;break}}const n=f().replace(/[^가-힣a-zA-Z0-9]/g,'');if(nickBad(n)||nicks.has(n.toLowerCase())||seen.includes(n))continue;recentBot.set(uid,[...seen,n].slice(-80));return n}return'체스'+Math.floor(1000+Math.random()*9000)};
+exports.nickBad=nickBad;
 const gmId=(process.env.GM_ID||'').trim().toLowerCase(),gmPw=process.env.GM_PASSWORD||'';
 let db=null;
 if(process.env.DATABASE_URL){const{Pool}=require('pg');db=new Pool({connectionString:process.env.DATABASE_URL,max:4,connectionTimeoutMillis:15000});db.on&&db.on('error',e=>console.error('DB',e.message))}
@@ -34,6 +66,15 @@ async function setup(){
   for(const k of['bolt_n','bolt_a']){await q('ALTER TABLE users ADD COLUMN IF NOT EXISTS '+k+' integer NOT NULL DEFAULT 0');await q('ALTER TABLE users ADD COLUMN IF NOT EXISTS '+k+'ok boolean NOT NULL DEFAULT false')}
   await q('ALTER TABLE users ADD COLUMN IF NOT EXISTS shadow boolean NOT NULL DEFAULT false');
   await q('ALTER TABLE users ADD COLUMN IF NOT EXISTS keys integer NOT NULL DEFAULT 0');
+  // 닉네임: 처음엔 무작위(중복 가능), 직접 정한 닉네임(nick_pick)끼리만 중복 불가. 첫 변경 무료, 이후 변경권
+  await q('ALTER TABLE users ADD COLUMN IF NOT EXISTS nick text');
+  await q('ALTER TABLE users ADD COLUMN IF NOT EXISTS nick_pick boolean NOT NULL DEFAULT false');
+  await q('ALTER TABLE users ADD COLUMN IF NOT EXISTS nick_free boolean NOT NULL DEFAULT true');
+  await q('ALTER TABLE users ADD COLUMN IF NOT EXISTS nick_tix integer NOT NULL DEFAULT 0');
+  await q('DROP INDEX IF EXISTS users_nick');
+  await q('CREATE UNIQUE INDEX IF NOT EXISTS users_nick_pick ON users (lower(nick)) WHERE nick_pick');
+  for(const r of await q('SELECT nick FROM users WHERE nick IS NOT NULL'))nicks.add(r.nick.toLowerCase());
+  for(const r of await q('SELECT id FROM users WHERE nick IS NULL'))await randNick(r.id);
   if(!gmId)return console.log('GM_ID가 없어 GM 계정을 만들지 않았습니다.');
   if(!ID.test(gmId)||gmPw.length<10)return console.error('GM 설정 확인: 아이디는 영문 소문자·숫자 4~16자, 비밀번호는 10자 이상');
   await q("UPDATE users SET role='user' WHERE role='gm' AND id<>$1",[gmId]);
@@ -48,10 +89,22 @@ const ready=()=>started||(started=setup().catch(e=>{started=null;throw e}));
 if(db)ready().catch(e=>console.error('DB 준비 실패',e.message));
 
 const list=u=>u.chars?u.chars.split(',').map(Number):[];
-const pub=u=>({id:u.id,role:u.role,coins:u.coins,chars:list(u),all:BETA||u.role=='gm',price:PRICE,streak:u.streak||0,eligible:!!u.shadow,over:Date.now()>=LIMIT_END,open9:Date.now()>=OPEN9,open10:Date.now()>=OPEN10,over10:Date.now()>=END10,over9:Date.now()>=END9,bn:u.bolt_n||0,ba:u.bolt_a||0,bnok:!!u.bolt_nok,baok:!!u.bolt_aok,banned:u.banned,reason:u.reason,keys:u.keys||0,bossOver:Date.now()>=BOSS_END});
+const pub=u=>({id:u.id,nick:u.nick||'',nfree:u.nick_free!==false,ntix:u.nick_tix||0,role:u.role,coins:u.coins,chars:list(u),all:BETA||u.role=='gm',price:PRICE,streak:u.streak||0,eligible:!!u.shadow,over:Date.now()>=LIMIT_END,open9:Date.now()>=OPEN9,open10:Date.now()>=OPEN10,over10:Date.now()>=END10,over9:Date.now()>=END9,bn:u.bolt_n||0,ba:u.bolt_a||0,bnok:!!u.bolt_nok,baok:!!u.bolt_aok,banned:u.banned,reason:u.reason,keys:u.keys||0,bossOver:Date.now()>=BOSS_END});
 const owns=(u,ch)=>BETA||u.role=='gm'||ch==7||list(u).includes(ch);
 function limited(key,max){const now=Date.now();let t=tries.get(key);if(!t||t.until<now)tries.set(key,t={n:0,until:now+300000});return ++t.n>max}
 
+const NICK_PRICE=5000;
+async function randNick(uid){const n=exports.botNick(uid);await q('UPDATE users SET nick=$2 WHERE id=$1 AND nick IS NULL',[uid,n]);nicks.add(n.toLowerCase());return n}
+// 닉네임 바꾸기. gm이면 무료, 아니면 첫 1회 무료 → 그다음부터 변경권 1장
+async function setNick(uid,n,old,gm){
+  const bad=nickBad(n);if(bad)return bad;
+  if(old&&old==n)return'지금 닉네임과 같아요.';
+  try{const r=await q(gm?'UPDATE users SET nick=$2,nick_pick=true WHERE id=$1 RETURNING id':'UPDATE users SET nick=$2,nick_pick=true,nick_tix=nick_tix-(CASE WHEN nick_free THEN 0 ELSE 1 END),nick_free=false WHERE id=$1 AND (nick_free OR nick_tix>=1) RETURNING id',[uid,n]);if(!r.length)return gm?'없는 계정이에요.':'닉네임 변경권이 필요해요.'}
+  catch(e){return e.code=='23505'?'이미 있는 닉네임이에요.':'저장하지 못했어요.'}
+  nicks.add(n.toLowerCase());
+  for(const[k,c]of cache)if(c.u.id==uid)cache.delete(k);
+  return'';
+}
 async function gm(u,m,kick){
   if(m.op=='logs')return{logs:await q('SELECT * FROM gm_logs ORDER BY at DESC LIMIT 20')};
   const t=String(m.target||'').trim().toLowerCase();
@@ -77,6 +130,8 @@ async function gm(u,m,kick){
     val=ban?String(m.reason||'').slice(0,80):'';
     await q('UPDATE users SET banned=$2,reason=$3 WHERE id=$1',[t,ban,val]);
     if(ban){await q('DELETE FROM sessions WHERE uid=$1',[t]);kick(t)}
+  }else if(m.op=='nick'){
+    val=String(m.val||'').trim();const e=await setNick(t,val,x.nick,true);if(e)return{err:e};
   }else if(m.op!='info')return{err:'잘못된 요청이에요.'};
   for(const[k,c]of cache)if(c.u.id==t)cache.delete(k);
   if(m.op!='info')await q('INSERT INTO gm_logs(at,gm,target,act,val) VALUES($1,$2,$3,$4,$5)',[Date.now(),u.id,t,m.op,String(val)]);
@@ -99,8 +154,9 @@ exports.handle=async function(m,req,kick){
       const made=await q('INSERT INTO users(id,pass) VALUES($1,$2) ON CONFLICT (id) DO NOTHING RETURNING id',[id,await hash(pw)]);
       if(!made.length)return{err:'이미 있는 아이디예요.'};
     }
-    const[u]=await q('SELECT * FROM users WHERE id=$1',[id]);
+    let[u]=await q('SELECT * FROM users WHERE id=$1',[id]);
     if(!u||a=='login'&&!await verify(pw,u.pass))return{err:'아이디 또는 비밀번호가 맞지 않아요.'};
+    if(!u.nick){await randNick(id);[u]=await q('SELECT * FROM users WHERE id=$1',[id])}
     if(u.banned)return{err:'정지된 계정이에요. '+u.reason};
     const token=crypto.randomBytes(32).toString('hex');
     await q('INSERT INTO sessions(token,uid,expires) VALUES($1,$2,$3)',[sha(token),id,Date.now()+30*864e5]);
@@ -116,6 +172,17 @@ exports.handle=async function(m,req,kick){
     cache.set(key,c={u,until:Date.now()+30000});
   }
   if(a=='me')return{user:pub(c.u)};
+  if(a=='nick'){ // 첫 변경 무료, 이후 변경권 1장 (GM은 항상 무료)
+    if(limited('nick'+c.u.id,30))return{err:'시도가 너무 많아요. 5분 뒤에 다시 해 주세요.'};
+    const u=(await q('SELECT * FROM users WHERE id=$1',[c.u.id]))[0],e=await setNick(c.u.id,String(m.nick||'').trim(),u.nick,u.role=='gm');if(e)return{err:e};
+    return{user:pub((await q('SELECT * FROM users WHERE id=$1',[c.u.id]))[0])};
+  }
+  if(a=='buynick'){ // 닉네임 변경권 5000골드
+    const done=await q('UPDATE users SET coins=coins-$2,nick_tix=nick_tix+1 WHERE id=$1 AND coins>=$2 RETURNING id',[c.u.id,NICK_PRICE]);
+    if(!done.length)return{err:'골드가 부족해요.'};
+    for(const[k,x]of cache)if(x.u.id==c.u.id)cache.delete(k);
+    return{user:pub((await q('SELECT * FROM users WHERE id=$1',[c.u.id]))[0])};
+  }
   if(a=='buy'){
     const i=Number(m.item),id=c.u.id;
     if(!Number.isInteger(i)||!(PRICE[i]>0))return{err:'살 수 없는 캐릭터예요.'};
@@ -184,7 +251,7 @@ exports.handle=async function(m,req,kick){
     const n=m.result=='win'?AI_WIN[g.lv]:AI_LOSE;await reward(c.u.id,n);return{reward:n};
   }
   if(a=='gm')return c.u.role=='gm'?gm(c.u,m,kick):{err:'권한이 없어요.'};
-  m.pid=c.u.id;delete m.token;
+  m.pid=c.u.id;m.nick=c.u.nick||'';delete m.token;
   if(['match','create','join'].includes(a)&&!owns(c.u,Number(m.ch)))return{err:'보유하지 않은 캐릭터예요.'};
   return null;
 };

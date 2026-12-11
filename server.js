@@ -30,13 +30,14 @@ function kick(uid){ // 정지된 계정은 진행 중인 방에서 패배 처리
     if(!r.left&&!(r.g&&JSON.parse(r.g).phase=='end')){r.left=(r.h==uid)==(r.col=='w')?'w':'b';r.v++;wake(r.code);settle(r)}
   }
 }
+const names=r=>({[r.col]:r.nk?.[r.h]||'',[r.col=='w'?'b':'w']:r.u&&r.nk?.[r.u]||''}); // 색깔별 닉네임 (아이디는 보내지 않음)
 const wake=code=>{for(const f of waits.get(code)||[])setImmediate(f)};
 function api(m){
   const now=Date.now(),{a,pid}=m,ch=Number.isInteger(m.ch)&&m.ch>=0&&m.ch<100?m.ch:0;
   for(const[k,r]of rooms)if(now-Math.max(...Object.values(r.seen))>6e5)rooms.delete(k);
   if(typeof pid!='string'||!pid)return{err:'잘못된 요청이에요.'};
-  const make=(code,o)=>{rooms.set(code,{code,at:now,v:1,h:pid,u:'',hc:ch,gc:0,g:'',pw:null,pb:null,mw:[],mb:[],left:false,seen:{[pid]:now},...o});return{code}};
-  const join=r=>{r.u=pid;r.gc=ch;r.seen[pid]=now;r.v++;wake(r.code);return{code:r.code}};
+  const make=(code,o)=>{rooms.set(code,{code,at:now,v:1,h:pid,nk:{[pid]:String(m.nick||'')},u:'',hc:ch,gc:0,g:'',pw:null,pb:null,mw:[],mb:[],left:false,seen:{[pid]:now},...o});return{code}};
+  const join=r=>{r.u=pid;r.nk[pid]=String(m.nick||'');r.gc=ch;r.seen[pid]=now;r.v++;wake(r.code);return{code:r.code}};
   if(a=='match'){
     const com=!!m.com;
     for(const r of rooms.values())if(r.auto&&!r.bot&&r.com==com&&!r.u&&r.h!=pid&&now-r.seen[r.h]<8000)return join(r);
@@ -62,15 +63,15 @@ function api(m){
   }
   const r=rooms.get(m.code);
   if(a=='sync'&&m.watch&&r&&r.key&&pid!=r.h&&pid!=r.u){ // 읽기 전용
-    const{seen,h,u,key,paid,start,gAt,...view}=r;
-    return{...view,build:16,watching:true,host:false,joined:!!u,idle:0,age:now-(gAt||now)};
+    const{seen,h,u,key,paid,start,gAt,nk,...view}=r;
+    return{...view,nm:names(r),build:16,watching:true,host:false,joined:!!u,idle:0,age:now-(gAt||now)};
   }
   if(!r||(pid!=r.h&&pid!=r.u))return{gone:true};
   const host=pid==r.h,c=host==(r.col=='w')?'w':'b';
   r.seen[pid]=now;
   // 자동 매칭에 상대가 없으면 봇 대전: 난이도 어려움~전설, 그림자 군주는 7%
   if(a=='sync'&&r.auto&&!r.u&&(r.bot||now-r.at>=BOT_MS)){
-    if(!r.bot)r.bot={ticket:auth.botStart(pid,r.com),com:r.com,col:r.col,lv:2+Math.floor(Math.random()*3),ch:auth.botChar()};
+    if(!r.bot)r.bot={ticket:auth.botStart(pid,r.com),com:r.com,col:r.col,lv:2+Math.floor(Math.random()*3),ch:auth.botChar(),nick:auth.botNick(pid)};
     return{bot:r.bot};
   }
   const over=()=>!!r.g&&JSON.parse(r.g).phase=='end';
@@ -84,8 +85,8 @@ function api(m){
   if(r.g&&!r.start)r.start=now;
   settle(r);
   if(r.v!=before)wake(r.code);
-  const{seen,h,u,key,paid,start,...pub}=r,other=host?u:h;
-  return{...pub,build:16,reward:paid?paid[pid]||0:undefined,host,joined:!!u,idle:other?(now-seen[other])/1000:0};
+  const{seen,h,u,key,paid,start,nk,...pub}=r,other=host?u:h;
+  return{...pub,nm:names(r),build:16,reward:paid?paid[pid]||0:undefined,host,joined:!!u,idle:other?(now-seen[other])/1000:0};
 }
 
 // 보스전 노래 찾기: 같은 폴더의 mp3 → 없으면 같은 폴더의 zip 안에 든 mp3를 꺼내 씀 (한 번 읽으면 메모리에 보관)
