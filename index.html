@@ -573,6 +573,45 @@ img[src*="#ill"]{image-rendering:auto!important}
 .groll .gfin{animation:gfin .01s 1.08s both}
 @keyframes gfin{from{opacity:0}to{opacity:1}}
 #fx.cine:has(.gwrap){background:#08020f}
+/* 도박 전용 배경: 카지노 테이블. 룰렛이 멈춘 뒤 판이 나타나고, 결과에 따라 조명이 바뀜 */
+.gtbl,.gtray{position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden}
+.gtbl{background:radial-gradient(ellipse at 50% 50%,#13804a,#0a4d2c 55%,#041a10)}
+.gtbl::before{content:'';position:absolute;inset:10px;border:3px solid #d9a93b;border-radius:14px;box-shadow:inset 0 0 0 5px #5a0716,inset 0 0 50px #000a}
+.gtbl i{position:absolute;display:block}
+.gtbl .gspot{left:50%;top:-10%;width:130vmin;height:130%;translate:-50% 0;background:conic-gradient(from 180deg at 50% 0,#0000 160deg,#fff2 172deg,#fff3 180deg,#fff2 188deg,#0000 200deg)}
+.gtbl .gbw{left:50%;top:50%;width:min(96vw,560px);aspect-ratio:1;translate:-50% -50%;border-radius:50%;opacity:0;background:radial-gradient(circle,#0000 0 31%,#d9a93b 31.5% 33%,#0000 33.5%),repeating-conic-gradient(#b3122e 0 10deg,#111 10deg 20deg);-webkit-mask:radial-gradient(circle,#0000 0 30%,#000 30.5% 70%,#0000 70.5%);mask:radial-gradient(circle,#0000 0 30%,#000 30.5% 70%,#0000 70.5%);animation:gbw1 .6s 2.85s both,rl0 30s linear 2.85s infinite}
+@keyframes gbw1{from{opacity:0;scale:.7}to{opacity:.5;scale:1}}
+.gtbl .ggl{inset:0;opacity:0;background:radial-gradient(circle at 50% 48%,#ffd76a77,#0000 58%),conic-gradient(from 180deg at 50% 0,#0000 150deg,#ffd76a44 170deg,#ffe9a866 180deg,#ffd76a44 190deg,#0000 210deg)}
+.gtbl.w .ggl{animation:ggl .5s 2.6s both}@keyframes ggl{to{opacity:1}}
+.gtbl .gdim{inset:0;background:#000;opacity:0}.gtbl.l .gdim{animation:gdim .35s 2.6s both}@keyframes gdim{to{opacity:.62}}
+.gtbl.l .gspot{animation:goff .2s 2.6s both}@keyframes goff{to{opacity:0}}
+.gtbl .glamp{top:20px;width:28px;height:28px;border-radius:50%;opacity:0;background:radial-gradient(#ff8a9a,#e0102e 60%,#5a0716);box-shadow:0 0 26px 12px #ff1f3d88}.gtbl .glamp.a{left:34px}.gtbl .glamp.b{right:34px}
+.gtbl.l .glamp{animation:glamp .5s 2.7s steps(2) 6 both}@keyframes glamp{0%{opacity:1}100%{opacity:.15}}
+.gtbl.l::after{content:'';position:absolute;inset:0;opacity:0;background:radial-gradient(circle at 12% 6%,#ff1f3d77,#0000 32%),radial-gradient(circle at 88% 6%,#ff1f3d77,#0000 32%);animation:glred .5s 2.7s steps(2) 6 both}@keyframes glred{0%{opacity:1}100%{opacity:.2}}
+.gtbl .gfall{top:-8%;width:30px;height:30px;opacity:0;animation:gfall 1.3s var(--d) cubic-bezier(.4,0,.8,1) both}.gtbl .gfall svg{width:100%;height:100%}@keyframes gfall{0%{opacity:1;transform:translateY(0) rotate(0)}100%{opacity:1;transform:translateY(112vh) rotate(540deg)}}
+.gwrap.gG .gmini>div{opacity:0;animation:gbdin .45s 2.75s cubic-bezier(.3,1.4,.5,1) both}@keyframes gbdin{from{opacity:0;transform:scale(.6)}to{opacity:1;transform:none}}
+.gwrap.gG .groul{animation:groulG 1.75s 1.05s both}@keyframes groulG{0%{opacity:0;transform:scale(.6)}10%,84%{opacity:1;transform:none}100%{opacity:0;transform:scale(1.35)}}
+.gwrap.gG .gflash{animation-delay:3.45s}
+/* 주사위: 실제로 굴러가는 3D 주사위. 멈췄을 때 위(앞)를 보는 면이 결과 */
+.groll3{position:absolute;left:50%;top:50%;width:min(13vw,58px);aspect-ratio:1;margin:calc(min(13vw,58px)/-2) 0 0 calc(min(13vw,58px)/-2);z-index:6;perspective:500px;animation:groll3 1.2s .1s cubic-bezier(.2,.7,.3,1) both,gfade .25s 1.6s forwards}
+@keyframes groll3{0%{transform:translate(calc(var(--sx)*-330%),-330%) scale(1.5)}30%{transform:translate(calc(var(--sx)*-170%),-40%) scale(1.05)}48%{transform:translate(calc(var(--sx)*-80%),-150%) scale(1.22)}66%{transform:translate(calc(var(--sx)*-15%),5%) scale(1)}80%{transform:translate(calc(var(--sx)*6%),-35%) scale(1.06)}92%{transform:translate(0,2%) scale(1)}100%{transform:none}}
+.gcube{position:absolute;inset:0;transform-style:preserve-3d;animation:gcube 1.2s .1s cubic-bezier(.12,.55,.25,1) both}
+@keyframes gcube{from{transform:rotateX(calc(var(--fx) + 1080deg)) rotateY(calc(var(--fy) + 720deg)) rotateZ(160deg)}to{transform:rotateX(var(--fx)) rotateY(var(--fy)) rotateZ(0)}}
+.gcube .gf{position:absolute;inset:0;display:block;backface-visibility:hidden;-webkit-backface-visibility:hidden}.gcube .gf svg{display:block;width:100%;height:100%;filter:drop-shadow(0 3px 4px #0008)}
+.gcube .f1{transform:translateZ(min(6.5vw,29px))}.gcube .f6{transform:rotateY(180deg) translateZ(min(6.5vw,29px))}.gcube .f2{transform:rotateY(90deg) translateZ(min(6.5vw,29px))}.gcube .f5{transform:rotateY(-90deg) translateZ(min(6.5vw,29px))}.gcube .f3{transform:rotateX(90deg) translateZ(min(6.5vw,29px))}.gcube .f4{transform:rotateX(-90deg) translateZ(min(6.5vw,29px))}
+/* 주사위 전용 배경: 가죽 트레이. 눈이 정해진 뒤 결과 조명 */
+.gtray{background:repeating-linear-gradient(90deg,#0000 0 6px,#ffffff06 6px 7px),radial-gradient(ellipse at 50% 45%,#6b2a1a,#3b130b 60%,#1a0703)}
+.gtray::before{content:'';position:absolute;inset:0;border:16px solid;border-image:linear-gradient(135deg,#a8743c,#5e3a17,#a8743c,#4a2c10) 1;box-shadow:inset 0 0 30px #000c}
+.gtray i{position:absolute;display:block}
+.gtray .gst{inset:24px;border:2px dashed #d9b38c66;border-radius:6px}
+.gtray .gres{inset:0;opacity:0;animation:ggl .45s 1.15s both}
+.gtray.good .gres{background:radial-gradient(circle at 50% 48%,#ffd76a88,#0000 60%)}
+.gtray.bad .gres{background:radial-gradient(circle at 50% 48%,#0000 20%,#2a0006dd 75%),#5a071655}
+.gtray.six .gres{background:#2a0006aa}
+.gtray .gboom{inset:0;opacity:0;mix-blend-mode:screen;background:radial-gradient(circle at 50% 55%,#fff 0,#ffd76a 12%,#ff5a1f 28%,#0000 60%);animation:gboom .9s 1.75s both}@keyframes gboom{0%{opacity:0}15%{opacity:1}100%{opacity:0}}
+.gtray .gcrk2{inset:0;opacity:0;background:linear-gradient(115deg,#0000 48%,#ffd76a 49% 49.6%,#0000 50.5%),linear-gradient(60deg,#0000 58%,#ffd76a 59% 59.5%,#0000 60.3%),linear-gradient(160deg,#0000 30%,#ffd76a 30.6% 31%,#0000 31.6%);animation:ggl .2s 1.85s both}
+.gwrap.g6>.gmini{animation:gshk .07s 1.2s 8 alternate}@keyframes gshk{from{transform:translate(-3px,1px) rotate(-.6deg)}to{transform:translate(3px,-1px) rotate(.6deg)}}
+@media(prefers-reduced-motion:reduce){.gtbl .gbw{animation:gbw1 .6s 2.85s both}}
 
 /* 연출은 건너뛸 수 없음: 확인 버튼은 연출이 끝나고 보일 때부터 눌림 */
 .gok{pointer-events:none}
@@ -1023,11 +1062,11 @@ addR(S.sword,H(S.sword?.hits));addR(S.slash,S.slash&&[[S.slash.i,S.slash.t,S.sla
 for(const x of S.gfx||[])if(remK.includes(x.k))addR(x,x.k=='hack'?x.cells:x.k=='snp0'?(x.rk||[]).map(i=>[i,'R',x.c]):(x.hit||[]).map(([i,c,t])=>[i,t||'P',c]));
 addR(S.unoHit,H(S.unoHit?.hits));addR(S.goHit,H(S.goHit?.hits));addR(S.sun,H(S.sun?.hits));addR(S.impact,H(S.impact?.hits));for(const x of S.trapHit||[])addR(x,[[x.i,x.t,x.c]]);addR(S.robot,H(S.robot?.hits));
 const V=id=>{const k=id==null?0:rem.findIndex(r=>r.id===id)+1;if(!rem.slice(k).length)return S;const b=S.b.slice();for(const r of rem.slice(k))for(const[i,t,c]of r.l)if(!b[i])b[i]={t,c,o:i,d:0};return{...S,b}};
-for(const x of S.gfx||[])if((x.k=='gamble'||x.k=='dice')&&!seenFx.has(x.id)){seenFx.add(x.id);show(gambleScene(V(),x),x.k=='gamble'?3900:2700)}
+for(const x of S.gfx||[])if((x.k=='gamble'||x.k=='dice')&&!seenFx.has(x.id)){seenFx.add(x.id);show(gambleScene(V(),x),x.k=='gamble'?4400:2900)}
 if(S.tp&&!seenFx.has(S.tp.id)){seenFx.add(S.tp.id);const x=S.tp;setTimeout(()=>tpFx(x),wait+40);wait+=1500}
 if(S.bind&&!seenFx.has(S.bind.id)){seenFx.add(S.bind.id);const who=['w','b'].filter(c=>has(S,c,'u84'));show(`<h2>속박!</h2><div class="row">${who.map(c=>`<div class="bk"><img src="${IM[c+'K']}" alt="속박된 킹">${chains(3)}</div>`).join('')}</div><p class="late" style="animation-delay:1.3s">${who.map(c=>KO[c]).join(', ')} 킹은 이번 게임 동안 움직일 수 없어요</p>`,3500)}
 if(S.fx9&&!seenFx.has(S.fx9.id)){seenFx.add(S.fx9.id);let evs=S.fx9.list;if(clash9(S)&&evs.some(e=>e.k=='heist'))evs=[...evs.filter(e=>e.k!='heist'),{k:'clash'}];for(const e of evs)show(boltScene(V(),e),e.k=='trap'?3700:e.k=='clash'?3900:3200)}
-const GD={gamble:3900,dice:2700,allin:1900,deck:2300,perfect:3100,psn0:1900,dup:1800,snp0:2400,bice:2700,bseat:2300,bshot:2100,btip:1900,bglass0:1800,bdrunk:2700,btipbox:2000,hack:4300,nuke:3250,virus:3800,speed:2600,bug:4000,pfriend:3300,pmom:2700,ptower:3000,ppony:2000,proom:2600};for(const x of S.gfx||[])if(!remK.includes(x.k)&&!seenFx.has(x.id)){seenFx.add(x.id);show(gambleScene(V(),x),GD[x.k])}
+const GD={gamble:4400,dice:2900,allin:1900,deck:2300,perfect:3100,psn0:1900,dup:1800,snp0:2400,bice:2700,bseat:2300,bshot:2100,btip:1900,bglass0:1800,bdrunk:2700,btipbox:2000,hack:4300,nuke:3250,virus:3800,speed:2600,bug:4000,pfriend:3300,pmom:2700,ptower:3000,ppony:2000,proom:2600};for(const x of S.gfx||[])if(!remK.includes(x.k)&&!seenFx.has(x.id)){seenFx.add(x.id);show(gambleScene(V(),x),GD[x.k])}
 if(S.shot&&!seenFx.has(S.shot.id)){seenFx.add(S.shot.id);const x=S.shot;setTimeout(()=>shotFx(x),wait+40);wait+=900}
 if(S.psnfx&&!seenFx.has(S.psnfx.id)){seenFx.add(S.psnfx.id);const x=S.psnfx;setTimeout(()=>psnFx(x),wait+40);wait+=1000}
 if(S.tipfx&&!seenFx.has(S.tipfx.id)){seenFx.add(S.tipfx.id);const x=S.tipfx;setTimeout(()=>tipCoinFx(x),wait+80)}
@@ -1384,11 +1423,12 @@ const segs=arcs.map(({t,a0,a1})=>{const[x0,y0]=pt(a0,46),[x1,y1]=pt(a1,46),m=(a0
 const pool=arcs.filter(g=>x.ok?g.t==x.got:g.t=='X'),pick=pool[(x.id*1e6|0)%pool.length],jit=((x.id*7919%1)-.5)*.6,land=(pick.a0+pick.a1)/2+jit*(pick.a1-pick.a0),rot=360*6-land/tot*360;
 const wheel=`<b class="groul"><svg viewBox="-50 -50 100 100"><g class="gwh" style="--r:${rot}deg">${segs}<circle r="11" fill="#1a0a10" stroke="#f5c542" stroke-width="2"/><circle r="4" fill="#f5c542"/></g><path class="garrow" d="M0 -41l-6 -8h12z" fill="#fff" stroke="#1a0a10" stroke-width="1.2"/></svg></b>`;
 const cells=new Map(x.cells.map(([i,t])=>[i,t]));
-const burst=x.ok?[...Array(16)].map((_,k)=>`<b class="gcoin" style="--a:${k*22.5}deg;--l:${38+k%4*9}%;--d:${2.75+k%3*.05}s">${CHIP('#f5c542')}</b>`).join(''):`<svg class="gcrack" viewBox="0 0 100 100"><path d="M8 18L36 44L28 62L52 70L64 94M36 44L60 30L92 38M52 70L86 66" /></svg>`;
-return`<div class="gwrap ${x.ok?'gwin':'glose'}">${gcut(0)}${gscene(S,i=>{if(!cells.has(i))return null;const k=[...cells.keys()].indexOf(i);return x.ok?{h:old(cells.get(i),x.c,'gflip',2.75+k*.06),nc:'gin',ns:`--d:${2.95+k*.06}s`}:{h:old(cells.get(i),x.c,'gchipout',2.75+k*.07)+`<b class="gchip" style="--d:${2.95+k*.07}s">${CHIP()}</b>`}},wheel+burst+'<i class="gflash"></i>')}</div>`}
+const burst=x.ok?[...Array(16)].map((_,k)=>`<b class="gcoin" style="--a:${k*22.5}deg;--l:${38+k%4*9}%;--d:${3.2+k%3*.05}s">${CHIP('#f5c542')}</b>`).join(''):`<svg class="gcrack" viewBox="0 0 100 100"><path d="M8 18L36 44L28 62L52 70L64 94M36 44L60 30L92 38M52 70L86 66" /></svg>`;
+const tbl=`<b class="gtbl ${x.ok?'w':'l'}"><i class="gbw"></i><i class="gspot"></i><i class="ggl"></i><i class="gdim"></i><i class="glamp a"></i><i class="glamp b"></i>${x.ok?[...Array(10)].map((_,k)=>`<i class="gfall" style="left:${(k*37+9)%92}%;--d:${(3.3+k*.09).toFixed(2)}s">${CHIP(k%3?'#f5c542':['#e23b4e','#2f7de1'][k%2])}</i>`).join(''):''}</b>`;
+return`<div class="gwrap gG ${x.ok?'gwin':'glose'}">${tbl}${gcut(0)}${gscene(S,i=>{if(!cells.has(i))return null;const k=[...cells.keys()].indexOf(i);return x.ok?{h:old(cells.get(i),x.c,'gflip',3.2+k*.06),nc:'gin',ns:`--d:${3.4+k*.06}s`}:{h:old(cells.get(i),x.c,'gchipout',3.2+k*.07)+`<b class="gchip" style="--d:${3.4+k*.07}s">${CHIP()}</b>`}},wheel+burst+'<i class="gflash"></i>')}</div>`}
 if(x.k=='dice'){const cells=new Map(x.cells.map(([i,t,c])=>[i,[t,c]])),[kx,ky]=gxy(x.king>=0?x.king:27);
 const hit=x.d==6?`<b class="gdrop" style="left:${kx*12.5}%;top:${ky*12.5}%">${DIE(6)}</b><i class="gwave" style="left:${kx*12.5}%;top:${ky*12.5}%"></i>`:'';
-return`<div class="gwrap">${gscene(S,i=>{if(!cells.has(i))return null;const[t,c]=cells.get(i),gone=!S.b[i];return gone?{h:old(t,c,'gsmash',1.95)}:{h:old(t,c,'gflip',1.6)+'<i class="gbeam"></i>',nc:'gin',ns:'--d:1.8s'}},`<b class="groll">${[...Array(9)].map((_,k)=>`<i class="gface9" style="--k:${k}">${DIE(1+(x.d+k*5+((x.id*97|0)%6))%6||1)}</i>`).join('')}<i class="gfin">${DIE(x.d)}</i></b>${hit}`)}</div>`}
+return`<div class="gwrap gD ${x.d==6?'g6':''}"><b class="gtray ${x.d<=3?'good':x.d<=5?'bad':'six'}"><i class="gst"></i><i class="gres"></i>${x.d==6?'<i class="gboom"></i><i class="gcrk2"></i>':''}</b>${gscene(S,i=>{if(!cells.has(i))return null;const[t,c]=cells.get(i),gone=!S.b[i];return gone?{h:old(t,c,'gsmash',1.95)}:{h:old(t,c,'gflip',1.6)+'<i class="gbeam"></i>',nc:'gin',ns:'--d:1.8s'}},`<b class="groll3" style="--sx:${(((x.id*977)%1)<.5?-1:1)}"><b class="gcube" style="--fx:${{3:-90,4:90}[x.d]||0}deg;--fy:${{2:-90,5:90,6:180}[x.d]||0}deg">${[1,2,3,4,5,6].map(n=>`<i class="gf f${n}">${DIE(n)}</i>`).join('')}</b></b>${hit}`)}</div>`}
 if(x.k=='allin')return`<div class="gwrap">${gscene(S,i=>{const k=x.cells.indexOf(i);return k<0?null:{h:`<b class="gchip gslide" style="--d:${.15+k*.09}s;--x:${(3.5-k)*120}%">${CHIP()}</b>`,nc:'gin',ns:`--d:${1.05+k*.07}s`}})}</div>`;
 if(x.k=='deck')return`<div class="gwrap">${gscene(S,i=>i==x.i?{nc:'gin',ns:'--d:1.7s',h:'<i class="gbeam" style="--d:1.6s"></i>'}:null,`<b class="gdeck">${[0,1,2,3].map(k=>`<b class="gback" style="--k:${k}"></b>`).join('')}</b><b class="gpull" style="--tx:${gxy(x.i)[0]*12.5-50}%;--ty:${gxy(x.i)[1]*12.5-50}%"><i class="gbk"></i><i class="gfr"><img src="${pim({t:x.t,c:x.c})}" alt=""></i></b>`)}</div>`;
 if(x.k=='perfect'){const L=x.line,seg=[];L.forEach(a=>L.forEach(b=>{if(a<b&&Math.abs(a%8-b%8)<=1&&Math.abs((a>>3)-(b>>3))<=1)seg.push([a,b])}));
