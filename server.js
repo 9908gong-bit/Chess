@@ -17,6 +17,7 @@ function settle(r){
   if(r.rank&&win){r.rkres={};for(const id of[r.h,r.u]){ // 랭킹전: 짧은 판·기권도 그대로 반영
     const c=(id==r.h)==(r.col=='w')?'w':'b',other=id==r.h?r.u:r.h;
     auth.rankResult(id,c==win,r.rk?.[other]?.div??null,r.left==c).then(x=>{r.rkres[id]=x;r.v++;wake(r.code)}).catch(e=>console.error('랭킹 반영 실패',id,e.message))}}
+  if(valid&&win)for(const id of[r.h,r.u]){const c=(id==r.h)==(r.col=='w')?'w':'b';auth.dailyEvent(id,{com:!!r.com&&!r.game,game:!!r.game,won:c==win,ch:id==r.h?r.hc:r.gc,rnd:!!r.rnd?.[id]}).catch(e=>console.error('미션 기록 실패',id,e.message))} // 일일 미션
   if(r.game){r.v++;wake(r.code);return} // 놀이방은 골드 보상 없음
   if(!win||!valid)return;
   for(const id of[r.h,r.u]){
@@ -59,7 +60,7 @@ function lobbyView(L,pid){
 function lobbyStart(L,t,now){
   const[p1,p2]=t.s,m1=L.mem.find(m=>m.pid==p1),m2=L.mem.find(m=>m.pid==p2),code=crypto.randomUUID();
   const col=L.set.col=='r'?(Math.random()<.5?'w':'b'):L.set.col;
-  rooms.set(code,{code,at:now,v:1,h:p1,u:p2,nk:{[p1]:m1.nick,[p2]:m2.nick},hc:m1.ch,gc:m2.ch,g:'',pw:null,pb:null,mw:[],mb:[],left:false,seen:{[p1]:now,[p2]:now},key:'L'+crypto.randomBytes(9).toString('hex'),com:t.game?false:L.set.com,min:L.set.min,col,lobby:L.key,...(t.game?{game:t.game}:{})});
+  rooms.set(code,{code,at:now,v:1,h:p1,u:p2,nk:{[p1]:m1.nick,[p2]:m2.nick},hc:m1.ch,gc:m2.ch,g:'',pw:null,pb:null,mw:[],mb:[],left:false,seen:{[p1]:now,[p2]:now},rnd:{[p1]:!!m1.rnd,[p2]:!!m2.rnd},key:'L'+crypto.randomBytes(9).toString('hex'),com:t.game?false:L.set.com,min:L.set.min,col,lobby:L.key,...(t.game?{game:t.game}:{})});
   t.code=code;t.r=[0,0];L.v++;
 }
 function lobbyApi(m,pid,now,ch){
@@ -81,7 +82,7 @@ function lobbyApi(m,pid,now,ch){
     return lobbyView(L,pid);
   }
   if(!me)return{err:'방에서 나왔어요.',gone:true};
-  me.at=now;me.ch=ch;
+  me.at=now;me.ch=ch;if(m.op=='ready'||m.op=='sit')me.rnd=!!m.rnd;
   const seat=()=>{for(const t of L.tables){const k=t.s.indexOf(pid);if(k>=0)return[t,k]}return[null,-1]};
   const[t0,k0]=seat();
   if(op=='sit'){
@@ -122,8 +123,8 @@ function api(m){
   if(typeof pid!='string'||!pid)return{err:'잘못된 요청이에요.'};
   lobbyTouch(pid,now);
   if(a=='lobby')return lobbyApi(m,pid,now,ch);
-  const make=(code,o)=>{rooms.set(code,{code,at:now,v:1,h:pid,nk:{[pid]:String(m.nick||'')},u:'',hc:ch,gc:0,g:'',pw:null,pb:null,mw:[],mb:[],left:false,seen:{[pid]:now},...o});return{code}};
-  const join=r=>{r.u=pid;r.nk[pid]=String(m.nick||'');r.gc=ch;r.seen[pid]=now;r.v++;wake(r.code);return{code:r.code}};
+  const make=(code,o)=>{rooms.set(code,{code,at:now,v:1,h:pid,nk:{[pid]:String(m.nick||'')},u:'',hc:ch,gc:0,g:'',pw:null,pb:null,mw:[],mb:[],left:false,seen:{[pid]:now},rnd:{[pid]:!!m.rnd},...o});return{code}};
+  const join=r=>{r.u=pid;(r.rnd=r.rnd||{})[pid]=!!m.rnd;r.nk[pid]=String(m.nick||'');r.gc=ch;r.seen[pid]=now;r.v++;wake(r.code);return{code:r.code}};
   if(a=='match'){
     const com=!!m.com;
     const rank=!!m.rank,me={div:m.rkdiv??null,label:String(m.rklabel||'')},game=PLAY.includes(m.game)&&!rank?m.game:'';
@@ -161,10 +162,10 @@ function api(m){
     if(!r.bot&&r.rank){ // 랭킹전 봇: 배치 중엔 무작위 실력, 이후엔 티어에 맞는 실력(플래티넘 전설, 다이아부터 그 이상)
       const my=r.rk?.[pid]||{},dv=my.div,R=n=>Math.floor(Math.random()*n);
       const lv=dv==null?R(5):dv<4?0:dv<8?1:dv<12?2:dv<16?3:dv<20?4:5,lb=auth.ladderPick(dv),bdiv=lb?lb.div:dv==null?4+R(12):Math.max(0,Math.min(auth.DIVS.length-1,dv+R(3)-1));
-      r.bot={ticket:auth.botStart(pid,true,{bdiv,bot:lb?.id}),com:true,col:r.col,lv,ms:dv!=null&&dv>=23?6000:dv!=null&&dv>=20?4500:undefined,ch:auth.botChar(),nick:lb?lb.nick:auth.botNick(pid),rank:true,tier:lb?lb.label:auth.divLabel(bdiv),mytier:my.label||''};
+      r.bot={ticket:auth.botStart(pid,true,{bdiv,bot:lb?.id},null,r.hc,r.rnd?.[pid]),com:true,col:r.col,lv,ms:dv!=null&&dv>=23?6000:dv!=null&&dv>=20?4500:undefined,ch:auth.botChar(),nick:lb?lb.nick:auth.botNick(pid),rank:true,tier:lb?lb.label:auth.divLabel(bdiv),mytier:my.label||''};
     }
-    if(!r.bot&&r.game&&r.game!='chess')r.bot={ticket:auth.botStart(pid,false,null,r.game),game:r.game,com:false,col:r.col,lv:1+Math.floor(Math.random()*4),nick:auth.botNick(pid)};
-    if(!r.bot)r.bot={ticket:auth.botStart(pid,r.com,null,r.game),com:r.com,col:r.col,lv:2+Math.floor(Math.random()*3),ch:auth.botChar(),nick:auth.botNick(pid)};
+    if(!r.bot&&r.game&&r.game!='chess')r.bot={ticket:auth.botStart(pid,false,null,r.game,r.hc,r.rnd?.[pid]),game:r.game,com:false,col:r.col,lv:1+Math.floor(Math.random()*4),nick:auth.botNick(pid)};
+    if(!r.bot)r.bot={ticket:auth.botStart(pid,r.com,null,r.game,r.hc,r.rnd?.[pid]),com:r.com,col:r.col,lv:2+Math.floor(Math.random()*3),ch:auth.botChar(),nick:auth.botNick(pid)};
     return{bot:r.bot};
   }
   const over=()=>!!r.g&&JSON.parse(r.g).phase=='end';
