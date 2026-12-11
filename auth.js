@@ -252,6 +252,6 @@ exports.handle=async function(m,req,kick){
   }
   if(a=='gm')return c.u.role=='gm'?gm(c.u,m,kick):{err:'권한이 없어요.'};
   m.pid=c.u.id;m.nick=c.u.nick||'';delete m.token;
-  if(['match','create','join'].includes(a)&&!owns(c.u,Number(m.ch)))return{err:'보유하지 않은 캐릭터예요.'};
+  if((['match','create','join'].includes(a)||a=='lobby'&&['sit','ready','join'].includes(m.op))&&!owns(c.u,Number(m.ch)))return{err:'보유하지 않은 캐릭터예요.'};
   return null;
 };

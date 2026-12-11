@@ -31,11 +31,87 @@ function kick(uid){ // 정지된 계정은 진행 중인 방에서 패배 처리
   }
 }
 const names=r=>({[r.col]:r.nk?.[r.h]||'',[r.col=='w'?'b':'w']:r.u&&r.nk?.[r.u]||''}); // 색깔별 닉네임 (아이디는 보내지 않음)
+// 사용자 설정 방(대기실): 비밀번호로 모이고 최대 10명, 테이블 5개. 테이블마다 2명이 앉아 둘 다 준비하면 게임 시작
+const lobbies=new Map(),LOBBY_MAX=10,TABLES=5,LOBBY_IDLE=20000;
+const roomLive=r=>!!r&&!r.left&&!r.closed&&!(r.g&&JSON.parse(r.g).phase=='end');
+function lobbyTouch(pid,now){for(const L of lobbies.values()){const x=L.mem.find(m=>m.pid==pid);if(x)x.at=now}}
+function lobbyClean(L,now){
+  for(const t of L.tables)if(t.code&&!roomLive(rooms.get(t.code))){t.code=null;t.r=[0,0];L.v++}
+  const playing=new Set(L.tables.filter(t=>t.code).flatMap(t=>t.s));
+  const before=L.mem.length;L.mem=L.mem.filter(m=>now-m.at<LOBBY_IDLE||playing.has(m.pid));if(L.mem.length!=before)L.v++;
+  const here=new Set(L.mem.map(m=>m.pid));
+  for(const t of L.tables)if(!t.code)t.s.forEach((p,k)=>{if(p&&!here.has(p)){t.s[k]=null;t.r=[0,0];L.v++}});
+  if(!here.has(L.host)){L.host=L.mem[0]?.pid||null;L.v++} // 방장이 나가면 그다음 들어온 사람
+  if(!L.mem.length)lobbies.delete(L.key);
+}
+function lobbyView(L,pid){
+  const nk=p=>L.mem.find(m=>m.pid==p)?.nick||'';
+  return{lobby:{v:L.v,n:L.mem.length,max:LOBBY_MAX,host:nk(L.host),isHost:L.host==pid,set:L.set,mem:L.mem.map(m=>m.nick),
+    tables:L.tables.map(t=>({s:t.s.map(nk),mine:t.s.map(p=>!!p&&p==pid),r:t.r,live:!!t.code,code:t.code&&t.s.includes(pid)?t.code:undefined}))}};
+}
+function lobbyStart(L,t,now){
+  const[p1,p2]=t.s,m1=L.mem.find(m=>m.pid==p1),m2=L.mem.find(m=>m.pid==p2),code=crypto.randomUUID();
+  const col=L.set.col=='r'?(Math.random()<.5?'w':'b'):L.set.col;
+  rooms.set(code,{code,at:now,v:1,h:p1,u:p2,nk:{[p1]:m1.nick,[p2]:m2.nick},hc:m1.ch,gc:m2.ch,g:'',pw:null,pb:null,mw:[],mb:[],left:false,seen:{[p1]:now,[p2]:now},key:'L'+crypto.randomBytes(9).toString('hex'),com:L.set.com,min:L.set.min,col,lobby:L.key});
+  t.code=code;t.r=[0,0];L.v++;
+}
+function lobbyApi(m,pid,now,ch){
+  const key=String(m.key||'');let op=m.op;
+  if(!key||key.length>12)return{err:'비밀번호는 1~12자리예요.'};
+  for(const x of[...lobbies.values()])lobbyClean(x,now);
+  let L=lobbies.get(key);
+  const out=()=>{for(const x of[...lobbies.values()])if(x!==L){const n=x.mem.length;x.mem=x.mem.filter(q=>q.pid!=pid);if(n!=x.mem.length){x.v++;lobbyClean(x,now)}}};
+  if(op=='make'){
+    if(L&&!L.mem.some(q=>q.pid==pid))return{err:'이미 사용 중인 비밀번호예요.'};
+    if(!L){L={key,host:pid,mem:[],set:{com:false,min:10,col:'w'},tables:[...Array(TABLES)].map(()=>({s:[null,null],r:[0,0],code:null})),v:1};lobbies.set(key,L)}
+    op='join';
+  }
+  if(!L)return{err:'그 비밀번호의 방이 없어요.',gone:true};
+  let me=L.mem.find(q=>q.pid==pid);
+  if(op=='join'){
+    if(!me){if(L.mem.length>=LOBBY_MAX)return{err:'방이 가득 찼어요. (최대 '+LOBBY_MAX+'명)'};out();me={pid,nick:String(m.nick||''),ch,at:now};L.mem.push(me);L.v++}
+    if(!L.host)L.host=pid;
+    return lobbyView(L,pid);
+  }
+  if(!me)return{err:'방에서 나왔어요.',gone:true};
+  me.at=now;me.ch=ch;
+  const seat=()=>{for(const t of L.tables){const k=t.s.indexOf(pid);if(k>=0)return[t,k]}return[null,-1]};
+  const[t0,k0]=seat();
+  if(op=='sit'){
+    const t=L.tables[m.t];if(!t)return{err:'잘못된 자리예요.'};
+    if(t.code)return{err:'이미 게임 중인 자리예요.'};
+    if(t0==t)return lobbyView(L,pid);
+    if(t0&&t0.code)return{err:'게임 중이에요.'};
+    const k=t.s.indexOf(null);if(k<0)return{err:'자리가 다 찼어요.'};
+    if(t0){t0.s[k0]=null;t0.r=[0,0]}
+    t.s[k]=pid;t.r=[0,0];L.v++;
+  }else if(op=='stand'){
+    if(t0&&!t0.code){t0.s[k0]=null;t0.r=[0,0];L.v++}
+  }else if(op=='ready'){
+    if(!t0||t0.code)return lobbyView(L,pid);
+    if(!t0.s[0]||!t0.s[1])return{err:'상대가 앉으면 준비할 수 있어요.'};
+    t0.r[k0]=t0.r[k0]?0:1;L.v++;
+    if(t0.r[0]&&t0.r[1])lobbyStart(L,t0,now);
+  }else if(op=='set'){
+    if(L.host!=pid)return{err:'방장만 바꿀 수 있어요.'};
+    L.set={com:!!m.com,min:[5,10,15].includes(m.min)?m.min:10,col:['w','b','r'].includes(m.col)?m.col:'w'};L.v++;
+  }else if(op=='watch'){
+    const t=L.tables[m.t];if(!t||!t.code)return{err:'진행 중인 게임이 없어요.'};
+    const r=rooms.get(t.code);return r?{code:r.code,wkey:r.key}:{err:'진행 중인 게임이 없어요.'};
+  }else if(op=='leave'){
+    if(t0&&!t0.code){t0.s[k0]=null;t0.r=[0,0]}
+    L.mem=L.mem.filter(q=>q!==me);L.v++;lobbyClean(L,now);return{left:true};
+  }else if(op!='sync')return{err:'잘못된 요청이에요.'};
+  lobbyClean(L,now);
+  return lobbies.has(key)?lobbyView(L,pid):{gone:true};
+}
 const wake=code=>{for(const f of waits.get(code)||[])setImmediate(f)};
 function api(m){
   const now=Date.now(),{a,pid}=m,ch=Number.isInteger(m.ch)&&m.ch>=0&&m.ch<100?m.ch:0;
   for(const[k,r]of rooms)if(now-Math.max(...Object.values(r.seen))>6e5)rooms.delete(k);
   if(typeof pid!='string'||!pid)return{err:'잘못된 요청이에요.'};
+  lobbyTouch(pid,now);
+  if(a=='lobby')return lobbyApi(m,pid,now,ch);
   const make=(code,o)=>{rooms.set(code,{code,at:now,v:1,h:pid,nk:{[pid]:String(m.nick||'')},u:'',hc:ch,gc:0,g:'',pw:null,pb:null,mw:[],mb:[],left:false,seen:{[pid]:now},...o});return{code}};
   const join=r=>{r.u=pid;r.nk[pid]=String(m.nick||'');r.gc=ch;r.seen[pid]=now;r.v++;wake(r.code);return{code:r.code}};
   if(a=='match'){
