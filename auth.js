@@ -132,10 +132,10 @@ exports.rankResult=(uid,won,oppDiv,left)=>rkLock(uid,async()=>{const x=await rkG
   await rkPut(uid,r);const all=await rkAll();return{d,note,label:rkLabel(r,champs(all).has(uid)),lp:placed(r)?r.lp:null,ser:r.ser||null,pn:r.pn}});
 // ===== 래더 봇: 랭킹전에 상주하는 봇 계정들. 서로 대결하며 알아서 점수를 올리고 내림 =====
 // 아이디는 '~bot…'이라 가입·로그인 규칙에 맞지 않아 아무도 로그인할 수 없음. 실력은 아이디로 정해진 숨은 값
-const LADDER_N=Number(process.env.LADDER_BOTS??60),LADDER_GPD=Number(process.env.LADDER_GAMES??22); // 봇 수, 봇 1명이 하루에 하는 판수
+const LADDER_N=Number(process.env.LADDER_BOTS??450),LADDER_GPD=Number(process.env.LADDER_GAMES??22); // 봇 수, 봇 1명이 하루에 하는 판수
 let ladder=[]; // 메모리 사본 [{id,nick,r}]
 // 실력: 아이디로 정해짐. 위쪽 소수는 마스터(챔피언)까지 올라갈 만큼 강함
-const skillOf=id=>{let h=0;for(const ch of id)h=(h*31+ch.charCodeAt(0))>>>0;const u=(h%10007)/10007;return 700+1550*Math.pow(u,1.5)};
+const skillOf=id=>{let h=0;for(const ch of id)h=(h*31+ch.charCodeAt(0))>>>0;const u=(h%10007)/10007;return 700+1600*Math.pow(u,.7)}; // 약 30%가 마스터 이상 → 챔피언 100자리를 봇이 채움
 // 봇 1판: 자기 단계 근처의 (보이지 않는) 상대와 대결. 실력이 단계보다 높으면 이길 확률이 높아 점점 올라가고, 맞는 자리에서 멈춤
 function ladderGame(A){if(A.r.s!==seasonNow())A.r=rkFresh(A.r,seasonNow());const pd=placed(A.r)?A.r.div:8,od=Math.max(0,Math.min(TOPDIV,pd+Math.floor(Math.random()*3)-1)),sc=placed(A.r)?scoreOf(A.r):800,
   p=1/(1+Math.pow(10,(800+sc/2+(Math.random()-.5)*100-skillOf(A.id))/400));rkApply(A.r,Math.random()<p,placed(A.r)?od:null,false)}
