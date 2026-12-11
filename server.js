@@ -12,7 +12,11 @@ function settle(r){
   if(r.auto)for(const id of[r.h,r.u]){ // 매칭전 연승 기록
     const won=((id==r.h)==(r.col=='w')?'w':'b')==win;
     if(!won||valid)auth.streak(id,won,r.com).catch(e=>console.error('연승 기록 실패',id,e.message));
+    if(!r.rank)auth.countGame(id).catch(e=>console.error('판수 기록 실패',id,e.message));
   }
+  if(r.rank&&win){r.rkres={};for(const id of[r.h,r.u]){ // 랭킹전: 짧은 판·기권도 그대로 반영
+    const c=(id==r.h)==(r.col=='w')?'w':'b',other=id==r.h?r.u:r.h;
+    auth.rankResult(id,c==win,r.rk?.[other]?.div??null,r.left==c).then(x=>{r.rkres[id]=x;r.v++;wake(r.code)}).catch(e=>console.error('랭킹 반영 실패',id,e.message))}}
   if(!win||!valid)return;
   for(const id of[r.h,r.u]){
     const c=(id==r.h)==(r.col=='w')?'w':'b';
@@ -23,7 +27,7 @@ function settle(r){
   }
   r.v++;wake(r.code);
 }
-const BOT_MS=Number(process.env.BOT_MS??2500);
+const BOT_MS=Number(process.env.BOT_MS??2500),RANK_BOT_MS=Number(process.env.RANK_BOT_MS??8000); // 랭킹전은 사람을 조금 더 오래 찾음
 function kick(uid){ // 정지된 계정은 진행 중인 방에서 패배 처리
   for(const r of rooms.values()){
     if(r.h!=uid&&r.u!=uid)continue;
@@ -31,6 +35,7 @@ function kick(uid){ // 정지된 계정은 진행 중인 방에서 패배 처리
     if(!r.left&&!(r.g&&JSON.parse(r.g).phase=='end')){r.left=(r.h==uid)==(r.col=='w')?'w':'b';r.v++;wake(r.code);settle(r)}
   }
 }
+const tiers=r=>r.rank?{[r.col]:r.rk?.[r.h]?.label||'',[r.col=='w'?'b':'w']:r.u&&r.rk?.[r.u]?.label||''}:undefined;
 const names=r=>({[r.col]:r.nk?.[r.h]||'',[r.col=='w'?'b':'w']:r.u&&r.nk?.[r.u]||''}); // 색깔별 닉네임 (아이디는 보내지 않음)
 // 사용자 설정 방(대기실): 비밀번호로 모이고 최대 10명, 테이블 5개. 테이블마다 2명이 앉아 둘 다 준비하면 게임 시작
 const lobbies=new Map(),LOBBY_MAX=10,TABLES=5,LOBBY_IDLE=20000;
@@ -117,8 +122,9 @@ function api(m){
   const join=r=>{r.u=pid;r.nk[pid]=String(m.nick||'');r.gc=ch;r.seen[pid]=now;r.v++;wake(r.code);return{code:r.code}};
   if(a=='match'){
     const com=!!m.com;
-    for(const r of rooms.values())if(r.auto&&!r.bot&&r.com==com&&!r.u&&r.h!=pid&&now-r.seen[r.h]<8000)return join(r);
-    return make(crypto.randomUUID(),{auto:true,com,min:10,col:Math.random()<.5?'w':'b'});
+    const rank=!!m.rank,me={div:m.rkdiv??null,label:String(m.rklabel||'')};
+    for(const r of rooms.values())if(r.auto&&!r.bot&&r.com==com&&!!r.rank==rank&&!r.u&&r.h!=pid&&now-r.seen[r.h]<8000){if(rank)r.rk[pid]=me;return join(r)}
+    return make(crypto.randomUUID(),{auto:true,com,min:10,col:Math.random()<.5?'w':'b',...(rank?{rank:true,rk:{[pid]:me}}:{})});
   }
   if(a=='create'||a=='join'){
     const key=String(m.key||'');
@@ -140,14 +146,19 @@ function api(m){
   }
   const r=rooms.get(m.code);
   if(a=='sync'&&m.watch&&r&&r.key&&pid!=r.h&&pid!=r.u){ // 읽기 전용
-    const{seen,h,u,key,paid,start,gAt,nk,...view}=r;
-    return{...view,nm:names(r),build:16,watching:true,host:false,joined:!!u,idle:0,age:now-(gAt||now)};
+    const{seen,h,u,key,paid,start,gAt,nk,rk,rkres,...view}=r;
+    return{...view,nm:names(r),tier:tiers(r),build:16,watching:true,host:false,joined:!!u,idle:0,age:now-(gAt||now)};
   }
   if(!r||(pid!=r.h&&pid!=r.u))return{gone:true};
   const host=pid==r.h,c=host==(r.col=='w')?'w':'b';
   r.seen[pid]=now;
   // 자동 매칭에 상대가 없으면 봇 대전: 난이도 어려움~전설, 그림자 군주는 7%
-  if(a=='sync'&&r.auto&&!r.u&&(r.bot||now-r.at>=BOT_MS)){
+  if(a=='sync'&&r.auto&&!r.u&&(r.bot||now-r.at>=(r.rank?RANK_BOT_MS:BOT_MS))){
+    if(!r.bot&&r.rank){ // 랭킹전 봇: 배치 중엔 무작위 실력, 이후엔 티어에 맞는 실력(플래티넘 전설, 다이아부터 그 이상)
+      const my=r.rk?.[pid]||{},dv=my.div,R=n=>Math.floor(Math.random()*n);
+      const lv=dv==null?R(5):dv<4?0:dv<8?1:dv<12?2:dv<16?3:dv<20?4:5,bdiv=dv==null?4+R(12):Math.max(0,Math.min(auth.DIVS.length-1,dv+R(3)-1));
+      r.bot={ticket:auth.botStart(pid,true,{bdiv}),com:true,col:r.col,lv,ms:dv!=null&&dv>=23?6000:dv!=null&&dv>=20?4500:undefined,ch:auth.botChar(),nick:auth.botNick(pid),rank:true,tier:auth.divLabel(bdiv),mytier:my.label||''};
+    }
     if(!r.bot)r.bot={ticket:auth.botStart(pid,r.com),com:r.com,col:r.col,lv:2+Math.floor(Math.random()*3),ch:auth.botChar(),nick:auth.botNick(pid)};
     return{bot:r.bot};
   }
@@ -157,13 +168,13 @@ function api(m){
   const foe=host?r.u:r.h;
   if(!r.left&&r.g&&foe&&now-r.seen[foe]>30000&&!over()){r.left=c=='w'?'b':'w';r.v++}
   if(m.u&&!r.left)for(const k of['g','p'+c,'d'+c,...(host?['pw','pb']:[])])if(k in m.u){if(k=='g'&&r.g&&!(JSON.parse(m.u.g).n>JSON.parse(r.g).n))continue;r[k]=m.u[k];r.v++}
-  if(typeof m.chat=='string'&&m.chat){r['m'+c]=[...r['m'+c],{t:now,s:m.chat.slice(0,80)}].slice(-30);r.v++}
+  if(typeof m.chat=='string'&&m.chat&&!r.rank){r['m'+c]=[...r['m'+c],{t:now,s:m.chat.slice(0,80)}].slice(-30);r.v++}
   if(m.u&&m.u.g&&r.g===m.u.g)r.gAt=now;
   if(r.g&&!r.start)r.start=now;
   settle(r);
   if(r.v!=before)wake(r.code);
-  const{seen,h,u,key,paid,start,nk,...pub}=r,other=host?u:h;
-  return{...pub,nm:names(r),build:16,reward:paid?paid[pid]||0:undefined,host,joined:!!u,idle:other?(now-seen[other])/1000:0};
+  const{seen,h,u,key,paid,start,nk,rk,rkres,...pub}=r,other=host?u:h;
+  return{...pub,nm:names(r),tier:tiers(r),rkres:rkres?.[pid],build:16,reward:paid?paid[pid]||0:undefined,host,joined:!!u,idle:other?(now-seen[other])/1000:0};
 }
 
 // 보스전 노래 찾기: 같은 폴더의 mp3 → 없으면 같은 폴더의 zip 안에 든 mp3를 꺼내 씀 (한 번 읽으면 메모리에 보관)
@@ -189,7 +200,7 @@ const server=http.createServer((q,s)=>{
           if(m.pid==r.h||m.pid==r.u)r.seen[m.pid]=Date.now();
           const set=waits.get(m.code)||new Set();waits.set(m.code,set);
           const reply=()=>{if(!set.delete(reply))return;clearTimeout(timer);if(!set.size)waits.delete(m.code);run(m)};
-          const timer=setTimeout(reply,r.auto&&!r.u&&!r.bot?Math.max(50,BOT_MS+20-(Date.now()-r.at)):4000);set.add(reply);return;
+          const timer=setTimeout(reply,r.auto&&!r.u&&!r.bot?Math.max(50,(r.rank?RANK_BOT_MS:BOT_MS)+20-(Date.now()-r.at)):4000);set.add(reply);return;
         }
       }
       run(m);
