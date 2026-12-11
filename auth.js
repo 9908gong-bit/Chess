@@ -116,7 +116,8 @@ async function rkPut(uid,r){await q('UPDATE users SET rk=$2 WHERE id=$1',[uid,JS
 // 매칭 판수(랭킹전 입장 조건: 10판)
 exports.countGame=uid=>rkLock(uid,async()=>{const x=await rkGet(uid);if(!x)return;x.r.mg=(x.r.mg||0)+1;await rkPut(uid,x.r)});
 // 랭킹전 결과 반영. oppDiv: 상대 단계(배치 중이면 null)
-exports.rankResult=(uid,won,oppDiv,left)=>rkLock(uid,async()=>{const x=await rkGet(uid);if(!x)return null;const r=x.r;let d=0,note='';
+// 한 판 결과를 랭크 정보에 반영 (순수 계산)
+function rkApply(r,won,oppDiv,left){let d=0,note='';
   r.g=(r.g||0)+1;r.mg=(r.mg||0)+1;if(won)r.w=(r.w||0)+1;
   if(!placed(r)){r.pn=(r.pn||0)+1;if(won)r.pw=(r.pw||0)+1;if(r.pn>=5){r.div=[0,2,4,8,12,16][r.pw];r.lp=0;r.st=0;note='배치고사 완료!'}}
   else if(r.ser){if(won)r.ser.w++;else r.ser.l++;if(r.ser.w>=3){r.div++;r.lp=0;r.ser=null;note='승급!'}else if(r.ser.l>=3){r.ser=null;r.lp=70;note='승급 실패'}}
@@ -125,7 +126,36 @@ exports.rankResult=(uid,won,oppDiv,left)=>rkLock(uid,async()=>{const x=await rkG
     if(!won)r.st=0;r.lp+=d;
     if(r.lp>=100&&r.div<TOPDIV){if(DIVS[r.div+1].t!=DIVS[r.div].t){r.lp=100;r.ser={w:0,l:0};note='승급전 시작! (5판 3선승)'}else{r.div++;r.lp-=100;note='승급!'}}
     if(r.lp<0){if(r.div==0)r.lp=0;else{r.div--;r.lp=75;note='강등'}}}
+  return{d,note}}
+// 랭킹전 결과 반영. oppDiv: 상대 단계(배치 중이면 null)
+exports.rankResult=(uid,won,oppDiv,left)=>rkLock(uid,async()=>{const x=await rkGet(uid);if(!x)return null;const r=x.r,{d,note}=rkApply(r,won,oppDiv,left);
   await rkPut(uid,r);const all=await rkAll();return{d,note,label:rkLabel(r,champs(all).has(uid)),lp:placed(r)?r.lp:null,ser:r.ser||null,pn:r.pn}});
+// ===== 래더 봇: 랭킹전에 상주하는 봇 계정들. 서로 대결하며 알아서 점수를 올리고 내림 =====
+// 아이디는 '~bot…'이라 가입·로그인 규칙에 맞지 않아 아무도 로그인할 수 없음. 실력은 아이디로 정해진 숨은 값
+const LADDER_N=Number(process.env.LADDER_BOTS??60),LADDER_GPD=Number(process.env.LADDER_GAMES??22); // 봇 수, 봇 1명이 하루에 하는 판수
+let ladder=[]; // 메모리 사본 [{id,nick,r}]
+// 실력: 아이디로 정해짐. 위쪽 소수는 마스터(챔피언)까지 올라갈 만큼 강함
+const skillOf=id=>{let h=0;for(const ch of id)h=(h*31+ch.charCodeAt(0))>>>0;const u=(h%10007)/10007;return 700+1550*Math.pow(u,1.5)};
+// 봇 1판: 자기 단계 근처의 (보이지 않는) 상대와 대결. 실력이 단계보다 높으면 이길 확률이 높아 점점 올라가고, 맞는 자리에서 멈춤
+function ladderGame(A){if(A.r.s!==seasonNow())A.r=rkFresh(A.r,seasonNow());const pd=placed(A.r)?A.r.div:8,od=Math.max(0,Math.min(TOPDIV,pd+Math.floor(Math.random()*3)-1)),sc=placed(A.r)?scoreOf(A.r):800,
+  p=1/(1+Math.pow(10,(800+sc/2+(Math.random()-.5)*100-skillOf(A.id))/400));rkApply(A.r,Math.random()<p,placed(A.r)?od:null,false)}
+async function ladderSave(list){for(const x of list)await q('UPDATE users SET rk=$2 WHERE id=$1',[x.id,JSON.stringify(x.r)]);rkBoard=null}
+async function ladderInit(){if(!LADDER_N)return;const rows=await q("SELECT id,nick,rk FROM users WHERE role='bot'");ladder=rows.map(x=>({id:x.id,nick:x.nick,r:rkLoad(x)}));
+  const add=[];while(ladder.length+add.length<LADDER_N){const id='~bot'+crypto.randomBytes(5).toString('hex'),nick=exports.botNick(id);
+    await q("INSERT INTO users(id,pass,role,nick) VALUES($1,$2,'bot',$3) ON CONFLICT (id) DO NOTHING",[id,'x:'+crypto.randomBytes(16).toString('hex'),nick]);nicks.add(nick.toLowerCase());add.push({id,nick,r:rkFresh({},seasonNow())})}
+  if(add.length){ladder=ladder.concat(add); // 처음 만들 때는 시즌 시작부터 지금까지 했을 만큼 미리 대결
+    const d=new Date(Date.now()+9*3600e3),days=d.getUTCDate()-1+d.getUTCHours()/24,games=Math.round(ladder.length*LADDER_GPD*Math.max(.3,days)/2);
+    for(let k=0;k<games*2;k++)ladderGame(ladder[Math.floor(Math.random()*ladder.length)])
+    await ladderSave(ladder)}}
+let ladderAcc=0;
+async function ladderTick(){if(!ladder.length)return;const fresh=await q("SELECT id,nick,rk FROM users WHERE role='bot'");const m=new Map(fresh.map(x=>[x.id,x]));for(const x of ladder){const f=m.get(x.id);if(f)x.r=rkLoad(f)}
+  ladderAcc+=ladder.length*LADDER_GPD/1440/2;const n=Math.floor(ladderAcc);ladderAcc-=n;if(!n)return;const touched=new Set();
+  for(let k=0;k<n*2;k++){const A=ladder[Math.floor(Math.random()*ladder.length)];ladderGame(A);touched.add(A)}
+  await ladderSave([...touched])}
+// 랭킹전 봇 상대: 내 점수 근처의 래더 봇 (없으면 null)
+exports.ladderPick=div=>{if(!ladder.length)return null;const target=div==null?800+Math.random()*600:div*100+50,pool=ladder.filter(x=>x.r.s===seasonNow()&&placed(x.r));if(!pool.length)return null;
+  const x=pool.map(y=>[Math.abs(scoreOf(y.r)-target)+Math.random()*120,y]).sort((p,q)=>p[0]-q[0])[0][1];return{id:x.id,nick:x.nick,div:x.r.div,label:divLabel(x.r.div)}};
+exports.ladderResult=(id,won,oppDiv)=>rkLock(id,async()=>{const x=ladder.find(y=>y.id==id);if(!x)return;const g=await rkGet(id);if(!g)return;x.r=g.r;rkApply(x.r,won,oppDiv,false);await rkPut(id,x.r)});
 // 랭킹 화면 정보
 async function rankInfo(uid){const x=await rkGet(uid),r=x.r,all=await rkAll(),ch=champs(all),pos=all.findIndex(y=>y.id==uid);
   return{season:seasonNow()-SEASON0+1,label:rkLabel(r,ch.has(uid)),tier:placed(r)?(ch.has(uid)?'챔피언':DIVS[r.div].n):'',lp:placed(r)?r.lp:null,ser:r.ser||null,pn:r.pn||0,pw:r.pw||0,g:r.g||0,w:r.w||0,mg:r.mg||0,need:RANK_MIN,last:r.last||'',pos:pos>=0?pos+1:null,
@@ -133,7 +163,7 @@ async function rankInfo(uid){const x=await rkGet(uid),r=x.r,all=await rkAll(),ch
 async function rankPeek(uid){const x=await rkGet(uid),all=await rkAll();return{div:placed(x.r)?x.r.div:null,label:rkLabel(x.r,champs(all).has(uid)),mg:x.r.mg||0}}
 let started;
 const ready=()=>started||(started=setup().catch(e=>{started=null;throw e}));
-if(db){ready().catch(e=>console.error('DB 준비 실패',e.message));setInterval(()=>ready().then(rollover).catch(e=>console.error('시즌 정리 실패',e.message)),60000)}
+if(db){ready().then(rollover).then(ladderInit).catch(e=>console.error('DB 준비 실패',e.message));setInterval(()=>ready().then(rollover).then(ladderTick).catch(e=>console.error('시즌·래더 처리 실패',e.message)),60000)}
 
 const list=u=>u.chars?u.chars.split(',').map(Number):[];
 const pub=u=>({id:u.id,nick:u.nick||'',nfree:u.nick_free!==false,ntix:u.nick_tix||0,role:u.role,coins:u.coins,chars:list(u),all:BETA||u.role=='gm',price:PRICE,streak:u.streak||0,eligible:!!u.shadow,over:Date.now()>=LIMIT_END,open9:Date.now()>=OPEN9,open10:Date.now()>=OPEN10,over10:Date.now()>=END10,over9:Date.now()>=END9,bn:u.bolt_n||0,ba:u.bolt_a||0,bnok:!!u.bolt_nok,baok:!!u.bolt_aok,banned:u.banned,reason:u.reason,keys:u.keys||0,bossOver:Date.now()>=BOSS_END});
@@ -282,7 +312,7 @@ exports.handle=async function(m,req,kick){
     if(!g||g.ticket!==m.ticket)return{reward:0};
     botGames.delete(c.u.id);
     const valid=m.ply>10&&Date.now()-g.at>=MIN_SEC*1000,won=m.result=='win';
-    let rank;if(g.rank){if(m.result!='draw')rank=await exports.rankResult(c.u.id,won,g.rank.bdiv,m.result=='leave')}else await exports.countGame(c.u.id);
+    let rank;if(g.rank){if(m.result!='draw'){const myDiv=(await rankPeek(c.u.id)).div;rank=await exports.rankResult(c.u.id,won,g.rank.bdiv,m.result=='leave');if(g.rank.bot)exports.ladderResult(g.rank.bot,!won,myDiv).catch(()=>{})}}else await exports.countGame(c.u.id);
     if(!won||valid)await exports.streak(c.u.id,won,g.com);
     if(!valid||!['win','lose'].includes(m.result))return{reward:0,rank};
     const n=won?300:30;await reward(c.u.id,n);return{reward:n,rank};
