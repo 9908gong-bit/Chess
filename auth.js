@@ -53,7 +53,7 @@ const AI_WIN=[30,100,150,200,250],AI_LOSE=10,MIN_SEC=Number(process.env.MIN_SEC?
 async function reward(uid,n){await q('UPDATE users SET coins=coins+$2 WHERE id=$1',[uid,n]);for(const[k,c]of cache)if(c.u.id==uid)cache.delete(k)}
 exports.reward=reward;
 const botGames=new Map();
-exports.botStart=(uid,com,rank)=>{const ticket=crypto.randomBytes(12).toString('hex');botGames.set(uid,{ticket,com,at:Date.now(),rank});return ticket};
+exports.botStart=(uid,com,rank,game)=>{const ticket=crypto.randomBytes(12).toString('hex');botGames.set(uid,{ticket,com,at:Date.now(),rank,game});return ticket};
 exports.streak=async(uid,won,com)=>{await ready();if(com)await q(won?'UPDATE users SET streak=streak+1,shadow=(shadow OR streak+1>=5) WHERE id=$1':'UPDATE users SET streak=0 WHERE id=$1',[uid]);
 if(Date.now()>=OPEN9&&Date.now()<END9){const k=com?'bolt_a':'bolt_n'; // 전뢰의 죄수: 일반 2연승, 증강 3연승 (기간 중에만 기록)
 await q(won?'UPDATE users SET '+k+'='+k+'+1,'+k+'ok=('+k+'ok OR '+k+'+1>='+(com?3:2)+') WHERE id=$1':'UPDATE users SET '+k+'=0 WHERE id=$1',[uid])}for(const[k,c]of cache)if(c.u.id==uid)cache.delete(k)};exports.MIN_SEC=MIN_SEC;
@@ -316,6 +316,7 @@ exports.handle=async function(m,req,kick){
     botGames.delete(c.u.id);
     const valid=m.ply>10&&Date.now()-g.at>=MIN_SEC*1000,won=m.result=='win';
     let rank;if(g.rank){if(m.result!='draw'){const myDiv=(await rankPeek(c.u.id)).div;rank=await exports.rankResult(c.u.id,won,g.rank.bdiv,m.result=='leave');if(g.rank.bot)exports.ladderResult(g.rank.bot,!won,myDiv).catch(()=>{})}}else await exports.countGame(c.u.id);
+    if(g.game){if(g.game=='chess'&&(!won||valid))await exports.streak(c.u.id,won,false);return{reward:0}} // 놀이방: 보상 없음
     if(!won||valid)await exports.streak(c.u.id,won,g.com);
     if(!valid||!['win','lose'].includes(m.result))return{reward:0,rank};
     const n=won?300:30;await reward(c.u.id,n);return{reward:n,rank};
