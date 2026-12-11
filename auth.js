@@ -239,6 +239,9 @@ exports.handle=async function(m,req,kick){
     await q('INSERT INTO sessions(token,uid,expires) VALUES($1,$2,$3)',[sha(token),id,Date.now()+30*864e5]);
     return{token,user:pub(u)};
   }
+  if(a=='ranktop'){ // 공개 순위표 (베타 계정 랭킹전용): 상위 10명, 내 점수의 순위, 근처 래더 봇
+    const all=await rkAll(),ch=champs(all),sc=Number(m.score),dv=m.div==null?null:Number(m.div);
+    return{top:all.slice(0,10).map(y=>({nick:y.nick,label:rkLabel(y.r,ch.has(y.id)),lp:y.r.lp,g:y.r.g||0,w:y.r.w||0})),pos:Number.isFinite(sc)&&sc>=0?all.filter(y=>scoreOf(y.r)>sc).length+1:null,champMin:(()=>{const l=all.filter(x=>ch.has(x.id));return l.length>=100?scoreOf(l[l.length-1].r):null})(),bot:exports.ladderPick(Number.isFinite(dv)?dv:null),season:seasonNow()-SEASON0+1}}
   const key=sha(String(m.token||''));
   if(a=='logout'){cache.delete(key);await q('DELETE FROM sessions WHERE token=$1',[key]);return{}}
   let c=cache.get(key);
