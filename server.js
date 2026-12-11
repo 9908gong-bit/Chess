@@ -17,6 +17,7 @@ function settle(r){
   for(const id of[r.h,r.u]){
     const c=(id==r.h)==(r.col=='w')?'w':'b';
     if(r.left==c)continue; // 탈주자는 지급 없음
+    if(c!=win&&t.includes('(기권)'))continue; // 기권한 사람도 지급 없음 (이긴 쪽은 승리 보상)
     const n=r.auto?(c==win?300:30):50;
     r.paid[id]=n;auth.reward(id,n).catch(e=>console.error('보상 지급 실패',id,n,e.message));
   }
