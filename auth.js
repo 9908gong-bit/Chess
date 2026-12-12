@@ -63,6 +63,9 @@ async function setup(){
   await q("CREATE TABLE IF NOT EXISTS users(id text PRIMARY KEY,pass text NOT NULL,role text NOT NULL DEFAULT 'user',coins integer NOT NULL DEFAULT 0,chars text NOT NULL DEFAULT '',banned boolean NOT NULL DEFAULT false,reason text NOT NULL DEFAULT '')");
   await q('CREATE TABLE IF NOT EXISTS sessions(token text PRIMARY KEY,uid text NOT NULL,expires bigint NOT NULL)');
   await q('CREATE TABLE IF NOT EXISTS gm_logs(at bigint NOT NULL,gm text NOT NULL,target text NOT NULL,act text NOT NULL,val text NOT NULL)');
+  // 우편함: uid='*'는 전체 우편. 받은(확인한) 기록은 mail_got
+  await q('CREATE TABLE IF NOT EXISTS mails(id text PRIMARY KEY,uid text NOT NULL,at bigint NOT NULL,until bigint NOT NULL,title text NOT NULL,body text NOT NULL,gift text)');
+  await q('CREATE TABLE IF NOT EXISTS mail_got(mid text NOT NULL,uid text NOT NULL,PRIMARY KEY(mid,uid))');
   await q('ALTER TABLE users ADD COLUMN IF NOT EXISTS streak integer NOT NULL DEFAULT 0');
   for(const k of['bolt_n','bolt_a']){await q('ALTER TABLE users ADD COLUMN IF NOT EXISTS '+k+' integer NOT NULL DEFAULT 0');await q('ALTER TABLE users ADD COLUMN IF NOT EXISTS '+k+'ok boolean NOT NULL DEFAULT false')}
   await q('ALTER TABLE users ADD COLUMN IF NOT EXISTS shadow boolean NOT NULL DEFAULT false');
@@ -232,12 +235,44 @@ async function setNick(uid,n,old,gm,isGM){
   for(const[k,c]of cache)if(c.u.id==uid)cache.delete(k);
   return'';
 }
+// 우편 보내기: 제목·내용·선물(골드/열쇠/캐릭터/룬)·보관 기간(일·시·분)
+async function mailSend(u,uid,m){
+  const title=String(m.title||'').trim().slice(0,40),body=String(m.body||'').trim().slice(0,500);
+  if(!title)return{err:'우편 제목을 입력해 주세요.'};
+  const d=Math.max(0,Math.floor(+m.d||0)),h=Math.max(0,Math.floor(+m.h||0)),mi=Math.max(0,Math.floor(+m.mi||0)),ms=((d*24+h)*60+mi)*60000;
+  if(!ms)return{err:'보관 기간을 1분 이상으로 정해 주세요.'};if(d>365)return{err:'보관 기간은 365일까지예요.'};
+  const g=m.gift||{},gift={};
+  const n=Math.floor(+g.coins||0);if(n){if(n<0||n>1000000)return{err:'골드는 1~1,000,000 사이로 입력해 주세요.'};gift.coins=n}
+  const k=Math.floor(+g.keys||0);if(k){if(k<0||k>1000)return{err:'열쇠는 1~1,000 사이로 입력해 주세요.'};gift.keys=k}
+  if(g.char!=null&&g.char!==''){const c=+g.char;if(!Number.isInteger(c)||c<0||c>=PRICE.length)return{err:'잘못된 캐릭터예요.'};gift.char=c}
+  if(g.rune){if(!RUNE_PRICE[g.rune])return{err:'없는 룬이에요.'};gift.rune=String(g.rune)}
+  const id=Date.now().toString(36)+Math.random().toString(36).slice(2,8),at=Date.now();
+  await q('INSERT INTO mails(id,uid,at,until,title,body,gift) VALUES($1,$2,$3,$4,$5,$6,$7)',[id,uid,at,at+ms,title,body,JSON.stringify(gift)]);
+  await q('INSERT INTO gm_logs(at,gm,target,act,val) VALUES($1,$2,$3,$4,$5)',[at,u.id,uid=='*'?'전체':uid,'mail',title]);
+  q('DELETE FROM mails WHERE until<$1',[at-86400000]).catch(()=>{});
+  return{msg:(uid=='*'?'전체':uid)+'에게 우편을 보냈어요.',mails:await q('SELECT * FROM mails WHERE until>$1 ORDER BY at DESC LIMIT 30',[at])};
+}
+async function mailList(uid){const now=Date.now(),got=new Set((await q('SELECT mid FROM mail_got WHERE uid=$1',[uid])).map(r=>r.mid));
+  return(await q("SELECT * FROM mails WHERE (uid=$1 OR uid='*') AND until>$2 ORDER BY at DESC",[uid,now])).filter(r=>!got.has(r.id)).map(r=>({id:r.id,at:+r.at,until:+r.until,title:r.title,body:r.body,gift:(()=>{try{return JSON.parse(r.gift||'{}')}catch{return{}}})(),all:r.uid=='*'}))}
+async function mailTake(uid,id){const[r]=await q("SELECT * FROM mails WHERE id=$1 AND (uid=$2 OR uid='*') AND until>$3",[id,uid,Date.now()]);if(!r)return'없거나 기간이 지난 우편이에요.';
+  if(!(await q('INSERT INTO mail_got(mid,uid) VALUES($1,$2) ON CONFLICT DO NOTHING RETURNING mid',[id,uid])).length)return'이미 받은 우편이에요.';
+  let g={};try{g=JSON.parse(r.gift||'{}')}catch{}const[u]=await q('SELECT * FROM users WHERE id=$1',[uid]);
+  if(g.coins)await q('UPDATE users SET coins=coins+$2 WHERE id=$1',[uid,g.coins]);
+  if(g.keys)await q('UPDATE users SET keys=keys+$2 WHERE id=$1',[uid,g.keys]);
+  if(g.char!=null)await q('UPDATE users SET chars=$2 WHERE id=$1',[uid,[...new Set([...list(u),g.char])].join(',')]);
+  if(g.rune)await q('UPDATE users SET runes=$2 WHERE id=$1',[uid,JSON.stringify([...new Set([...runeList(u),g.rune])])]);
+  return''}
 async function gm(u,m,kick){
   if(m.op=='logs')return{logs:await q('SELECT * FROM gm_logs ORDER BY at DESC LIMIT 20')};
-  const t=String(m.target||'').trim().toLowerCase();
-  const find=async()=>(await q('SELECT * FROM users WHERE id=$1',[t]))[0];
-  const x=await find();
+  if(m.op=='mails')return{mails:await q('SELECT * FROM mails WHERE until>$1 ORDER BY at DESC LIMIT 30',[Date.now()])};
+  if(m.op=='maildel'){await q('DELETE FROM mails WHERE id=$1',[String(m.val||'')]);return{mails:await q('SELECT * FROM mails WHERE until>$1 ORDER BY at DESC LIMIT 30',[Date.now()]),msg:'우편을 회수했어요.'}}
+  const raw=String(m.target||'').trim();
+  if(m.op=='mail'&&raw=='*')return mailSend(u,'*',m);
+  const tg=/#\s*(\d{1,6})$/.exec(raw);
+  const x=tg?(await q('SELECT * FROM users WHERE tag=$1',[+tg[1]]))[0]:(await q('SELECT * FROM users WHERE id=$1',[raw.toLowerCase()]))[0];
   if(!x)return{err:'없는 계정이에요.'};
+  const t=x.id,find=async()=>(await q('SELECT * FROM users WHERE id=$1',[t]))[0];
+  if(m.op=='mail')return mailSend(u,t,m);
   let val='';
   if(m.op=='coins'){
     const n=Number(m.val);
@@ -257,6 +292,9 @@ async function gm(u,m,kick){
     val=ban?String(m.reason||'').slice(0,80):'';
     await q('UPDATE users SET banned=$2,reason=$3 WHERE id=$1',[t,ban,val]);
     if(ban){await q('DELETE FROM sessions WHERE uid=$1',[t]);kick(t)}
+  }else if(m.op=='rune'){
+    const id=String(m.val||'');if(!RUNE_PRICE[id])return{err:'없는 룬이에요.'};
+    val=id;await q('UPDATE users SET runes=$2 WHERE id=$1',[t,JSON.stringify([...new Set([...runeList(x),id])])]);
   }else if(m.op=='nick'){
     val=String(m.val||'').trim();const e=await setNick(t,val,x.nick,true,x.role=='gm');if(e)return{err:e};
   }else if(m.op!='info')return{err:'잘못된 요청이에요.'};
@@ -302,7 +340,11 @@ exports.handle=async function(m,req,kick){
     if(!u||u.banned){cache.delete(key);return{logout:true,err:u?'정지된 계정이에요. '+u.reason:'다시 로그인해 주세요.'}}
     cache.set(key,c={u,until:Date.now()+30000});
   }
-  if(a=='me')return{user:pub(c.u)};
+  if(a=='me')return{user:{...pub(c.u),mailN:(await mailList(c.u.id).catch(()=>[])).length}};
+  if(a=='mail'){const uid=c.u.id;
+    if(m.op=='take'||m.op=='all'){const ids=m.op=='all'?(await mailList(uid)).map(x=>x.id):[String(m.id||'')];let err='';for(const id of ids){const e=await mailTake(uid,id);if(e&&m.op=='take')err=e}
+      for(const[k,cc]of cache)if(cc.u.id==uid)cache.delete(k);const[u]=await q('SELECT * FROM users WHERE id=$1',[uid]);const l=await mailList(uid);return{err:err||undefined,mails:l,user:{...pub(u),mailN:l.length}}}
+    return{mails:await mailList(uid)}}
   if(a=='nick'){ // 첫 변경 무료, 이후 변경권 1장 (GM은 항상 무료)
     if(limited('nick'+c.u.id,30))return{err:'시도가 너무 많아요. 5분 뒤에 다시 해 주세요.'};
     const u=(await q('SELECT * FROM users WHERE id=$1',[c.u.id]))[0],e=await setNick(c.u.id,String(m.nick||'').trim(),u.nick,u.role=='gm',u.role=='gm');if(e)return{err:e};
