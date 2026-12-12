@@ -9,8 +9,9 @@ const LIMITED=8,LIMIT_END=Date.parse(process.env.LIMIT_END||'2027-01-12T00:00:00
 const buying=new Set();
 const ID=/^[a-z0-9]{4,16}$/;
 // 닉네임: 한글·영문·숫자 2~10자, 대소문자 무시하고 중복 불가
-const NICK=/^[가-힣a-zA-Z0-9]{2,10}$/,NICK_BAN=['gm','admin','운영','관리자','베타','시발','씨발','병신','좆','섹스','fuck','shit','sex','개새'];
-const nickBad=n=>!NICK.test(n)?'닉네임은 한글·영문·숫자 2~10자예요.':NICK_BAN.some(w=>n.toLowerCase().includes(w))?'사용할 수 없는 닉네임이에요.':'';
+const NICK=/^[가-힣a-zA-Z0-9]{2,10}$/,NICK_BAN=['admin','운영','관리자','베타','시발','씨발','병신','좆','섹스','fuck','shit','sex','개새'];
+// 'GM'만 단독으로 쓰는 닉네임은 GM 계정만 가능 (다른 글자 사이에 gm이 들어가는 건 괜찮음)
+const nickBad=(n,isGM)=>!NICK.test(n)?'닉네임은 한글·영문·숫자 2~10자예요.':n.toLowerCase()=='gm'&&!isGM?'GM 닉네임은 쓸 수 없어요.':NICK_BAN.some(w=>n.toLowerCase().includes(w))?'사용할 수 없는 닉네임이에요.':'';
 const nicks=new Set(); // 실제 유저 닉네임(소문자): 봇 닉네임이 겹치지 않게
 // 자동 매칭 봇 닉네임: 고정 목록을 돌리지 않고 매번 조합해서 만든다
 const pick=a=>a[Math.floor(Math.random()*a.length)],chance=p=>Math.random()<p;
@@ -72,7 +73,11 @@ async function setup(){
   await q('ALTER TABLE users ADD COLUMN IF NOT EXISTS nick_free boolean NOT NULL DEFAULT true');
   await q('ALTER TABLE users ADD COLUMN IF NOT EXISTS nick_tix integer NOT NULL DEFAULT 0');
   await q('DROP INDEX IF EXISTS users_nick');
-  await q('CREATE UNIQUE INDEX IF NOT EXISTS users_nick_pick ON users (lower(nick)) WHERE nick_pick');
+  await q('DROP INDEX IF EXISTS users_nick_pick'); // 고유번호(#1234)가 생겨 닉네임 중복 허용
+  await q('ALTER TABLE users ADD COLUMN IF NOT EXISTS tag integer');
+  await q('CREATE UNIQUE INDEX IF NOT EXISTS users_tag ON users (tag)');
+  for(const r of await q('SELECT tag FROM users WHERE tag IS NOT NULL'))tags.add(r.tag);
+  for(const r of await q('SELECT id FROM users WHERE tag IS NULL'))await giveTag(r.id);
   await q('ALTER TABLE users ADD COLUMN IF NOT EXISTS rk text');
   await q('ALTER TABLE users ADD COLUMN IF NOT EXISTS dly text');
   for(const r of await q('SELECT nick FROM users WHERE nick IS NOT NULL'))nicks.add(r.nick.toLowerCase());
@@ -143,7 +148,7 @@ function ladderGame(A){if(A.r.s!==seasonNow())A.r=rkFresh(A.r,seasonNow());const
 async function ladderSave(list){for(const x of list)await q('UPDATE users SET rk=$2 WHERE id=$1',[x.id,JSON.stringify(x.r)]);rkBoard=null}
 async function ladderInit(){if(!LADDER_N)return;const rows=await q("SELECT id,nick,rk FROM users WHERE role='bot'");ladder=rows.map(x=>({id:x.id,nick:x.nick,r:rkLoad(x)}));
   const add=[];while(ladder.length+add.length<LADDER_N){const id='~bot'+crypto.randomBytes(5).toString('hex'),nick=exports.botNick(id);
-    await q("INSERT INTO users(id,pass,role,nick) VALUES($1,$2,'bot',$3) ON CONFLICT (id) DO NOTHING",[id,'x:'+crypto.randomBytes(16).toString('hex'),nick]);nicks.add(nick.toLowerCase());add.push({id,nick,r:rkFresh({},seasonNow())})}
+    await q("INSERT INTO users(id,pass,role,nick) VALUES($1,$2,'bot',$3) ON CONFLICT (id) DO NOTHING",[id,'x:'+crypto.randomBytes(16).toString('hex'),nick]);await giveTag(id);nicks.add(nick.toLowerCase());add.push({id,nick,r:rkFresh({},seasonNow())})}
   if(add.length){ladder=ladder.concat(add); // 처음 만들 때는 시즌 시작부터 지금까지 했을 만큼 미리 대결
     const d=new Date(Date.now()+9*3600e3),days=d.getUTCDate()-1+d.getUTCHours()/24,games=Math.round(ladder.length*LADDER_GPD*Math.max(.3,days)/2);
     for(let k=0;k<games*2;k++)ladderGame(ladder[Math.floor(Math.random()*ladder.length)])
@@ -197,15 +202,18 @@ const ready=()=>started||(started=setup().catch(e=>{started=null;throw e}));
 if(db){ready().then(rollover).then(ladderInit).catch(e=>console.error('DB 준비 실패',e.message));setInterval(()=>ready().then(rollover).then(ladderTick).catch(e=>console.error('시즌·래더 처리 실패',e.message)),60000)}
 
 const list=u=>u.chars?u.chars.split(',').map(Number):[];
-const pub=u=>({id:u.id,daily:dlyBadge(u),nick:u.nick||'',nfree:u.nick_free!==false,ntix:u.nick_tix||0,role:u.role,coins:u.coins,chars:list(u),all:BETA||u.role=='gm',price:PRICE,streak:u.streak||0,eligible:!!u.shadow,over:Date.now()>=LIMIT_END,open9:Date.now()>=OPEN9,open10:Date.now()>=OPEN10,over10:Date.now()>=END10,over9:Date.now()>=END9,bn:u.bolt_n||0,ba:u.bolt_a||0,bnok:!!u.bolt_nok,baok:!!u.bolt_aok,banned:u.banned,reason:u.reason,keys:u.keys||0,bossOver:Date.now()>=BOSS_END});
+const pub=u=>({id:u.id,tag:u.tag||null,daily:dlyBadge(u),nick:u.nick||'',nfree:u.nick_free!==false,ntix:u.nick_tix||0,role:u.role,coins:u.coins,chars:list(u),all:BETA||u.role=='gm',price:PRICE,streak:u.streak||0,eligible:!!u.shadow,over:Date.now()>=LIMIT_END,open9:Date.now()>=OPEN9,open10:Date.now()>=OPEN10,over10:Date.now()>=END10,over9:Date.now()>=END9,bn:u.bolt_n||0,ba:u.bolt_a||0,bnok:!!u.bolt_nok,baok:!!u.bolt_aok,banned:u.banned,reason:u.reason,keys:u.keys||0,bossOver:Date.now()>=BOSS_END});
 const owns=(u,ch)=>BETA||u.role=='gm'||ch==7||list(u).includes(ch);
 function limited(key,max){const now=Date.now();let t=tries.get(key);if(!t||t.until<now)tries.set(key,t={n:0,until:now+300000});return ++t.n>max}
 
 const NICK_PRICE=5000;
+// 계정 고유번호: 바뀌지 않는 #1234. 4자리가 다 차면 5자리부터
+const tags=new Set();
+async function giveTag(uid){for(let k=0;k<50;k++){const big=tags.size>=8000,t=big?10000+Math.floor(Math.random()*90000):1000+Math.floor(Math.random()*9000);if(tags.has(t))continue;try{const r=await q('UPDATE users SET tag=$2 WHERE id=$1 AND tag IS NULL RETURNING id',[uid,t]);tags.add(t);return r.length?t:null}catch(e){if(e.code=='23505'){tags.add(t);continue}throw e}}return null}
 async function randNick(uid){const n=exports.botNick(uid);await q('UPDATE users SET nick=$2 WHERE id=$1 AND nick IS NULL',[uid,n]);nicks.add(n.toLowerCase());return n}
 // 닉네임 바꾸기. gm이면 무료, 아니면 첫 1회 무료 → 그다음부터 변경권 1장
-async function setNick(uid,n,old,gm){
-  const bad=nickBad(n);if(bad)return bad;
+async function setNick(uid,n,old,gm,isGM){
+  const bad=nickBad(n,isGM);if(bad)return bad;
   if(old&&old==n)return'지금 닉네임과 같아요.';
   try{const r=await q(gm?'UPDATE users SET nick=$2,nick_pick=true WHERE id=$1 RETURNING id':'UPDATE users SET nick=$2,nick_pick=true,nick_tix=nick_tix-(CASE WHEN nick_free THEN 0 ELSE 1 END),nick_free=false WHERE id=$1 AND (nick_free OR nick_tix>=1) RETURNING id',[uid,n]);if(!r.length)return gm?'없는 계정이에요.':'닉네임 변경권이 필요해요.'}
   catch(e){return e.code=='23505'?'이미 있는 닉네임이에요.':'저장하지 못했어요.'}
@@ -239,7 +247,7 @@ async function gm(u,m,kick){
     await q('UPDATE users SET banned=$2,reason=$3 WHERE id=$1',[t,ban,val]);
     if(ban){await q('DELETE FROM sessions WHERE uid=$1',[t]);kick(t)}
   }else if(m.op=='nick'){
-    val=String(m.val||'').trim();const e=await setNick(t,val,x.nick,true);if(e)return{err:e};
+    val=String(m.val||'').trim();const e=await setNick(t,val,x.nick,true,x.role=='gm');if(e)return{err:e};
   }else if(m.op!='info')return{err:'잘못된 요청이에요.'};
   for(const[k,c]of cache)if(c.u.id==t)cache.delete(k);
   if(m.op!='info')await q('INSERT INTO gm_logs(at,gm,target,act,val) VALUES($1,$2,$3,$4,$5)',[Date.now(),u.id,t,m.op,String(val)]);
@@ -265,6 +273,7 @@ exports.handle=async function(m,req,kick){
     let[u]=await q('SELECT * FROM users WHERE id=$1',[id]);
     if(!u||a=='login'&&!await verify(pw,u.pass))return{err:'아이디 또는 비밀번호가 맞지 않아요.'};
     if(!u.nick){await randNick(id);[u]=await q('SELECT * FROM users WHERE id=$1',[id])}
+    if(!u.tag){await giveTag(id);[u]=await q('SELECT * FROM users WHERE id=$1',[id])}
     if(u.banned)return{err:'정지된 계정이에요. '+u.reason};
     const token=crypto.randomBytes(32).toString('hex');
     await q('INSERT INTO sessions(token,uid,expires) VALUES($1,$2,$3)',[sha(token),id,Date.now()+30*864e5]);
@@ -285,7 +294,7 @@ exports.handle=async function(m,req,kick){
   if(a=='me')return{user:pub(c.u)};
   if(a=='nick'){ // 첫 변경 무료, 이후 변경권 1장 (GM은 항상 무료)
     if(limited('nick'+c.u.id,30))return{err:'시도가 너무 많아요. 5분 뒤에 다시 해 주세요.'};
-    const u=(await q('SELECT * FROM users WHERE id=$1',[c.u.id]))[0],e=await setNick(c.u.id,String(m.nick||'').trim(),u.nick,u.role=='gm');if(e)return{err:e};
+    const u=(await q('SELECT * FROM users WHERE id=$1',[c.u.id]))[0],e=await setNick(c.u.id,String(m.nick||'').trim(),u.nick,u.role=='gm',u.role=='gm');if(e)return{err:e};
     return{user:pub((await q('SELECT * FROM users WHERE id=$1',[c.u.id]))[0])};
   }
   if(a=='buynick'){ // 닉네임 변경권 5000골드
@@ -364,6 +373,12 @@ exports.handle=async function(m,req,kick){
     if(!(m.ply>10)||Date.now()-g.at<MIN_SEC*1000||!['win','lose'].includes(m.result))return{reward:0};
     const n=m.result=='win'?AI_WIN[g.lv]:AI_LOSE;await reward(c.u.id,n);return{reward:n};
   }
+  if(a=='pwchange'){ // 비밀번호 변경: 지금 비밀번호 확인 후
+    if(limited('pw'+c.u.id,10))return{err:'시도가 너무 많아요. 5분 뒤에 다시 해 주세요.'};
+    const[u]=await q('SELECT * FROM users WHERE id=$1',[c.u.id]),np=String(m.npw||'');
+    if(!u||!await verify(String(m.pw||''),u.pass))return{err:'지금 비밀번호가 맞지 않아요.'};
+    if(np.length<8||np.length>64)return{err:'새 비밀번호는 8~64자예요.'};
+    await q('UPDATE users SET pass=$2 WHERE id=$1',[c.u.id,await hash(np)]);return{ok:true}}
   if(a=='rank')return{rank:await rankInfo(c.u.id)};
   if(a=='daily')return rkLock('d'+c.u.id,async()=>{const[x]=await q('SELECT * FROM users WHERE id=$1',[c.u.id]),old=dlyLoad(x).d,d=dlyToday(x);if(old!==d.d)await dlyPut(c.u.id,d);return{daily:dlyView(d)}});
   if(['dattend','dclaim','dreroll'].includes(a))return dailyApi(c.u,m);
