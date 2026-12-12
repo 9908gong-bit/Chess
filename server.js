@@ -22,10 +22,9 @@ function settle(r){
   if(!win||!valid)return;
   for(const id of[r.h,r.u]){
     const c=(id==r.h)==(r.col=='w')?'w':'b';
-    if(r.left==c)continue; // 탈주자는 지급 없음
-    if(c!=win&&t.includes('(기권)'))continue; // 기권한 사람도 지급 없음 (이긴 쪽은 승리 보상)
+    if(r.left==c||c!=win&&t.includes('(기권)')){auth.gameReward(id,0,false).catch(()=>{});continue} // 탈주·기권은 지급 없음 (이긴 쪽은 승리 보상)
     const n=r.auto?(c==win?300:30):50;
-    r.paid[id]=n;auth.reward(id,n).catch(e=>console.error('보상 지급 실패',id,n,e.message));
+    r.paid[id]=n;auth.gameReward(id,n,c==win).then(v=>{if(v!==n){r.paid[id]=v;r.v++;wake(r.code)}}).catch(e=>console.error('보상 지급 실패',id,n,e.message));
   }
   r.v++;wake(r.code);
 }
@@ -38,6 +37,7 @@ function kick(uid){ // 정지된 계정은 진행 중인 방에서 패배 처리
   }
 }
 const tiers=r=>r.rank?{[r.col]:r.rk?.[r.h]?.label||'',[r.col=='w'?'b':'w']:r.u&&r.rk?.[r.u]?.label||''}:undefined;
+const runesOf=r=>({[r.col]:r.rn?.[r.h]||'',[r.col=='w'?'b':'w']:r.u&&r.rn?.[r.u]||''});
 const names=r=>({[r.col]:r.nk?.[r.h]||'',[r.col=='w'?'b':'w']:r.u&&r.nk?.[r.u]||''}); // 색깔별 닉네임 (아이디는 보내지 않음)
 // 사용자 설정 방(대기실): 비밀번호로 모이고 최대 10명, 테이블 5개. 테이블마다 2명이 앉아 둘 다 준비하면 게임 시작
 const lobbies=new Map(),LOBBY_MAX=10,TABLES=5,LOBBY_IDLE=20000,PLAY=['chess','omok','janggi','baduk','othello','c4','checkers']; // 놀이방 게임
@@ -60,7 +60,7 @@ function lobbyView(L,pid){
 function lobbyStart(L,t,now){
   const[p1,p2]=t.s,m1=L.mem.find(m=>m.pid==p1),m2=L.mem.find(m=>m.pid==p2),code=crypto.randomUUID();
   const col=L.set.col=='r'?(Math.random()<.5?'w':'b'):L.set.col;
-  rooms.set(code,{code,at:now,v:1,h:p1,u:p2,nk:{[p1]:m1.nick,[p2]:m2.nick},hc:m1.ch,gc:m2.ch,g:'',pw:null,pb:null,mw:[],mb:[],left:false,seen:{[p1]:now,[p2]:now},rnd:{[p1]:!!m1.rnd,[p2]:!!m2.rnd},key:'L'+crypto.randomBytes(9).toString('hex'),com:t.game?false:L.set.com,min:L.set.min,col,lobby:L.key,...(t.game?{game:t.game}:{})});
+  rooms.set(code,{code,at:now,v:1,h:p1,u:p2,nk:{[p1]:m1.nick,[p2]:m2.nick},hc:m1.ch,gc:m2.ch,g:'',pw:null,pb:null,mw:[],mb:[],left:false,seen:{[p1]:now,[p2]:now},rnd:{[p1]:!!m1.rnd,[p2]:!!m2.rnd},rn:{[p1]:m1.rune||'',[p2]:m2.rune||''},key:'L'+crypto.randomBytes(9).toString('hex'),com:t.game?false:L.set.com,min:L.set.min,col,lobby:L.key,...(t.game?{game:t.game}:{})});
   t.code=code;t.r=[0,0];L.v++;
 }
 function lobbyApi(m,pid,now,ch){
@@ -82,7 +82,7 @@ function lobbyApi(m,pid,now,ch){
     return lobbyView(L,pid);
   }
   if(!me)return{err:'방에서 나왔어요.',gone:true};
-  me.at=now;me.ch=ch;if(m.op=='ready'||m.op=='sit')me.rnd=!!m.rnd;
+  me.at=now;me.ch=ch;me.rune=String(m.rune||'');if(m.op=='ready'||m.op=='sit')me.rnd=!!m.rnd;
   const seat=()=>{for(const t of L.tables){const k=t.s.indexOf(pid);if(k>=0)return[t,k]}return[null,-1]};
   const[t0,k0]=seat();
   if(op=='sit'){
@@ -123,8 +123,8 @@ function api(m){
   if(typeof pid!='string'||!pid)return{err:'잘못된 요청이에요.'};
   lobbyTouch(pid,now);
   if(a=='lobby')return lobbyApi(m,pid,now,ch);
-  const make=(code,o)=>{rooms.set(code,{code,at:now,v:1,h:pid,nk:{[pid]:String(m.nick||'')},u:'',hc:ch,gc:0,g:'',pw:null,pb:null,mw:[],mb:[],left:false,seen:{[pid]:now},rnd:{[pid]:!!m.rnd},...o});return{code}};
-  const join=r=>{r.u=pid;(r.rnd=r.rnd||{})[pid]=!!m.rnd;r.nk[pid]=String(m.nick||'');r.gc=ch;r.seen[pid]=now;r.v++;wake(r.code);return{code:r.code}};
+  const make=(code,o)=>{rooms.set(code,{code,at:now,v:1,h:pid,nk:{[pid]:String(m.nick||'')},rn:{[pid]:String(m.rune||'')},u:'',hc:ch,gc:0,g:'',pw:null,pb:null,mw:[],mb:[],left:false,seen:{[pid]:now},rnd:{[pid]:!!m.rnd},...o});return{code}};
+  const join=r=>{r.u=pid;(r.rn=r.rn||{})[pid]=String(m.rune||'');(r.rnd=r.rnd||{})[pid]=!!m.rnd;r.nk[pid]=String(m.nick||'');r.gc=ch;r.seen[pid]=now;r.v++;wake(r.code);return{code:r.code}};
   if(a=='match'){
     const com=!!m.com;
     const rank=!!m.rank,me={div:m.rkdiv??null,label:String(m.rklabel||'')},game=PLAY.includes(m.game)&&!rank?m.game:'';
@@ -151,8 +151,8 @@ function api(m){
   }
   const r=rooms.get(m.code);
   if(a=='sync'&&m.watch&&r&&r.key&&pid!=r.h&&pid!=r.u){ // 읽기 전용
-    const{seen,h,u,key,paid,start,gAt,nk,rk,rkres,...view}=r;
-    return{...view,nm:names(r),tier:tiers(r),build:16,watching:true,host:false,joined:!!u,idle:0,age:now-(gAt||now)};
+    const{seen,h,u,key,paid,start,gAt,nk,rk,rkres,rn,...view}=r;
+    return{...view,nm:names(r),rn:runesOf(r),tier:tiers(r),build:16,watching:true,host:false,joined:!!u,idle:0,age:now-(gAt||now)};
   }
   if(!r||(pid!=r.h&&pid!=r.u))return{gone:true};
   const host=pid==r.h,c=host==(r.col=='w')?'w':'b';
@@ -162,10 +162,10 @@ function api(m){
     if(!r.bot&&r.rank){ // 랭킹전 봇: 배치 중엔 무작위 실력, 이후엔 티어에 맞는 실력(플래티넘 전설, 다이아부터 그 이상)
       const my=r.rk?.[pid]||{},dv=my.div,R=n=>Math.floor(Math.random()*n);
       const lv=dv==null?R(5):dv<4?0:dv<8?1:dv<12?2:dv<16?3:dv<20?4:5,lb=auth.ladderPick(dv),bdiv=lb?lb.div:dv==null?4+R(12):Math.max(0,Math.min(auth.DIVS.length-1,dv+R(3)-1));
-      r.bot={ticket:auth.botStart(pid,true,{bdiv,bot:lb?.id},null,r.hc,r.rnd?.[pid]),com:true,col:r.col,lv,ms:dv!=null&&dv>=23?6000:dv!=null&&dv>=20?4500:undefined,ch:auth.botChar(),nick:lb?lb.nick:auth.botNick(pid),rank:true,tier:lb?lb.label:auth.divLabel(bdiv),mytier:my.label||''};
+      r.bot={ticket:auth.botStart(pid,true,{bdiv,bot:lb?.id},null,r.hc,r.rnd?.[pid]),com:true,col:r.col,lv,ms:dv!=null&&dv>=23?6000:dv!=null&&dv>=20?4500:undefined,ch:auth.botChar(),nick:lb?lb.nick:auth.botNick(pid),rune:auth.RUNE_IDS[Math.floor(Math.random()*auth.RUNE_IDS.length)],rank:true,tier:lb?lb.label:auth.divLabel(bdiv),mytier:my.label||''};
     }
     if(!r.bot&&r.game&&r.game!='chess')r.bot={ticket:auth.botStart(pid,false,null,r.game,r.hc,r.rnd?.[pid]),game:r.game,com:false,col:r.col,lv:1+Math.floor(Math.random()*4),nick:auth.botNick(pid)};
-    if(!r.bot)r.bot={ticket:auth.botStart(pid,r.com,null,r.game,r.hc,r.rnd?.[pid]),com:r.com,col:r.col,lv:2+Math.floor(Math.random()*3),ch:auth.botChar(),nick:auth.botNick(pid)};
+    if(!r.bot)r.bot={ticket:auth.botStart(pid,r.com,null,r.game,r.hc,r.rnd?.[pid]),com:r.com,col:r.col,lv:2+Math.floor(Math.random()*3),ch:auth.botChar(),nick:auth.botNick(pid),rune:r.com&&!r.game&&Math.random()<.5?auth.RUNE_IDS[Math.floor(Math.random()*auth.RUNE_IDS.length)]:''}; // 일반 증강 매칭 봇은 50% 확률로 룬 장착 (랭킹전 봇은 항상)
     return{bot:r.bot};
   }
   const over=()=>!!r.g&&JSON.parse(r.g).phase=='end';
@@ -179,8 +179,8 @@ function api(m){
   if(r.g&&!r.start)r.start=now;
   settle(r);
   if(r.v!=before)wake(r.code);
-  const{seen,h,u,key,paid,start,nk,rk,rkres,...pub}=r,other=host?u:h;
-  return{...pub,nm:names(r),tier:tiers(r),rkres:rkres?.[pid],build:16,reward:paid?paid[pid]||0:undefined,host,joined:!!u,idle:other?(now-seen[other])/1000:0};
+  const{seen,h,u,key,paid,start,nk,rk,rkres,rn,...pub}=r,other=host?u:h;
+  return{...pub,nm:names(r),rn:runesOf(r),tier:tiers(r),rkres:rkres?.[pid],build:16,reward:paid?paid[pid]||0:undefined,host,joined:!!u,idle:other?(now-seen[other])/1000:0};
 }
 
 // 보스전 노래 찾기: 같은 폴더의 mp3 → 없으면 같은 폴더의 zip 안에 든 mp3를 꺼내 씀 (한 번 읽으면 메모리에 보관)

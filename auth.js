@@ -80,6 +80,9 @@ async function setup(){
   for(const r of await q('SELECT id FROM users WHERE tag IS NULL'))await giveTag(r.id);
   await q('ALTER TABLE users ADD COLUMN IF NOT EXISTS rk text');
   await q('ALTER TABLE users ADD COLUMN IF NOT EXISTS dly text');
+  await q('ALTER TABLE users ADD COLUMN IF NOT EXISTS runes text');
+  await q('ALTER TABLE users ADD COLUMN IF NOT EXISTS rune text');
+  await q('ALTER TABLE users ADD COLUMN IF NOT EXISTS ws integer NOT NULL DEFAULT 0');
   for(const r of await q('SELECT nick FROM users WHERE nick IS NOT NULL'))nicks.add(r.nick.toLowerCase());
   for(const r of await q('SELECT id FROM users WHERE nick IS NULL'))await randNick(r.id);
   if(!gmId)return console.log('GM_ID가 없어 GM 계정을 만들지 않았습니다.');
@@ -197,12 +200,20 @@ async function dailyApi(u,m){return rkLock('d'+u.id,async()=>{const[x]=await q('
     const ks=TIER_KEYS[MISSION[ms.k].tier];let k=ks[Math.floor(Math.random()*ks.length)];for(let t=0;t<9&&k==ms.k&&ks.length>1;t++)k=ks[Math.floor(Math.random()*ks.length)];
     const nm=mkMission(k,x);if(k==ms.k&&k=='n_char'){const l=ownedList(x).filter(i=>i!==ms.ch);if(l.length)nm.ch=l[Math.floor(Math.random()*l.length)]}d.m[m.i]=nm;d.rr=1}
   await dlyPut(u.id,d);const[y]=await q('SELECT * FROM users WHERE id=$1',[u.id]);return{daily:dlyView(d),got,user:pub(y)}})}
+// ===== 룬: 하나만 장착. 상점에서 구매(영구) =====
+const RUNE_PRICE={guard:5000,dash:5000,swap:7000,streak:8000,gold:9000,rich:12000,dia:15000};
+const runeList=u=>{try{return JSON.parse(u.runes||'[]')}catch{return[]}};
+exports.RUNE_IDS=Object.keys(RUNE_PRICE);
+// 게임 보상 지급: 부자 룬 +30%, 연승 룬은 3연승부터 승리 시 +300. 연승 기록(ws)도 여기서 갱신
+exports.gameReward=async(uid,base,won)=>{const[u]=await q('SELECT rune,ws FROM users WHERE id=$1',[uid]);if(!u)return 0;const ws=won?(u.ws||0)+1:0;let n=base;
+  if(n>0&&u.rune=='rich')n=Math.round(n*1.3);if(won&&u.rune=='streak'&&ws>=3)n+=300;
+  await q('UPDATE users SET coins=coins+$2,ws=$3 WHERE id=$1',[uid,n,ws]);for(const[k,c]of cache)if(c.u.id==uid)cache.delete(k);return n};
 let started;
 const ready=()=>started||(started=setup().catch(e=>{started=null;throw e}));
 if(db){ready().then(rollover).then(ladderInit).catch(e=>console.error('DB 준비 실패',e.message));setInterval(()=>ready().then(rollover).then(ladderTick).catch(e=>console.error('시즌·래더 처리 실패',e.message)),60000)}
 
 const list=u=>u.chars?u.chars.split(',').map(Number):[];
-const pub=u=>({id:u.id,tag:u.tag||null,daily:dlyBadge(u),nick:u.nick||'',nfree:u.nick_free!==false,ntix:u.nick_tix||0,role:u.role,coins:u.coins,chars:list(u),all:BETA||u.role=='gm',price:PRICE,streak:u.streak||0,eligible:!!u.shadow,over:Date.now()>=LIMIT_END,open9:Date.now()>=OPEN9,open10:Date.now()>=OPEN10,over10:Date.now()>=END10,over9:Date.now()>=END9,bn:u.bolt_n||0,ba:u.bolt_a||0,bnok:!!u.bolt_nok,baok:!!u.bolt_aok,banned:u.banned,reason:u.reason,keys:u.keys||0,bossOver:Date.now()>=BOSS_END});
+const pub=u=>({id:u.id,runes:runeList(u),rune:u.rune||'',runePrice:RUNE_PRICE,tag:u.tag||null,daily:dlyBadge(u),nick:u.nick||'',nfree:u.nick_free!==false,ntix:u.nick_tix||0,role:u.role,coins:u.coins,chars:list(u),all:BETA||u.role=='gm',price:PRICE,streak:u.streak||0,eligible:!!u.shadow,over:Date.now()>=LIMIT_END,open9:Date.now()>=OPEN9,open10:Date.now()>=OPEN10,over10:Date.now()>=END10,over9:Date.now()>=END9,bn:u.bolt_n||0,ba:u.bolt_a||0,bnok:!!u.bolt_nok,baok:!!u.bolt_aok,banned:u.banned,reason:u.reason,keys:u.keys||0,bossOver:Date.now()>=BOSS_END});
 const owns=(u,ch)=>BETA||u.role=='gm'||ch==7||list(u).includes(ch);
 function limited(key,max){const now=Date.now();let t=tries.get(key);if(!t||t.until<now)tries.set(key,t={n:0,until:now+300000});return ++t.n>max}
 
@@ -360,7 +371,7 @@ exports.handle=async function(m,req,kick){
     if(g.game){if(g.game=='chess'&&(!won||valid))await exports.streak(c.u.id,won,false);return{reward:0}} // 놀이방: 보상 없음
     if(!won||valid)await exports.streak(c.u.id,won,g.com);
     if(!valid||!['win','lose'].includes(m.result))return{reward:0,rank};
-    const n=won?300:30;await reward(c.u.id,n);return{reward:n,rank};
+    const n=await exports.gameReward(c.u.id,won?300:30,won);return{reward:n,rank};
   }
   if(a=='aistart'){
     if(![0,1,2,3,4].includes(m.lv))return{err:'잘못된 난이도예요.'};
@@ -379,12 +390,18 @@ exports.handle=async function(m,req,kick){
     if(!u||!await verify(String(m.pw||''),u.pass))return{err:'지금 비밀번호가 맞지 않아요.'};
     if(np.length<8||np.length>64)return{err:'새 비밀번호는 8~64자예요.'};
     await q('UPDATE users SET pass=$2 WHERE id=$1',[c.u.id,await hash(np)]);return{ok:true}}
+  if(a=='runebuy'){const id=String(m.id||''),price=RUNE_PRICE[id];if(!price)return{err:'없는 룬이에요.'};
+    const[u]=await q('SELECT * FROM users WHERE id=$1',[c.u.id]),l=runeList(u);if(l.includes(id))return{err:'이미 가진 룬이에요.'};
+    const done=await q('UPDATE users SET coins=coins-$2,runes=$3 WHERE id=$1 AND coins>=$2 RETURNING id',[c.u.id,price,JSON.stringify([...l,id])]);if(!done.length)return{err:'골드가 부족해요.'};
+    for(const[k,x]of cache)if(x.u.id==c.u.id)cache.delete(k);return{user:pub((await q('SELECT * FROM users WHERE id=$1',[c.u.id]))[0])}}
+  if(a=='runeset'){const id=m.id?String(m.id):'';const[u]=await q('SELECT * FROM users WHERE id=$1',[c.u.id]);if(id&&!runeList(u).includes(id)&&u.role!='gm')return{err:'가지고 있지 않은 룬이에요.'};
+    await q('UPDATE users SET rune=$2 WHERE id=$1',[c.u.id,id||null]);for(const[k,x]of cache)if(x.u.id==c.u.id)cache.delete(k);return{user:pub((await q('SELECT * FROM users WHERE id=$1',[c.u.id]))[0])}}
   if(a=='rank')return{rank:await rankInfo(c.u.id)};
   if(a=='daily')return rkLock('d'+c.u.id,async()=>{const[x]=await q('SELECT * FROM users WHERE id=$1',[c.u.id]),old=dlyLoad(x).d,d=dlyToday(x);if(old!==d.d)await dlyPut(c.u.id,d);return{daily:dlyView(d)}});
   if(['dattend','dclaim','dreroll'].includes(a))return dailyApi(c.u,m);
   if(a=='match'&&m.rank){const pk=await rankPeek(c.u.id);if(pk.mg<RANK_MIN&&c.u.role!='gm')return{err:'랭킹전은 매칭 '+RANK_MIN+'판 이상 하면 열려요. (지금 '+pk.mg+'판)'};m.com=true;m.rkdiv=pk.div;m.rklabel=pk.label}
   if(a=='gm')return c.u.role=='gm'?gm(c.u,m,kick):{err:'권한이 없어요.'};
-  m.pid=c.u.id;m.nick=c.u.nick||'';delete m.token;
+  m.pid=c.u.id;m.nick=c.u.nick||'';m.rune=c.u.rune||'';delete m.token;
   if((['match','create','join'].includes(a)||a=='lobby'&&['sit','ready','join'].includes(m.op))&&!owns(c.u,Number(m.ch)))return{err:'보유하지 않은 캐릭터예요.'};
   return null;
 };
