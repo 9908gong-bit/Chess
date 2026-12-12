@@ -240,7 +240,7 @@ async function mailSend(u,uid,m){
   const title=String(m.title||'').trim().slice(0,40),body=String(m.body||'').trim().slice(0,500);
   if(!title)return{err:'우편 제목을 입력해 주세요.'};
   const d=Math.max(0,Math.floor(+m.d||0)),h=Math.max(0,Math.floor(+m.h||0)),mi=Math.max(0,Math.floor(+m.mi||0)),ms=((d*24+h)*60+mi)*60000;
-  if(!ms)return{err:'보관 기간을 1분 이상으로 정해 주세요.'};if(d>365)return{err:'보관 기간은 365일까지예요.'};
+  if(!ms)return{err:'보관 기간을 1분 이상으로 정해 주세요.'};if(ms>365*864e5)return{err:'보관 기간은 365일까지예요.'};
   const g=m.gift||{},gift={};
   const n=Math.floor(+g.coins||0);if(n){if(n<0||n>1000000)return{err:'골드는 1~1,000,000 사이로 입력해 주세요.'};gift.coins=n}
   const k=Math.floor(+g.keys||0);if(k){if(k<0||k>1000)return{err:'열쇠는 1~1,000 사이로 입력해 주세요.'};gift.keys=k}
@@ -284,7 +284,7 @@ async function gm(u,m,kick){
     val=n;await q('UPDATE users SET keys=$2 WHERE id=$1',[t,Math.max(0,(x.keys||0)+n)]);
   }else if(m.op=='char'){
     const n=Number(m.val);
-    if(!Number.isInteger(n)||n<0||n>99)return{err:'잘못된 캐릭터예요.'};
+    if(!Number.isInteger(n)||n<0||n>=PRICE.length)return{err:'잘못된 캐릭터예요.'};
     val=n;await q('UPDATE users SET chars=$2 WHERE id=$1',[t,[...new Set([...list(x),n])].join(',')]);
   }else if(m.op=='ban'||m.op=='unban'){
     const ban=m.op=='ban';
