@@ -1,9 +1,9 @@
 // 회원가입, 로그인, GM 기능. 비밀번호는 코드에 적지 않고 환경 변수로 받습니다.
 const crypto=require('crypto');
 const BETA=process.env.BETA==='on'; // on이면 모든 캐릭터 무료
-const PRICE=[1000,900,1000,1200,999,1000,1500,0,3000,5500,0,1350,1806]; // 10 별의 창조자(가격 미정), 11 게임마스터, 12 바텐더(1806: '칵테일'이 처음 정의된 해) // 9번 전뢰의 죄수
+const PRICE=[1000,900,1000,1200,999,1000,1500,0,3000,5500,0,1350,1806,1700]; // 13 청부업자 // 10 별의 창조자(가격 미정), 11 게임마스터, 12 바텐더(1806: '칵테일'이 처음 정의된 해) // 9번 전뢰의 죄수
 const day=(k,d)=>Date.parse(process.env[k]||d+'T00:00:00+09:00'),OPEN9=day('OPEN9','2027-02-01'),END9=day('END9','2027-02-10'),BOT9=day('BOT9','2027-02-02'),OPEN10=day('OPEN10','2027-03-10'),END10=day('END10','2027-03-21'),BOT10=Date.parse(process.env.BOT10||'2027-03-10T15:00:00+09:00'); // 10번 별의 창조자: 3/10~3/20, 봇은 3/10 15시부터
-exports.botChar=()=>{const r=Math.random();return r<.07?8:r<.1&&Date.now()>=BOT9?9:r>=.1&&r<.13&&Date.now()>=BOT10?10:[0,1,2,3,4,5,6,7,11,12][Math.floor(Math.random()*10)]};
+exports.botChar=()=>{const r=Math.random();return r<.07?8:r<.1&&Date.now()>=BOT9?9:r>=.1&&r<.13&&Date.now()>=BOT10?10:[0,1,2,3,4,5,6,7,11,12,13][Math.floor(Math.random()*11)]};
 const BOSS_END=Date.parse(process.env.BOSS_END||'2027-03-13T00:00:00+09:00'),KEY_PRICE={1:12000,5:49000,10:89000},bossGames=new Map(); // 보스전(별의 창조자): 3/12까지
 const LIMITED=8,LIMIT_END=Date.parse(process.env.LIMIT_END||'2027-01-12T00:00:00+09:00'); // 그림자 군주 판매 종료 // 캐릭터 번호 순서의 골드 가격 (7번 백수는 무료)
 const buying=new Set();
