@@ -204,7 +204,7 @@ async function dailyApi(u,m){return rkLock('d'+u.id,async()=>{const[x]=await q('
     const nm=mkMission(k,x);if(k==ms.k&&k=='n_char'){const l=ownedList(x).filter(i=>i!==ms.ch);if(l.length)nm.ch=l[Math.floor(Math.random()*l.length)]}d.m[m.i]=nm;d.rr=1}
   await dlyPut(u.id,d);const[y]=await q('SELECT * FROM users WHERE id=$1',[u.id]);return{daily:dlyView(d),got,user:pub(y)}})}
 // ===== 룬: 하나만 장착. 상점에서 구매(영구) =====
-const RUNE_PRICE={guard:5000,dash:5000,swap:7000,streak:8000,gold:9000,rich:12000,dia:15000};
+const RUNE_PRICE={guard:5000,dash:5000,swap:7000,streak:8000,gold:9000,rich:12000,twist:12000,dia:15000};
 const runeList=u=>{try{return JSON.parse(u.runes||'[]')}catch{return[]}};
 exports.RUNE_IDS=Object.keys(RUNE_PRICE);
 // 게임 보상 지급: 부자 룬 +30%, 연승 룬은 3연승부터 승리 시 +300. 연승 기록(ws)도 여기서 갱신

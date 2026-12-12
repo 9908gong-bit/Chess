@@ -2570,6 +2570,7 @@ ${big2([btn('로그아웃','logout()'),btn('뒤로',"go('menu')")])}`}
 const RUNES=[
  {id:'gold',n:'황금 룬',d:'골드 증강 등장 확률이 증가해요',c1:'#ffe27a',c2:'#c98a12',glow:'#ffd23f',g:'<path d="M50 22 L57 40 L76 41 L61 53 L66 72 L50 61 L34 72 L39 53 L24 41 L43 40 Z" fill="url(#gl)" stroke="#fff6c9" stroke-width="2"/>'},
  {id:'dia',n:'다이아 룬',d:'다이아 증강 등장 확률이 증가해요',c1:'#bff6ff',c2:'#2aa7d6',glow:'#7fe6ff',g:'<path d="M50 24 L70 42 L50 76 L30 42 Z" fill="url(#gl)" stroke="#eaffff" stroke-width="2"/><path d="M30 42 H70 M42 42 L50 24 L58 42 L50 76 Z" fill="none" stroke="#eaffff" stroke-width="1.6" opacity=".85"/>'},
+ {id:'twist',n:'뒤틀린 룬',d:'과도한 힘에 의해 폭주한 힘',c1:'#e0b0ff',c2:'#6a1a9a',glow:'#a040ff',g:'<path d="M22 50 Q50 24 78 50 Q50 76 22 50 Z" fill="url(#gl)" stroke="#f6e0ff" stroke-width="2"/><circle cx="50" cy="50" r="10" fill="#2a0618" stroke="#ff6aa0" stroke-width="2.5"/><path d="M50 41 Q55 50 50 59 Q45 50 50 41Z" fill="#ff3a7a"/><path d="M58 20 L52 34 L60 40 L48 56 L56 62 L46 82" fill="none" stroke="#ff9ac4" stroke-width="2.2"/>'},
  {id:'swap',n:'바꾸기 룬',d:'5턴 증강 때 카드 1장을 다시 뽑을 수 있어요',c1:'#e6c9ff',c2:'#8a3fd1',glow:'#c98bff',g:'<path d="M30 46 A21 21 0 0 1 66 34" fill="none" stroke="url(#gl)" stroke-width="7" stroke-linecap="round"/><path d="M62 24 L70 36 L56 39 Z" fill="#f3e6ff"/><path d="M70 54 A21 21 0 0 1 34 66" fill="none" stroke="url(#gl)" stroke-width="7" stroke-linecap="round"/><path d="M38 76 L30 64 L44 61 Z" fill="#f3e6ff"/>'},
  {id:'rich',n:'부자 룬',d:'골드 획득량이 30% 증가해요',c1:'#c8ffb0',c2:'#2f9e44',glow:'#8cff6a',g:'<ellipse cx="50" cy="66" rx="18" ry="6" fill="url(#gl)" stroke="#eaffdf" stroke-width="1.8"/><ellipse cx="50" cy="56" rx="18" ry="6" fill="url(#gl)" stroke="#eaffdf" stroke-width="1.8"/><ellipse cx="50" cy="46" rx="18" ry="6" fill="url(#gl)" stroke="#eaffdf" stroke-width="1.8"/><circle cx="50" cy="31" r="10" fill="url(#gl)" stroke="#eaffdf" stroke-width="2"/><circle cx="50" cy="31" r="5.5" fill="none" stroke="#1d5e2a" stroke-width="1.8"/>'},
  {id:'streak',n:'연승 룬',d:'3연승부터 이길 때마다 골드 300을 더 받아요',c1:'#ffd0a8',c2:'#e2541f',glow:'#ff8a3d',g:'<path d="M50 20 C58 34 68 40 66 56 C65 68 57 76 50 76 C41 76 34 68 34 58 C34 49 40 44 43 38 C44 46 47 49 50 50 C49 40 46 30 50 20 Z" fill="url(#gl)" stroke="#fff0e0" stroke-width="2"/><path d="M50 58 C54 62 55 66 53 70 C51 73 47 72 46 69 C45 65 48 62 50 58 Z" fill="#fff6d6"/>'},
@@ -2579,7 +2580,7 @@ const runeSvg=r=>`<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
 <circle cx="50" cy="50" r="47" fill="${r.glow}" opacity=".18"/><path d="M50 6 L86 24 L92 62 L66 92 H34 L8 62 L14 24 Z" fill="url(#st${r.id})" stroke="${r.c2}" stroke-width="3"/><path d="M50 12 L81 27 L86 60 L63 86 H37 L14 60 L19 27 Z" fill="none" stroke="#ffffff22" stroke-width="1.5"/>
 <path d="M22 30 l6 3 M78 30 l-6 3 M20 62 l6 -2 M80 62 l-6 -2 M50 88 v-5" stroke="${r.c1}" stroke-width="2" opacity=".55"/><g filter="url(#gw${r.id})">${r.g.replace(/url\(#gl\)/g,`url(#gl${r.id})`)}</g></svg>`;
 
-const offerRegold=S=>{};
+const offerRegold=S=>{for(const c of'wb')if(S.rune?.[c]=='twist'&&!S.r&&S.offer?.[c]&&TWIST[+S.ch[c]])S.offer[c]=S.offer[c].map((k,n)=>n==0&&TWIST[+S.ch[c]].includes(k%100)?k%100+100:k)};
 const RUNE_OF=id=>RUNES.find(r=>r.id==id);
 const myRune=()=>user?.beta?load('betarune')||'':user?.rune||'';
 const ownsRune=id=>user?.beta||user?.role=='gm'||(user?.runes||[]).includes(id);
