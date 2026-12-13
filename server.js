@@ -37,6 +37,7 @@ function kick(uid){ // 정지된 계정은 진행 중인 방에서 패배 처리
   }
 }
 const tiers=r=>r.rank?{[r.col]:r.rk?.[r.h]?.label||'',[r.col=='w'?'b':'w']:r.u&&r.rk?.[r.u]?.label||''}:undefined;
+const skinsOf=r=>({[r.col]:r.sk?.[r.h]||{},[r.col=='w'?'b':'w']:r.u&&r.sk?.[r.u]||{}}),skObj=v=>v&&typeof v=='object'&&!Array.isArray(v)?Object.fromEntries(Object.entries(v).slice(0,40).map(([k,x])=>[String(k).slice(0,3),String(x).slice(0,40)])):{};
 const runesOf=r=>({[r.col]:r.rn?.[r.h]||'',[r.col=='w'?'b':'w']:r.u&&r.rn?.[r.u]||''});
 const names=r=>({[r.col]:r.nk?.[r.h]||'',[r.col=='w'?'b':'w']:r.u&&r.nk?.[r.u]||''}); // 색깔별 닉네임 (아이디는 보내지 않음)
 // 사용자 설정 방(대기실): 비밀번호로 모이고 최대 10명, 테이블 5개. 테이블마다 2명이 앉아 둘 다 준비하면 게임 시작
@@ -60,7 +61,7 @@ function lobbyView(L,pid){
 function lobbyStart(L,t,now){
   const[p1,p2]=t.s,m1=L.mem.find(m=>m.pid==p1),m2=L.mem.find(m=>m.pid==p2),code=crypto.randomUUID();
   const col=L.set.col=='r'?(Math.random()<.5?'w':'b'):L.set.col;
-  rooms.set(code,{code,at:now,v:1,h:p1,u:p2,nk:{[p1]:m1.nick,[p2]:m2.nick},hc:m1.ch,gc:m2.ch,g:'',pw:null,pb:null,mw:[],mb:[],left:false,seen:{[p1]:now,[p2]:now},rnd:{[p1]:!!m1.rnd,[p2]:!!m2.rnd},rn:{[p1]:m1.rune||'',[p2]:m2.rune||''},key:'L'+crypto.randomBytes(9).toString('hex'),com:t.game?false:L.set.com,min:L.set.min,col,lobby:L.key,...(t.game?{game:t.game}:{})});
+  rooms.set(code,{code,at:now,v:1,h:p1,u:p2,nk:{[p1]:m1.nick,[p2]:m2.nick},hc:m1.ch,gc:m2.ch,g:'',pw:null,pb:null,mw:[],mb:[],left:false,seen:{[p1]:now,[p2]:now},rnd:{[p1]:!!m1.rnd,[p2]:!!m2.rnd},rn:{[p1]:m1.rune||'',[p2]:m2.rune||''},sk:{[p1]:skObj(m1.sk),[p2]:skObj(m2.sk)},key:'L'+crypto.randomBytes(9).toString('hex'),com:t.game?false:L.set.com,min:L.set.min,col,lobby:L.key,...(t.game?{game:t.game}:{})});
   t.code=code;t.r=[0,0];L.v++;
 }
 function lobbyApi(m,pid,now,ch){
@@ -123,8 +124,8 @@ function api(m){
   if(typeof pid!='string'||!pid)return{err:'잘못된 요청이에요.'};
   lobbyTouch(pid,now);
   if(a=='lobby')return lobbyApi(m,pid,now,ch);
-  const make=(code,o)=>{rooms.set(code,{code,at:now,v:1,h:pid,nk:{[pid]:String(m.nick||'')},rn:{[pid]:String(m.rune||'')},u:'',hc:ch,gc:0,g:'',pw:null,pb:null,mw:[],mb:[],left:false,seen:{[pid]:now},rnd:{[pid]:!!m.rnd},...o});return{code}};
-  const join=r=>{r.u=pid;(r.rn=r.rn||{})[pid]=String(m.rune||'');(r.rnd=r.rnd||{})[pid]=!!m.rnd;r.nk[pid]=String(m.nick||'');r.gc=ch;r.seen[pid]=now;r.v++;wake(r.code);return{code:r.code}};
+  const make=(code,o)=>{rooms.set(code,{code,at:now,v:1,h:pid,nk:{[pid]:String(m.nick||'')},rn:{[pid]:String(m.rune||'')},sk:{[pid]:skObj(m.sk)},u:'',hc:ch,gc:0,g:'',pw:null,pb:null,mw:[],mb:[],left:false,seen:{[pid]:now},rnd:{[pid]:!!m.rnd},...o});return{code}};
+  const join=r=>{r.u=pid;(r.rn=r.rn||{})[pid]=String(m.rune||'');(r.sk=r.sk||{})[pid]=skObj(m.sk);(r.rnd=r.rnd||{})[pid]=!!m.rnd;r.nk[pid]=String(m.nick||'');r.gc=ch;r.seen[pid]=now;r.v++;wake(r.code);return{code:r.code}};
   if(a=='match'){
     const com=!!m.com;
     const rank=!!m.rank,me={div:m.rkdiv??null,label:String(m.rklabel||'')},game=PLAY.includes(m.game)&&!rank?m.game:'';
@@ -152,7 +153,7 @@ function api(m){
   const r=rooms.get(m.code);
   if(a=='sync'&&m.watch&&r&&r.key&&pid!=r.h&&pid!=r.u){ // 읽기 전용
     const{seen,h,u,key,paid,start,gAt,nk,rk,rkres,rn,...view}=r;
-    return{...view,nm:names(r),rn:runesOf(r),tier:tiers(r),build:16,watching:true,host:false,joined:!!u,idle:0,age:now-(gAt||now)};
+    return{...view,nm:names(r),rn:runesOf(r),sk:skinsOf(r),tier:tiers(r),build:16,watching:true,host:false,joined:!!u,idle:0,age:now-(gAt||now)};
   }
   if(!r||(pid!=r.h&&pid!=r.u))return{gone:true};
   const host=pid==r.h,c=host==(r.col=='w')?'w':'b';
@@ -180,7 +181,7 @@ function api(m){
   settle(r);
   if(r.v!=before)wake(r.code);
   const{seen,h,u,key,paid,start,nk,rk,rkres,rn,...pub}=r,other=host?u:h;
-  return{...pub,nm:names(r),rn:runesOf(r),tier:tiers(r),rkres:rkres?.[pid],build:16,reward:paid?paid[pid]||0:undefined,host,joined:!!u,idle:other?(now-seen[other])/1000:0};
+  return{...pub,nm:names(r),rn:runesOf(r),sk:skinsOf(r),tier:tiers(r),rkres:rkres?.[pid],build:16,reward:paid?paid[pid]||0:undefined,host,joined:!!u,idle:other?(now-seen[other])/1000:0};
 }
 
 // 보스전 노래 찾기: 같은 폴더의 mp3 → 없으면 같은 폴더의 zip 안에 든 mp3를 꺼내 씀 (한 번 읽으면 메모리에 보관)

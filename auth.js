@@ -4,7 +4,9 @@ const BETA=process.env.BETA==='on'; // on이면 모든 캐릭터 무료
 const PRICE=[1000,900,1000,1200,999,1000,1500,0,3000,5500,0,1350,1806,1700,1800,1900,2000,2100]; // 13 청부업자 // 10 별의 창조자(가격 미정), 11 게임마스터, 12 바텐더(1806: '칵테일'이 처음 정의된 해) // 9번 전뢰의 죄수
 const day=(k,d)=>Date.parse(process.env[k]||d+'T00:00:00+09:00'),OPEN9=day('OPEN9','2027-02-01'),END9=day('END9','2027-02-10'),BOT9=day('BOT9','2027-02-02'),OPEN10=day('OPEN10','2027-03-10'),END10=day('END10','2027-03-21'),BOT10=Date.parse(process.env.BOT10||'2027-03-10T15:00:00+09:00'); // 10번 별의 창조자: 3/10~3/20, 봇은 3/10 15시부터
 /* 예약 출시: 날짜(한국 시간 0시)가 되면 자동으로 열려요. 예) char:{17:'2027-04-01'}, rune:{luck:'2027-05-01'}, common:{22:'2027-06-01'} */
-const REL={char:{17:'2027-01-11'},rune:{},common:{}};
+const REL={char:{17:'2027-01-11'},rune:{},common:{},skin:{s0_ny:'2027-02-01'}};
+/* 다이아: 골드 25개 = 다이아 1개로 교환, 다이아 1개 = 골드 20개로 되팔기. 스킨: id:{ch,price(다이아)} */
+const DIA_BUY=25,DIA_SELL=20,DIA_PACK=[50,100,200],SKINS={s0_ny:{ch:0,price:500}};
 const relMs=Object.fromEntries(Object.entries(REL).map(([k,o])=>[k,Object.fromEntries(Object.entries(o).map(([i,d])=>[i,Date.parse(d+'T00:00:00+09:00')]))]));
 const relOK=(k,i)=>!(relMs[k]?.[i]>Date.now());exports.relOK=relOK;
 exports.botChar=()=>{const r=Math.random();return r<.07?8:r<.1&&Date.now()>=BOT9?9:r>=.1&&r<.13&&Date.now()>=BOT10?10:(l=>l[Math.floor(Math.random()*l.length)])([0,1,2,3,4,5,6,7,11,12,13,14,15,16,17].filter(i=>relOK('char',i)))};
@@ -89,6 +91,7 @@ async function setup(){
   await q('ALTER TABLE users ADD COLUMN IF NOT EXISTS dly text');
   await q('ALTER TABLE users ADD COLUMN IF NOT EXISTS runes text');
   await q('ALTER TABLE users ADD COLUMN IF NOT EXISTS rune text');
+  await q('ALTER TABLE users ADD COLUMN IF NOT EXISTS dia integer DEFAULT 0');await q('ALTER TABLE users ADD COLUMN IF NOT EXISTS skins text');await q('ALTER TABLE users ADD COLUMN IF NOT EXISTS skinon text');
   await q('ALTER TABLE users ADD COLUMN IF NOT EXISTS ws integer NOT NULL DEFAULT 0');
   for(const r of await q('SELECT nick FROM users WHERE nick IS NOT NULL'))nicks.add(r.nick.toLowerCase());
   for(const r of await q('SELECT id FROM users WHERE nick IS NULL'))await randNick(r.id);
@@ -185,7 +188,7 @@ const MISSION={
   n_aug:{tier:1,goal:1,gold:200},n_play:{tier:1,goal:1,gold:200},n_char:{tier:1,goal:1,gold:200},
   h_rnd:{tier:2,goal:2,gold:300},h_aug4:{tier:2,goal:4,gold:300}};
 const TIER_KEYS=[['e_aug','e_play'],['n_aug','n_play','n_char'],['h_rnd','h_aug4']],DAILY_BONUS=200;
-const ATTEND=[{gold:100},{gold:100},{gold:200},{gold:300},{keys:1},{gold:400},{gold:450,keys:1}];
+const ATTEND=[{gold:100},{gold:100},{gold:200},{gold:300},{keys:1},{gold:400},{gold:450,keys:1,dia:50}];
 const dlyLoad=u=>{try{return JSON.parse(u.dly||'{}')||{}}catch{return{}}};
 const ownedList=u=>[...Array(PRICE.length).keys()].filter(i=>owns(u,i));
 function mkMission(k,u){const m={k,n:0,c:0};if(k=='n_char'){const l=ownedList(u);m.ch=l[Math.floor(Math.random()*l.length)]??7}return m}
@@ -200,7 +203,7 @@ exports.dailyEvent=(uid,e)=>rkLock('d'+uid,async()=>{const[u]=await q('SELECT * 
   if(ch)await dlyPut(uid,d)});
 async function dailyApi(u,m){return rkLock('d'+u.id,async()=>{const[x]=await q('SELECT * FROM users WHERE id=$1',[u.id]);const d=dlyToday(x),a=m.a;let got=null;
   if(a=='dattend'){if(d.att.last===dayKey())return{err:'오늘은 이미 출석했어요.'};const r=ATTEND[d.att.n%7];d.att.n++;d.att.last=dayKey();
-    if(r.gold)await q('UPDATE users SET coins=coins+$2 WHERE id=$1',[u.id,r.gold]);if(r.keys)await q('UPDATE users SET keys=keys+$2 WHERE id=$1',[u.id,r.keys]);got=r}
+    if(r.gold)await q('UPDATE users SET coins=coins+$2 WHERE id=$1',[u.id,r.gold]);if(r.keys)await q('UPDATE users SET keys=keys+$2 WHERE id=$1',[u.id,r.keys]);if(r.dia)await q('UPDATE users SET dia=COALESCE(dia,0)+$2 WHERE id=$1',[u.id,r.dia]);got=r}
   else if(a=='dclaim'){if(m.i==='bonus'){if(d.bonus||!d.m.every(q=>q.c))return{err:'미션 3개를 모두 받아야 해요.'};d.bonus=1;await q('UPDATE users SET coins=coins+$2 WHERE id=$1',[u.id,DAILY_BONUS]);got={gold:DAILY_BONUS}}
     else{const ms=d.m[m.i];if(!ms||ms.c||ms.n<MISSION[ms.k].goal)return{err:'아직 완료하지 않았어요.'};ms.c=1;await q('UPDATE users SET coins=coins+$2 WHERE id=$1',[u.id,MISSION[ms.k].gold]);got={gold:MISSION[ms.k].gold}}}
   else if(a=='dreroll'){const ms=d.m[m.i];if(!ms||ms.c||ms.n>=MISSION[ms.k].goal)return{err:'바꿀 수 없는 미션이에요.'};if(d.rr)return{err:'새로고침은 하루 1번이에요.'};
@@ -220,7 +223,8 @@ const ready=()=>started||(started=setup().catch(e=>{started=null;throw e}));
 if(db){ready().then(rollover).then(ladderInit).catch(e=>console.error('DB 준비 실패',e.message));setInterval(()=>ready().then(rollover).then(ladderTick).catch(e=>console.error('시즌·래더 처리 실패',e.message)),60000)}
 
 const list=u=>u.chars?u.chars.split(',').map(Number):[];
-const pub=u=>({id:u.id,runes:runeList(u),rune:u.rune||'',runePrice:RUNE_PRICE,tag:u.tag||null,daily:dlyBadge(u),nick:u.nick||'',nfree:u.nick_free!==false,ntix:u.nick_tix||0,role:u.role,coins:u.coins,chars:list(u),all:BETA||u.role=='gm',price:PRICE,streak:u.streak||0,eligible:!!u.shadow,over:Date.now()>=LIMIT_END,open9:Date.now()>=OPEN9,open10:Date.now()>=OPEN10,over10:Date.now()>=END10,over9:Date.now()>=END9,bn:u.bolt_n||0,ba:u.bolt_a||0,bnok:!!u.bolt_nok,baok:!!u.bolt_aok,banned:u.banned,reason:u.reason,keys:u.keys||0,bossOver:Date.now()>=BOSS_END,rel:relMs});
+const pub=u=>({id:u.id,runes:runeList(u),rune:u.rune||'',runePrice:RUNE_PRICE,tag:u.tag||null,daily:dlyBadge(u),nick:u.nick||'',nfree:u.nick_free!==false,ntix:u.nick_tix||0,role:u.role,coins:u.coins,chars:list(u),all:BETA||u.role=='gm',price:PRICE,streak:u.streak||0,eligible:!!u.shadow,over:Date.now()>=LIMIT_END,open9:Date.now()>=OPEN9,open10:Date.now()>=OPEN10,over10:Date.now()>=END10,over9:Date.now()>=END9,bn:u.bolt_n||0,ba:u.bolt_a||0,bnok:!!u.bolt_nok,baok:!!u.bolt_aok,banned:u.banned,reason:u.reason,keys:u.keys||0,bossOver:Date.now()>=BOSS_END,rel:relMs,dia:u.dia||0,diaRate:[DIA_BUY,DIA_SELL],skins:jsonL(u.skins),skinOn:jsonO(u.skinon),skinPrice:Object.fromEntries(Object.entries(SKINS).map(([k,v])=>[k,v.price]))});
+const jsonL=t=>{try{const v=JSON.parse(t||'[]');return Array.isArray(v)?v:[]}catch{return[]}},jsonO=t=>{try{const v=JSON.parse(t||'{}');return v&&typeof v=='object'&&!Array.isArray(v)?v:{}}catch{return{}}};exports.skinOn=u=>jsonO(u.skinon);
 const owns=(u,ch)=>BETA||u.role=='gm'||ch==7||list(u).includes(ch);
 function limited(key,max){const now=Date.now();let t=tries.get(key);if(!t||t.until<now)tries.set(key,t={n:0,until:now+300000});return ++t.n>max}
 
@@ -248,6 +252,7 @@ async function mailSend(u,uid,m){
   const g=m.gift||{},gift={};
   const n=Math.floor(+g.coins||0);if(n){if(n<0||n>1000000)return{err:'골드는 1~1,000,000 사이로 입력해 주세요.'};gift.coins=n}
   const k=Math.floor(+g.keys||0);if(k){if(k<0||k>1000)return{err:'열쇠는 1~1,000 사이로 입력해 주세요.'};gift.keys=k}
+  const dm=Math.floor(+g.dia||0);if(dm){if(dm<0||dm>100000)return{err:'다이아는 1~100,000 사이로 입력해 주세요.'};gift.dia=dm}
   if(g.char!=null&&g.char!==''){const c=+g.char;if(!Number.isInteger(c)||c<0||c>=PRICE.length)return{err:'잘못된 캐릭터예요.'};gift.char=c}
   if(g.rune){if(!RUNE_PRICE[g.rune])return{err:'없는 룬이에요.'};gift.rune=String(g.rune)}
   const id=Date.now().toString(36)+Math.random().toString(36).slice(2,8),at=Date.now();
@@ -263,6 +268,7 @@ async function mailTake(uid,id){const[r]=await q("SELECT * FROM mails WHERE id=$
   let g={};try{g=JSON.parse(r.gift||'{}')}catch{}const[u]=await q('SELECT * FROM users WHERE id=$1',[uid]);
   if(g.coins)await q('UPDATE users SET coins=coins+$2 WHERE id=$1',[uid,g.coins]);
   if(g.keys)await q('UPDATE users SET keys=keys+$2 WHERE id=$1',[uid,g.keys]);
+  if(g.dia)await q('UPDATE users SET dia=COALESCE(dia,0)+$2 WHERE id=$1',[uid,g.dia]);
   if(g.char!=null)await q('UPDATE users SET chars=$2 WHERE id=$1',[uid,[...new Set([...list(u),g.char])].join(',')]);
   if(g.rune)await q('UPDATE users SET runes=$2 WHERE id=$1',[uid,JSON.stringify([...new Set([...runeList(u),g.rune])])]);
   return''}
@@ -437,6 +443,16 @@ exports.handle=async function(m,req,kick){
     if(!u||!await verify(String(m.pw||''),u.pass))return{err:'지금 비밀번호가 맞지 않아요.'};
     if(np.length<8||np.length>64)return{err:'새 비밀번호는 8~64자예요.'};
     await q('UPDATE users SET pass=$2 WHERE id=$1',[c.u.id,await hash(np)]);return{ok:true}}
+  if(a=='diabuy'||a=='diasell'){const n=Number(m.n);if(!DIA_PACK.includes(n))return{err:'교환할 수 없는 수량이에요.'};
+    const done=a=='diabuy'?await q('UPDATE users SET coins=coins-$2,dia=COALESCE(dia,0)+$3 WHERE id=$1 AND coins>=$2 RETURNING id',[c.u.id,n*DIA_BUY,n]):await q('UPDATE users SET dia=dia-$2,coins=coins+$3 WHERE id=$1 AND COALESCE(dia,0)>=$2 RETURNING id',[c.u.id,n,n*DIA_SELL]);
+    if(!done.length)return{err:a=='diabuy'?'골드가 부족해요.':'다이아가 부족해요.'};for(const[k,x]of cache)if(x.u.id==c.u.id)cache.delete(k);return{user:pub((await q('SELECT * FROM users WHERE id=$1',[c.u.id]))[0])}}
+  if(a=='skinbuy'){const id=String(m.id||''),sk=SKINS[id];if(!sk)return{err:'없는 스킨이에요.'};if(!relOK('skin',id)&&c.u.role!='gm')return{err:'아직 출시 전인 스킨이에요.'};
+    const[u]=await q('SELECT * FROM users WHERE id=$1',[c.u.id]),l=jsonL(u.skins);if(l.includes(id))return{err:'이미 가진 스킨이에요.'};
+    const done=await q('UPDATE users SET dia=dia-$2,skins=$3 WHERE id=$1 AND COALESCE(dia,0)>=$2 RETURNING id',[c.u.id,sk.price,JSON.stringify([...l,id])]);if(!done.length)return{err:'다이아가 부족해요.'};
+    for(const[k,x]of cache)if(x.u.id==c.u.id)cache.delete(k);return{user:pub((await q('SELECT * FROM users WHERE id=$1',[c.u.id]))[0])}}
+  if(a=='skinset'){const ch=Number(m.ch),id=m.id?String(m.id):'';const[u]=await q('SELECT * FROM users WHERE id=$1',[c.u.id]);if(!Number.isInteger(ch)||ch<0||ch>=PRICE.length)return{err:'잘못된 캐릭터예요.'};
+    if(id&&(!SKINS[id]||SKINS[id].ch!==ch||!jsonL(u.skins).includes(id)&&u.role!='gm'))return{err:'가지고 있지 않은 스킨이에요.'};const o=jsonO(u.skinon);if(id)o[ch]=id;else delete o[ch];
+    await q('UPDATE users SET skinon=$2 WHERE id=$1',[c.u.id,JSON.stringify(o)]);for(const[k,x]of cache)if(x.u.id==c.u.id)cache.delete(k);return{user:pub((await q('SELECT * FROM users WHERE id=$1',[c.u.id]))[0])}}
   if(a=='runebuy'){const id=String(m.id||''),price=RUNE_PRICE[id];if(!price)return{err:'없는 룬이에요.'};if(!relOK('rune',id)&&c.u.role!='gm')return{err:'아직 출시 전인 룬이에요.'};
     const[u]=await q('SELECT * FROM users WHERE id=$1',[c.u.id]),l=runeList(u);if(l.includes(id))return{err:'이미 가진 룬이에요.'};
     const done=await q('UPDATE users SET coins=coins-$2,runes=$3 WHERE id=$1 AND coins>=$2 RETURNING id',[c.u.id,price,JSON.stringify([...l,id])]);if(!done.length)return{err:'골드가 부족해요.'};
@@ -448,7 +464,7 @@ exports.handle=async function(m,req,kick){
   if(['dattend','dclaim','dreroll'].includes(a))return dailyApi(c.u,m);
   if(a=='match'&&m.rank){const pk=await rankPeek(c.u.id);if(pk.mg<RANK_MIN&&c.u.role!='gm')return{err:'랭킹전은 매칭 '+RANK_MIN+'판 이상 하면 열려요. (지금 '+pk.mg+'판)'};m.com=true;m.rkdiv=pk.div;m.rklabel=pk.label}
   if(a=='gm')return c.u.role=='gm'?gm(c.u,m,kick):{err:'권한이 없어요.'};
-  m.pid=c.u.id;m.nick=c.u.nick||'';m.rune=c.u.rune||'';delete m.token;
+  m.pid=c.u.id;m.nick=c.u.nick||'';m.rune=c.u.rune||'';m.sk=jsonO(c.u.skinon);delete m.token;
   if((['match','create','join'].includes(a)||a=='lobby'&&['sit','ready','join'].includes(m.op))&&!owns(c.u,Number(m.ch)))return{err:'보유하지 않은 캐릭터예요.'};
   return null;
 };
