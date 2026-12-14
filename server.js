@@ -212,6 +212,8 @@ const server=http.createServer((q,s)=>{
       }
       run(m);
     });
+  }else if(q.method=='GET'&&/^\/story\/ch\d{1,2}\/[a-z0-9]{1,12}\.webp$/.test(q.url.split('?')[0])){ // 스토리 모드 이미지
+    fs.readFile(path.join(__dirname,q.url.split('?')[0]),(e,b)=>{if(e){s.writeHead(404);return s.end()}s.writeHead(200,{'content-type':'image/webp','cache-control':'public, max-age=604800','content-length':b.length});s.end(b)});
   }else if(q.method=='GET'&&q.url.split('?')[0]=='/creator-astrorum.mp3'){ // 보스전 브금 (범위 요청 지원)
     const buf=bgmFile();if(!buf){s.writeHead(404);return s.end()}
     const n=buf.length,m=/bytes=(\d*)-(\d*)/.exec(q.headers.range||''),h={'content-type':'audio/mpeg','cache-control':'public, max-age=604800','accept-ranges':'bytes'};
