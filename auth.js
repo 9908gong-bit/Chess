@@ -4,9 +4,9 @@ const BETA=process.env.BETA==='on'; // on이면 모든 캐릭터 무료
 const PRICE=[1000,900,1000,1200,999,1000,1500,0,3000,5500,0,1350,1806,1700,1800,1900,2000,2100,2200]; // 13 청부업자 // 10 별의 창조자(가격 미정), 11 게임마스터, 12 바텐더(1806: '칵테일'이 처음 정의된 해) // 9번 전뢰의 죄수
 const day=(k,d)=>Date.parse(process.env[k]||d+'T00:00:00+09:00'),OPEN9=day('OPEN9','2027-02-01'),END9=day('END9','2027-02-10'),BOT9=day('BOT9','2027-02-02'),OPEN10=day('OPEN10','2027-03-10'),END10=day('END10','2027-03-21'),BOT10=Date.parse(process.env.BOT10||'2027-03-10T15:00:00+09:00'); // 10번 별의 창조자: 3/10~3/20, 봇은 3/10 15시부터
 /* 예약 출시: 날짜(한국 시간 0시)가 되면 자동으로 열려요. 예) char:{17:'2027-04-01'}, rune:{luck:'2027-05-01'}, common:{22:'2027-06-01'} */
-const REL={char:{17:'2027-01-11',18:'2027-02-08'},rune:{},common:{},skin:{s0_ny:'2027-02-01',s12_vd:'2027-02-14'}};
+const REL={char:{17:'2027-01-11',18:'2027-02-08'},rune:{},common:{},skin:{s0_ny:'2027-02-01',s12_vd:'2027-02-14',s8_fr:'2026-12-25',s14_xm:'2026-12-25',s16_rd:'2026-12-25'}};
 /* 다이아: 골드 25개 = 다이아 1개로 교환, 다이아 1개 = 골드 20개로 되팔기. 스킨: id:{ch,price(다이아)} */
-const DIA_BUY=25,DIA_SELL=20,DIA_PACK=[50,100,200],SKINS={s0_ny:{ch:0,price:500},s12_vd:{ch:12,price:500}};
+const DIA_BUY=25,DIA_SELL=20,DIA_PACK=[50,100,200],SKINS={s0_ny:{ch:0,price:500},s12_vd:{ch:12,price:500},s8_fr:{ch:8,price:500},s14_xm:{ch:14,price:300},s16_rd:{ch:16,price:300}};
 const relMs=Object.fromEntries(Object.entries(REL).map(([k,o])=>[k,Object.fromEntries(Object.entries(o).map(([i,d])=>[i,Date.parse(d+'T00:00:00+09:00')]))]));
 const relOK=(k,i)=>!(relMs[k]?.[i]>Date.now());exports.relOK=relOK;
 exports.botChar=()=>{const r=Math.random();return r<.07?8:r<.1&&Date.now()>=BOT9?9:r>=.1&&r<.13&&Date.now()>=BOT10?10:(l=>l[Math.floor(Math.random()*l.length)])([0,1,2,3,4,5,6,7,11,12,13,14,15,16,17,18].filter(i=>relOK('char',i)))};
