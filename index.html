@@ -1863,6 +1863,13 @@ body.lbv{background:#060a1e url(ui/lobby.webp) center top/cover no-repeat fixed}
 @keyframes lbin{from{opacity:0;transform:translateX(-50%) translateY(16px)}}@keyframes lbbr{to{transform:translateX(-50%) translateY(-6px)}}
 .lbmain{position:relative;z-index:2}
 @media(prefers-reduced-motion:reduce){.lbst{animation:none}}
+
+/* 로비: 실제 보이는 화면에 딱 맞춤 (카톡 등 앱 안 브라우저 주소창 대응) */
+body.lbv:not(.gsv){overflow:hidden}
+body.lbv:not(.gsv) .lb{position:fixed;left:0;right:0;top:0;bottom:0;z-index:1;max-width:560px;margin:0 auto;min-height:0;padding:calc(8px + env(safe-area-inset-top,0px)) 10px 0;box-sizing:border-box;overflow:hidden}
+body.lbv:not(.gsv) .lbsp{flex:1 1 0;min-height:0}body.lbv:not(.gsv) .lbst{max-height:none;bottom:-10px}
+body.lbv:not(.gsv) .lbmain{flex:none}body.lbv:not(.gsv) .lbnav{position:relative;flex:none;margin:0 -10px}
+body.lbv:not(.gsv) #v>p.c:not(:empty){position:fixed;z-index:5;left:12px;right:12px;bottom:160px;max-width:520px;margin:0 auto;padding:8px 10px;border-radius:10px;background:#0a1028ee;border:1px solid #c9a24a;color:#fff}
 </style></head><body><main id="v"></main><div id="ovbg"></div><div id="ov"></div><div id="fx"></div><div id="tip" onclick="this.innerHTML=''"></div><p id="ping" class="c"></p><section id="chat" hidden><div id="log"></div><form><input maxlength="80" placeholder="메시지 입력" aria-label="메시지"><button>보내기</button></form></section>
 <script>
 const $=s=>document.querySelector(s),O={w:'b',b:'w'},KO={w:'백',b:'흑'},TN={U:'천마',Q:'퀸',R:'룩',B:'비숍',N:'나이트',P:'폰',X:'차',M:'마',Y:'상',C:'포',G:'사',Z:'졸',O:'바둑돌'},rnd=n=>Math.random()*n|0;
