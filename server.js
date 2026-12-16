@@ -41,7 +41,7 @@ const skinsOf=r=>({[r.col]:r.sk?.[r.h]||{},[r.col=='w'?'b':'w']:r.u&&r.sk?.[r.u]
 const runesOf=r=>({[r.col]:r.rn?.[r.h]||'',[r.col=='w'?'b':'w']:r.u&&r.rn?.[r.u]||''});
 const names=r=>({[r.col]:r.nk?.[r.h]||'',[r.col=='w'?'b':'w']:r.u&&r.nk?.[r.u]||''}); // 색깔별 닉네임 (아이디는 보내지 않음)
 // 사용자 설정 방(대기실): 비밀번호로 모이고 최대 10명, 테이블 5개. 테이블마다 2명이 앉아 둘 다 준비하면 게임 시작
-const lobbies=new Map(),LOBBY_MAX=10,TABLES=5,LOBBY_IDLE=20000,PLAY=['chess','omok','janggi','baduk','othello','c4','checkers','alkkagi']; // 놀이방 게임
+const lobbies=new Map(),LOBBY_MAX=10,TABLES=5,LOBBY_IDLE=20000,PLAY=['chess','omok','janggi','baduk','othello','c4','checkers','alkkagi','calk']; // 놀이방 게임
 const roomLive=r=>!!r&&!r.left&&!r.closed&&!(r.g&&JSON.parse(r.g).phase=='end');
 function lobbyTouch(pid,now){for(const L of lobbies.values()){const x=L.mem.find(m=>m.pid==pid);if(x)x.at=now}}
 function lobbyClean(L,now){
@@ -165,7 +165,7 @@ function api(m){
       const lv=dv==null?R(5):dv<4?0:dv<8?1:dv<12?2:dv<16?3:dv<20?4:5,lb=auth.ladderPick(dv),bdiv=lb?lb.div:dv==null?4+R(12):Math.max(0,Math.min(auth.DIVS.length-1,dv+R(3)-1));
       r.bot={ticket:auth.botStart(pid,true,{bdiv,bot:lb?.id},null,r.hc,r.rnd?.[pid]),com:true,col:r.col,lv,ms:dv!=null&&dv>=23?6000:dv!=null&&dv>=20?4500:undefined,ch:auth.botChar(),nick:lb?lb.nick:auth.botNick(pid),rune:auth.RUNE_IDS[Math.floor(Math.random()*auth.RUNE_IDS.length)],rank:true,tier:lb?lb.label:auth.divLabel(bdiv),mytier:my.label||''};
     }
-    if(!r.bot&&r.game&&r.game!='chess')r.bot={ticket:auth.botStart(pid,false,null,r.game,r.hc,r.rnd?.[pid]),game:r.game,com:false,col:r.col,lv:1+Math.floor(Math.random()*4),nick:auth.botNick(pid)};
+    if(!r.bot&&r.game&&r.game!='chess')r.bot={ticket:auth.botStart(pid,false,null,r.game,r.hc,r.rnd?.[pid]),game:r.game,com:false,col:r.col,lv:1+Math.floor(Math.random()*4),ch:auth.botChar(),nick:auth.botNick(pid)};
     if(!r.bot)r.bot={ticket:auth.botStart(pid,r.com,null,r.game,r.hc,r.rnd?.[pid]),com:r.com,col:r.col,lv:2+Math.floor(Math.random()*3),ch:auth.botChar(),nick:auth.botNick(pid),rune:r.com&&!r.game&&Math.random()<.5?auth.RUNE_IDS[Math.floor(Math.random()*auth.RUNE_IDS.length)]:''}; // 일반 증강 매칭 봇은 50% 확률로 룬 장착 (랭킹전 봇은 항상)
     return{bot:r.bot};
   }
