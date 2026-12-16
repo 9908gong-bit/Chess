@@ -72,9 +72,7 @@ async function setup(){
   // 우편함: uid='*'는 전체 우편. 받은(확인한) 기록은 mail_got
   await q('CREATE TABLE IF NOT EXISTS mails(id text PRIMARY KEY,uid text NOT NULL,at bigint NOT NULL,until bigint NOT NULL,title text NOT NULL,body text NOT NULL,gift text)');
   await q('CREATE TABLE IF NOT EXISTS mail_got(mid text NOT NULL,uid text NOT NULL,PRIMARY KEY(mid,uid))');
-  // 리플레이: 랭킹전·증강체스 대국의 수별 상태(압축). 14일 보관, 한 사람당 최근 30판
-  await q('CREATE TABLE IF NOT EXISTS replays(id text PRIMARY KEY,at bigint NOT NULL,uw text NOT NULL,ub text NOT NULL,meta text NOT NULL,data bytea NOT NULL)');
-  await q('CREATE INDEX IF NOT EXISTS replays_uw ON replays(uw,at)');await q('CREATE INDEX IF NOT EXISTS replays_ub ON replays(ub,at)');
+  await q('DROP TABLE IF EXISTS replays'); // 리플레이 기능 폐기: 저장된 기록 삭제
   await q('ALTER TABLE users ADD COLUMN IF NOT EXISTS streak integer NOT NULL DEFAULT 0');
   for(const k of['bolt_n','bolt_a']){await q('ALTER TABLE users ADD COLUMN IF NOT EXISTS '+k+' integer NOT NULL DEFAULT 0');await q('ALTER TABLE users ADD COLUMN IF NOT EXISTS '+k+'ok boolean NOT NULL DEFAULT false')}
   await q('ALTER TABLE users ADD COLUMN IF NOT EXISTS shadow boolean NOT NULL DEFAULT false');
@@ -317,10 +315,6 @@ async function gm(u,m,kick){
 }
 
 // 응답할 내용이 있으면 돌려주고, 게임 요청이면 m.pid를 계정 아이디로 바꾼 뒤 null
-exports.saveReplay=async(uw,ub,meta,states)=>{if(!db||!uw||!ub)return;await ready();const id=crypto.randomBytes(9).toString('hex'),now=Date.now(),data=require('zlib').gzipSync(JSON.stringify(states),{level:9});
-  await q('INSERT INTO replays(id,at,uw,ub,meta,data) VALUES($1,$2,$3,$4,$5,$6)',[id,now,uw,ub,JSON.stringify(meta),data]);
-  await q('DELETE FROM replays WHERE at<$1',[now-14*864e5]);
-  for(const u of[uw,ub])await q('DELETE FROM replays WHERE id IN (SELECT id FROM replays WHERE uw=$1 OR ub=$1 ORDER BY at DESC OFFSET 30)',[u]);return id};
 exports.handle=async function(m,req,kick){
   if(!db)return{err:'DB가 아직 연결되지 않았어요. Render의 DATABASE_URL을 확인해 주세요.'};
   await ready();
@@ -358,9 +352,6 @@ exports.handle=async function(m,req,kick){
     cache.set(key,c={u,until:Date.now()+30000});
   }
   if(a=='me')return{user:{...pub(c.u),mailN:(await mailList(c.u.id).catch(()=>[])).length}};
-  if(a=='replays'){const uid=c.u.id,l=await q('SELECT id,at,uw,ub,meta FROM replays WHERE uw=$1 OR ub=$1 ORDER BY at DESC LIMIT 30',[uid]);return{list:l.map(x=>({id:x.id,at:+x.at,me:x.uw==uid?'w':'b',meta:jsonO(x.meta)}))}}
-  if(a=='replay'){const uid=c.u.id,[x]=await q('SELECT uw,ub,meta,data FROM replays WHERE id=$1 AND (uw=$2 OR ub=$2)',[String(m.id||''),uid]);if(!x)return{err:'리플레이를 찾지 못했어요. 보관 기간(14일)이 지났을 수 있어요.'};
-    const out={me:x.uw==uid?'w':'b',meta:jsonO(x.meta)};if(m.raw)out.list=JSON.parse(require('zlib').gunzipSync(x.data).toString());else out.gz=x.data.toString('base64');return out}
   if(a=='mail'){const uid=c.u.id;
     if(m.op=='take'||m.op=='all'){const ids=m.op=='all'?(await mailList(uid)).map(x=>x.id):[String(m.id||'')];let err='';for(const id of ids){const e=await mailTake(uid,id);if(e&&m.op=='take')err=e}
       for(const[k,cc]of cache)if(cc.u.id==uid)cache.delete(k);const[u]=await q('SELECT * FROM users WHERE id=$1',[uid]);const l=await mailList(uid);return{err:err||undefined,mails:l,user:{...pub(u),mailN:l.length}}}
