@@ -2,12 +2,15 @@ const http=require('http'),fs=require('fs'),path=require('path'),crypto=require(
 const auth=require('./auth');
 const rooms=new Map(),waits=new Map();
 // 온라인 보상: 일반·증강 매칭은 승300/패30, 비밀번호 방은 승패 모두 50
+// 리플레이: 랭킹전·증강체스 매칭(봇전·놀이방·비밀번호 방 제외)만 수의 상태를 모아 두었다가 끝나면 저장
+const recOK=r=>!!r.auto&&!r.game&&!r.bot&&!!(r.com||r.rank);
 function settle(r){
   if(r.paid||!r.g||!r.u)return;
   const S=JSON.parse(r.g);
   if(!r.left&&S.phase!='end')return;
   const t=String(S.win||''),win=r.left?(r.left=='w'?'b':'w'):t.startsWith('백')?'w':t.startsWith('흑')?'b':null;
   r.paid={};
+  if(recOK(r)&&r.rec?.length>2){const ids={[r.col]:r.h,[r.col=='w'?'b':'w']:r.u};auth.saveReplay(ids.w,ids.b,{mode:r.rank?'rank':'com',nm:names(r),sk:skinsOf(r),rn:runesOf(r),tier:tiers(r),ch:S.ch,win:r.left?(r.left=='w'?'흑':'백')+' 승리 (탈주)':t,wc:win,ply:S.ply||0,n:r.rec.length},r.rec).catch(e=>console.error('리플레이 저장 실패',e.message));r.rec=null}
   const valid=S.ply>10&&Date.now()-r.start>=auth.MIN_SEC*1000;
   if(r.auto)for(const id of[r.h,r.u]){ // 매칭전 연승 기록
     const won=((id==r.h)==(r.col=='w')?'w':'b')==win;
@@ -174,7 +177,7 @@ function api(m){
   const before=r.v;
   const foe=host?r.u:r.h;
   if(!r.left&&r.g&&foe&&now-r.seen[foe]>30000&&!over()){r.left=c=='w'?'b':'w';r.v++}
-  if(m.u&&!r.left)for(const k of['g','p'+c,'d'+c,...(host?['pw','pb']:[])])if(k in m.u){if(k=='g'&&r.g&&!(JSON.parse(m.u.g).n>JSON.parse(r.g).n))continue;r[k]=m.u[k];r.v++}
+  if(m.u&&!r.left)for(const k of['g','p'+c,'d'+c,...(host?['pw','pb']:[])])if(k in m.u){if(k=='g'&&r.g&&!(JSON.parse(m.u.g).n>JSON.parse(r.g).n))continue;r[k]=m.u[k];r.v++;if(k=='g'&&recOK(r)&&(r.rec=r.rec||[]).length<800)r.rec.push(m.u.g)}
   if(typeof m.chat=='string'&&m.chat&&!r.rank){r['m'+c]=[...r['m'+c],{t:now,s:m.chat.slice(0,80)}].slice(-30);r.v++}
   if(m.u&&m.u.g&&r.g===m.u.g)r.gAt=now;
   if(r.g&&!r.start)r.start=now;
