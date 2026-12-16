@@ -72,7 +72,7 @@ function lobbyApi(m,pid,now,ch){
   const out=()=>{for(const x of[...lobbies.values()])if(x!==L){const n=x.mem.length;x.mem=x.mem.filter(q=>q.pid!=pid);if(n!=x.mem.length){x.v++;lobbyClean(x,now)}}};
   if(op=='make'){
     if(L&&!L.mem.some(q=>q.pid==pid))return{err:'이미 사용 중인 비밀번호예요.'};
-    if(!L){L={key,host:pid,mem:[],set:{com:false,min:10,col:'w'},tables:[...Array(TABLES)].map((_,k)=>({s:[null,null],r:[0,0],code:null,...(k==TABLES-1?{game:'omok'}:{})})),v:1};lobbies.set(key,L)}
+    if(!L){L={key,host:pid,mem:[],set:{com:true,min:10,col:'w'},tables:[...Array(TABLES)].map((_,k)=>({s:[null,null],r:[0,0],code:null,...(k==TABLES-1?{game:'omok'}:{})})),v:1};lobbies.set(key,L)}
     op='join';
   }
   if(!L)return{err:'그 비밀번호의 방이 없어요.',gone:true};
@@ -106,7 +106,7 @@ function lobbyApi(m,pid,now,ch){
     if(t0.r[0]&&t0.r[1])lobbyStart(L,t0,now);
   }else if(op=='set'){
     if(L.host!=pid)return{err:'방장만 바꿀 수 있어요.'};
-    L.set={com:!!m.com,min:[5,10,15].includes(m.min)?m.min:10,col:['w','b','r'].includes(m.col)?m.col:'w'};L.v++;
+    L.set={com:true,min:[5,10,15].includes(m.min)?m.min:10,col:['w','b','r'].includes(m.col)?m.col:'w'};L.v++;
   }else if(op=='watch'){
     const t=L.tables[m.t];if(!t||!t.code)return{err:'진행 중인 게임이 없어요.'};
     const r=rooms.get(t.code);return r?{code:r.code,wkey:r.key}:{err:'진행 중인 게임이 없어요.'};
@@ -139,7 +139,7 @@ function api(m){
     if(a=='create'){
       if(old&&old.h!=pid)return{err:'이미 사용 중인 비밀번호예요.'};
       if(old)rooms.delete(old.code);
-      return make(crypto.randomUUID(),{key,com:!!m.com,min:[5,10,15].includes(m.min)?m.min:10,col:m.col=='r'?(Math.random()<.5?'w':'b'):m.col=='b'?'b':'w'});
+      return make(crypto.randomUUID(),{key,com:true,min:[5,10,15].includes(m.min)?m.min:10,col:m.col=='r'?(Math.random()<.5?'w':'b'):m.col=='b'?'b':'w'});
     }
     if(!old)return{err:'그 비밀번호의 방이 없어요.'};
     if(old.h==pid)return{code:old.code};
