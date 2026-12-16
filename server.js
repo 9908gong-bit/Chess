@@ -139,15 +139,15 @@ function api(m){
     if(a=='create'){
       if(old&&old.h!=pid)return{err:'이미 사용 중인 비밀번호예요.'};
       if(old)rooms.delete(old.code);
-      return make(crypto.randomUUID(),{key,com:true,min:[5,10,15].includes(m.min)?m.min:10,col:m.col=='r'?(Math.random()<.5?'w':'b'):m.col=='b'?'b':'w'});
+      return make(crypto.randomUUID(),{key,com:true,min:[5,10,15].includes(m.min)?m.min:10,col:m.game=='rogue'?'w':m.col=='r'?(Math.random()<.5?'w':'b'):m.col=='b'?'b':'w',...(m.game=='rogue'?{game:'rogue'}:{})});
     }
-    if(!old)return{err:'그 비밀번호의 방이 없어요.'};
+    if(!old||(old.game=='rogue')!=(m.game=='rogue'))return{err:'그 비밀번호의 방이 없어요.'};
     if(old.h==pid)return{code:old.code};
     if(old.u&&old.u!=pid)return{err:'이미 가득 찬 방이에요.'};
     return join(old);
   }
   if(a=='watch'){ // 비밀번호 방 관전: 진행 중인 게임만
-    const key=String(m.key||''),w=[...rooms.values()].find(r=>r.key&&r.key==key&&r.u&&r.g&&!r.left&&!r.closed&&JSON.parse(r.g).phase!='end'&&now-Math.max(r.seen[r.h],r.seen[r.u])<60000);
+    const key=String(m.key||''),w=[...rooms.values()].find(r=>r.key&&r.key==key&&r.game!='rogue'&&r.u&&r.g&&!r.left&&!r.closed&&JSON.parse(r.g).phase!='end'&&now-Math.max(r.seen[r.h],r.seen[r.u])<60000);
     return w?{code:w.code}:{err:'없는 듯합니다'};
   }
   const r=rooms.get(m.code);

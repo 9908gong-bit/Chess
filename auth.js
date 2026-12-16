@@ -55,7 +55,7 @@ const scrypt=(pw,salt)=>new Promise((ok,no)=>crypto.scrypt(pw,salt,64,(e,k)=>e?n
 const hash=async pw=>{const s=crypto.randomBytes(16).toString('hex');return s+':'+(await scrypt(pw,s)).toString('hex')};
 const verify=async(pw,h)=>{const[s,k]=h.split(':');return crypto.timingSafeEqual(await scrypt(pw,s),Buffer.from(k,'hex'))};
 const sha=t=>crypto.createHash('sha256').update(t).digest('hex');
-const cache=new Map(),tries=new Map(),aiGames=new Map();
+const cache=new Map(),tries=new Map(),aiGames=new Map(),rogueGames=new Map();
 const AI_WIN=[30,100,150,200,250],AI_LOSE=10,MIN_SEC=Number(process.env.MIN_SEC??30);
 async function reward(uid,n){await q('UPDATE users SET coins=coins+$2 WHERE id=$1',[uid,n]);for(const[k,c]of cache)if(c.u.id==uid)cache.delete(k)}
 exports.reward=reward;
@@ -426,6 +426,21 @@ exports.handle=async function(m,req,kick){
     if(!won||valid)await exports.streak(c.u.id,won,g.com);
     if(!valid||!['win','lose'].includes(m.result))return{reward:0,rank};
     const n=await exports.gameReward(c.u.id,won?300:30,won);return{reward:n,rank};
+  }
+  if(a=='roguestart'){ // 던전(로그라이크): 런 하나에 보상 한 번
+    const ticket=crypto.randomBytes(12).toString('hex');rogueGames.set(c.u.id,{ticket,at:Date.now()});return{ticket};
+  }
+  if(a=='rogueend'){ // 깬 층 수 기준 보상: 5~9층 300, 10~14층 500, 15층 1000골드+100다이아 (층마다 최소 시간 확인)
+    const g=rogueGames.get(c.u.id);
+    if(!g||g.ticket!==m.ticket)return{reward:{gold:0}};
+    rogueGames.delete(c.u.id);
+    const n=Math.max(0,Math.min(15,Math.floor(+m.cleared||0)));
+    if(Date.now()-g.at<n*8000)return{reward:{gold:0}};
+    const R=n>=15?{gold:1000,dia:100}:n>=10?{gold:500}:n>=5?{gold:300}:{gold:0};
+    if(R.gold)await reward(c.u.id,R.gold);
+    if(R.dia)await q('UPDATE users SET dia=COALESCE(dia,0)+$2 WHERE id=$1',[c.u.id,R.dia]);
+    for(const[k,x]of cache)if(x.u.id==c.u.id)cache.delete(k);
+    return{reward:R,user:pub((await q('SELECT * FROM users WHERE id=$1',[c.u.id]))[0])};
   }
   if(a=='aistart'){
     if(![0,1,2,3,4].includes(m.lv))return{err:'잘못된 난이도예요.'};
