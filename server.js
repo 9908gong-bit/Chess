@@ -128,9 +128,9 @@ function api(m){
   const join=r=>{r.u=pid;(r.rn=r.rn||{})[pid]=String(m.rune||'');(r.sk=r.sk||{})[pid]=skObj(m.sk);(r.rnd=r.rnd||{})[pid]=!!m.rnd;r.nk[pid]=String(m.nick||'');r.gc=ch;r.seen[pid]=now;r.v++;wake(r.code);return{code:r.code}};
   if(a=='match'){
     const com=!!m.com;
-    const rank=!!m.rank,me={div:m.rkdiv??null,label:String(m.rklabel||'')},game=PLAY.includes(m.game)&&!rank?m.game:'';
-    for(const r of rooms.values())if(r.auto&&!r.bot&&r.com==(game?false:com)&&!!r.rank==rank&&(r.game||'')==game&&!r.u&&r.h!=pid&&now-r.seen[r.h]<8000){if(rank)r.rk[pid]=me;return join(r)}
-    return make(crypto.randomUUID(),{auto:true,com:game?false:com,min:10,col:Math.random()<.5?'w':'b',...(rank?{rank:true,rk:{[pid]:me}}:{}),...(game?{game}:{})});
+    const rank=!!m.rank,me={div:m.rkdiv??null,label:String(m.rklabel||'')},game=PLAY.includes(m.game)&&!rank?m.game:'',mix=!!m.mix&&com&&!rank&&!game; // mix: 무작위 대전
+    for(const r of rooms.values())if(r.auto&&!r.bot&&r.com==(game?false:com)&&!!r.rank==rank&&!!r.mix==mix&&(r.game||'')==game&&!r.u&&r.h!=pid&&now-r.seen[r.h]<8000){if(rank)r.rk[pid]=me;return join(r)}
+    return make(crypto.randomUUID(),{auto:true,com:game?false:com,min:10,col:Math.random()<.5?'w':'b',...(rank?{rank:true,rk:{[pid]:me}}:{}),...(game?{game}:{}),...(mix?{mix:true}:{})});
   }
   if(a=='create'||a=='join'){
     const key=String(m.key||'');
@@ -166,7 +166,7 @@ function api(m){
       r.bot={ticket:auth.botStart(pid,true,{bdiv,bot:lb?.id},null,r.hc,r.rnd?.[pid]),com:true,col:r.col,lv,ms:dv!=null&&dv>=23?6000:dv!=null&&dv>=20?4500:undefined,ch:auth.botChar(),nick:lb?lb.nick:auth.botNick(pid),rune:auth.RUNE_IDS[Math.floor(Math.random()*auth.RUNE_IDS.length)],rank:true,tier:lb?lb.label:auth.divLabel(bdiv),mytier:my.label||''};
     }
     if(!r.bot&&r.game&&r.game!='chess')r.bot={ticket:auth.botStart(pid,false,null,r.game,r.hc,r.rnd?.[pid]),game:r.game,com:false,col:r.col,lv:1+Math.floor(Math.random()*4),ch:auth.botChar(),nick:auth.botNick(pid)};
-    if(!r.bot)r.bot={ticket:auth.botStart(pid,r.com,null,r.game,r.hc,r.rnd?.[pid]),com:r.com,col:r.col,lv:2+Math.floor(Math.random()*3),ch:auth.botChar(),nick:auth.botNick(pid),rune:r.com&&!r.game&&Math.random()<.5?auth.RUNE_IDS[Math.floor(Math.random()*auth.RUNE_IDS.length)]:''}; // 일반 증강 매칭 봇은 50% 확률로 룬 장착 (랭킹전 봇은 항상)
+    if(!r.bot)r.bot={ticket:auth.botStart(pid,r.com,null,r.game,r.hc,r.rnd?.[pid]),com:r.com,mix:!!r.mix,col:r.col,lv:2+Math.floor(Math.random()*3),ch:auth.botChar(),nick:auth.botNick(pid),rune:r.com&&!r.game&&Math.random()<.5?auth.RUNE_IDS[Math.floor(Math.random()*auth.RUNE_IDS.length)]:''}; // 일반 증강 매칭 봇은 50% 확률로 룬 장착 (랭킹전 봇은 항상)
     return{bot:r.bot};
   }
   const over=()=>!!r.g&&JSON.parse(r.g).phase=='end';
