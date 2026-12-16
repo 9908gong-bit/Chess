@@ -41,7 +41,7 @@ const skinsOf=r=>({[r.col]:r.sk?.[r.h]||{},[r.col=='w'?'b':'w']:r.u&&r.sk?.[r.u]
 const runesOf=r=>({[r.col]:r.rn?.[r.h]||'',[r.col=='w'?'b':'w']:r.u&&r.rn?.[r.u]||''});
 const names=r=>({[r.col]:r.nk?.[r.h]||'',[r.col=='w'?'b':'w']:r.u&&r.nk?.[r.u]||''}); // 색깔별 닉네임 (아이디는 보내지 않음)
 // 사용자 설정 방(대기실): 비밀번호로 모이고 최대 10명, 테이블 5개. 테이블마다 2명이 앉아 둘 다 준비하면 게임 시작
-const lobbies=new Map(),LOBBY_MAX=10,TABLES=5,LOBBY_IDLE=20000,PLAY=['chess','omok','janggi','baduk','othello','c4','checkers']; // 놀이방 게임
+const lobbies=new Map(),LOBBY_MAX=10,TABLES=5,LOBBY_IDLE=20000,PLAY=['chess','omok','janggi','baduk','othello','c4','checkers','alkkagi']; // 놀이방 게임
 const roomLive=r=>!!r&&!r.left&&!r.closed&&!(r.g&&JSON.parse(r.g).phase=='end');
 function lobbyTouch(pid,now){for(const L of lobbies.values()){const x=L.mem.find(m=>m.pid==pid);if(x)x.at=now}}
 function lobbyClean(L,now){
