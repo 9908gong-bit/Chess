@@ -173,7 +173,7 @@ function api(m){
   if(a=='leave'){if(!r.u)rooms.delete(r.code);else{r.closed=true;if(!r.left&&!over())r.left=c;r.v++;settle(r)}wake(r.code);return{}}
   const before=r.v;
   const foe=host?r.u:r.h;
-  if(!r.left&&r.g&&foe&&now-r.seen[foe]>30000&&!over()){r.left=c=='w'?'b':'w';r.v++}
+  if(!r.left&&r.g&&foe&&now-r.seen[foe]>(r.game=='rogue'?600000:30000)&&!over()){r.left=c=='w'?'b':'w';r.v++}
   if(m.u&&!r.left)for(const k of['g','p'+c,'d'+c,...(host?['pw','pb']:[])])if(k in m.u){if(k=='g'&&r.g&&!(JSON.parse(m.u.g).n>JSON.parse(r.g).n))continue;r[k]=m.u[k];r.v++}
   if(typeof m.chat=='string'&&m.chat&&!r.rank){r['m'+c]=[...r['m'+c],{t:now,s:m.chat.slice(0,80)}].slice(-30);r.v++}
   if(m.u&&m.u.g&&r.g===m.u.g)r.gAt=now;

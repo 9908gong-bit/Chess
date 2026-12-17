@@ -4720,7 +4720,10 @@ function rgEvFx(S,ev){if(!ev)return;
 const rgClone=S=>JSON.parse(JSON.stringify(S));
 // 몬스터 턴: 한 마리씩 보여 주기 (건너뛸 수 없음)
 function rgMonSnaps(S){const snaps=[],T=rgClone(S);rgMonTurn(T,ev=>snaps.push({S:rgClone(T),ev}));return{snaps,final:T}}
-async function rgPlay(snaps,final){RGS.lock=true;for(const s of snaps){await sleep(380);RGS.snap=s.S;rgEvFx(s.S,s.ev);draw();rgPaint();await sleep(s.ev.kind=='aim'||s.ev.kind=='shot'||s.ev.kind=='wave'||s.ev.kind=='zaim'||s.ev.kind=='zshot'?700:420)}await sleep(200);RGS.snap=null;RGS.S=final;RGS.lock=false;draw();rgPaint();rgAfterView()}
+// 몬스터 차례 재생. 재생 중 새 상태가 오면 이전 재생은 그만두고, 오류가 나도 장면에 멈춰 있지 않게 항상 마지막 상태로 맞춤
+async function rgPlay(snaps,final){const tk=RGS.ptk=(RGS.ptk||0)+1;RGS.lock=true;
+  try{for(const s of snaps){await sleep(380);if(tk!=RGS.ptk)return;RGS.snap=s.S;try{rgEvFx(s.S,s.ev);draw();rgPaint()}catch(e){console.error(e)}await sleep(s.ev.kind=='aim'||s.ev.kind=='shot'||s.ev.kind=='wave'||s.ev.kind=='zaim'||s.ev.kind=='zshot'?700:420);if(tk!=RGS.ptk)return}await sleep(200)}
+  finally{if(tk==RGS.ptk){RGS.snap=null;RGS.S=final;RGS.lock=false;try{draw();rgPaint()}catch(e){console.error(e)}rgAfterView()}}}
 async function rgTap(x,y){const S=RGS.S;if(RGS.lock||!S||!RGS.mine.includes(S.turn))return;const slot=S.turn,ev=rgAct(S,slot,x,y);if(!ev)return;rgEvFx(S,ev);await rgAdvance()}
 async function rgUltGo(i){const S=RGS.S;if(RGS.lock||!S)return;const ev=rgUlt(S,i);if(!ev)return;rgEvFx(S,ev);draw();rgPaint();rgPush({ev})}
 async function rgWaitGo(i){const S=RGS.S;if(RGS.lock||!S)return;if(!rgWait(S,i))return;await rgAdvance()}
@@ -4747,15 +4750,16 @@ function rgQuit(){const S=RGS.S;if(!S||S.phase!='play'){rgLeave();return}if(!con
 async function rgRoom(a){const key=String(RGS.key||'').trim();if(!key){RGS.note='비밀번호를 입력해 주세요.';return draw()}busy=1;draw();
   try{const r=await api({a,key,game:'rogue'});if(r.err)RGS.note=r.err;else{RGS.code=r.code;RGS.host=a=='create';RGS.ver=0;RGS.n=0;RGS.pick=[null,null];RGS.view='room';RGS.room={};RGS.solo=false;RGS.note='';rgSend({})}}catch{RGS.note='서버에 연결하지 못했어요.'}busy=0;draw()}
 async function rgSend(m){const c=RGS.code;if(!c)return;try{const r=await api({a:'sync',code:c,...m});if(c==RGS.code)rgOnRoom(r)}catch{}}
-function rgPush(x){if(!RGS.code||RGS.solo)return;RGS.n++;const g={n:RGS.n,phase:RGS.S.phase=='over'||RGS.S.phase=='win'?'end':'play',S:x.final?null:RGS.S,...x};rgSend({u:{g:JSON.stringify(g)}})}
+function rgPush(x){if(!RGS.code)return;RGS.n++;const g={n:RGS.n,phase:RGS.S.phase=='over'||RGS.S.phase=='win'?'end':'play',S:x.final?null:RGS.S,...x};rgSend({u:{g:JSON.stringify(g)}})}
 function rgOnRoom(r){if(!RGS.code)return;if(r.gone){RGS.code=null;if(RGS.view=='room'){RGS.view='hub';RGS.note='방이 사라졌어요.'}else RGS.solo=true;return draw()}
   if(r.v!=null&&r.v<RGS.ver)return;if(r.v!=null)RGS.ver=r.v;RGS.room=r;
-  if(r.left||r.closed||r.idle>30){if(RGS.view=='battle'&&!RGS.solo){RGS.solo=true;RGS.mine=[0,1];draw();rgPaint()}if(RGS.view=='room'&&r.left){RGS.note='동료가 나갔어요.'}}
+  if(r.left||r.closed||r.idle>30){if(RGS.view=='battle'&&!RGS.solo){RGS.solo=true;RGS.soloIdle=!(r.left||r.closed);RGS.mine=[0,1];draw();rgPaint()}if(RGS.view=='room'&&r.left){RGS.note='동료가 나갔어요.'}}
+  else if(RGS.solo&&RGS.soloIdle&&RGS.view=='battle'&&r.idle<8){RGS.solo=false;RGS.soloIdle=false;RGS.mine=[RGS.host?0:1];if(RGS.S&&!RGS.lock)rgPush({})} // 동료가 돌아오면 다시 각자 조작
   if(RGS.view=='room')RGS.pick=[r.pw||null,r.pb||null];
   if(RGS.view=='battle'&&RGS.host&&!RGS.solo&&RGS.S?.phase=='clear'&&RGS.S.drop&&!RGS.S.drop.done&&!RGS.lock){const S=RGS.S,v=[r.pw,r.pb].map(x=>typeof x=='string'&&x.startsWith(S.fl+':')?x.split(':')[1]:null);if(v[0]&&v[1]){rgGive(S,rgVote(S,v));rgPush({})}}
   if(r.g){const g=JSON.parse(r.g);if(g.n>RGS.n){RGS.n=g.n;
     if(RGS.view=='room'){RGS.view='battle';RGS.mine=[RGS.host?0:1];RGS.paid=null;RGS.paying=0;for(const k in RGPOS)delete RGPOS[k];rgTicket();window.scrollTo?.(0,0)}
-    if(g.snaps){rgPlay(g.snaps,g.final)}else if(g.S){if(RGS.S&&g.S.fl!=RGS.S.fl){for(const k in RGPOS)delete RGPOS[k];RGS.note=''}RGS.S=g.S;rgHatchFx(g.S);if(g.ev)rgEvFx(g.S,g.ev);draw();rgPaint();rgAfterView()}}}
+    if(g.snaps){rgPlay(g.snaps,g.final)}else if(g.S){if(RGS.snap||RGS.lock&&RGS.ptk){RGS.ptk++;RGS.snap=null;RGS.lock=false}if(RGS.S&&g.S.fl!=RGS.S.fl){for(const k in RGPOS)delete RGPOS[k];RGS.note=''}RGS.S=g.S;rgHatchFx(g.S);if(g.ev)rgEvFx(g.S,g.ev);draw();rgPaint();rgAfterView()}}}
   draw();rgPaint()}
 function rgStartMulti(){if(!RGS.host||!RGS.pick[0]||!RGS.pick[1]||RGS.pick[0]==RGS.pick[1])return;RGS.S=rgNew(RGS.pick);RGS.view='battle';RGS.mine=[0];RGS.paid=null;RGS.paying=0;for(const k in RGPOS)delete RGPOS[k];rgTicket();rgPush({});draw();rgPaint();window.scrollTo?.(0,0)}
 async function rgLeave(){const c=RGS.code;RGS.code=null;if(c)try{await api({a:'leave',code:c})}catch{}RGS.view='hub';RGS.S=null;RGS.snap=null;RGS.lock=false;RGS.solo=false;if(user&&!user.beta)refresh();draw()}
