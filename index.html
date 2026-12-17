@@ -1896,6 +1896,27 @@ body.lbv{background:#060a1e url(ui/lobby.webp) center top/cover no-repeat fixed}
 .rghp em{font-style:normal;font-size:10px;font-weight:700;color:#fff;background:#8a1424;border-radius:6px;padding:0 4px}
 .rgtop{display:flex;align-items:center;gap:8px;font-size:13px;position:relative;min-height:40px;padding-left:46px}.rgtop .gsbk{position:absolute;left:0;top:0}.rgtop b{font-size:15px}.rgtop span{color:#cbb6ff}.rgtop i{margin-left:auto;font-style:normal;color:#ffd36b}
 .rgboss{text-align:center;color:#ff9aa6;font-size:12px;margin:6px 0}
+.rg.zjail{background:radial-gradient(ellipse at 50% 0%,#1a2233 0%,#0a0d14 55%,#030406 100%)}
+.rg.zjail::before{content:'';position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(90deg,transparent 0 34px,#00000055 34px 44px,#ffffff08 44px 45px);mask:linear-gradient(#000 0,#0000 60%)}
+.rg.zjail::after{content:'';position:absolute;inset:0;z-index:5;pointer-events:none;background:#dfe9ff;opacity:0;animation:pzflash 11s infinite}
+@keyframes pzflash{0%,90%,100%{opacity:0}91%{opacity:.16}92%{opacity:0}93.5%{opacity:.1}95%{opacity:0}}
+.rg.zjail .rgfog{background:radial-gradient(closest-side,#5c7aa81c,transparent),radial-gradient(closest-side at 30% 70%,#ffd84a0c,transparent)}
+.rg.zjail .rgtorch::before{background:radial-gradient(closest-side,#ffe27a26,transparent);animation:pzlamp 3.3s infinite}
+.rg.zjail .rgtorch::after{border-radius:3px;background:radial-gradient(circle,#fff,#bfe2ff 45%,#ffd84a);box-shadow:0 0 14px #ffe27a;animation:pzlamp 2.1s infinite}
+@keyframes pzlamp{0%,100%{opacity:1}47%{opacity:1}48%{opacity:.2}50%{opacity:1}52%{opacity:.4}53%{opacity:1}}
+.rg.zjail .rgtop b{color:#ffe27a;text-shadow:0 0 8px #ffd84a88;animation:pzlamp 4.7s infinite}
+.rgwrap.zjail{background:linear-gradient(#3b414e,#1c2029 40%,#2a2f3a);border-radius:3px;box-shadow:0 0 0 2px #0a0c10,0 0 0 4px #4a5262,0 0 24px #ffd84a22,0 10px 40px #000,inset 0 0 14px #000;animation:pzglow 5s ease-in-out infinite}
+@keyframes pzglow{50%{box-shadow:0 0 0 2px #0a0c10,0 0 0 4px #4a5262,0 0 34px #ffd84a3a,0 10px 40px #000,inset 0 0 14px #000}}
+.rgwrap.zjail::before,.rgwrap.zjail::after{content:'';position:absolute;left:4px;right:4px;height:9px;z-index:1;pointer-events:none;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='9'%3E%3Crect x='1' y='1.5' width='9' height='6' rx='3' fill='none' stroke='%23767f90' stroke-width='1.6'/%3E%3Crect x='8' y='3.6' width='8' height='1.8' rx='.9' fill='%23565e6d'/%3E%3C/svg%3E") repeat-x;filter:drop-shadow(0 1px 1px #000)}
+.rgwrap.zjail::before{top:0}.rgwrap.zjail::after{bottom:0}
+.rgwrap.zjail .rgbd{box-shadow:inset 0 0 50px #000e}
+.rgwrap.zjail .rgc.d{background-color:#141924}.rgwrap.zjail .rgc.l{background-color:#1b2130}
+.rgwrap.zjail .rgc{box-shadow:inset 1px 1px #ffffff0c,inset -1px -1px #00000080}
+.rgwrap.zjail .rgc.atk{box-shadow:inset 0 0 0 3px #ff4d5eaa,inset 0 0 14px #ff4d5e88}
+.rgwrap.zjail .rgc.para{box-shadow:inset 0 0 0 1px #c88cffaa,inset 0 0 10px #9a4cff88}.rgwrap.zjail .rgc.thun{box-shadow:inset 0 0 0 1px #ffe27aaa,inset 0 0 10px #ffd84a88}
+.pzdeco{position:absolute;inset:0;pointer-events:none;overflow:hidden}.pzdeco svg{position:absolute;inset:0;width:100%;height:100%}
+.pzsig{opacity:.13;animation:pzsig 6s ease-in-out infinite}@keyframes pzsig{50%{opacity:.24}}
+.pzbar{position:absolute;inset:-30% -60%;background:repeating-linear-gradient(100deg,transparent 0 9%,#00000038 9% 12%);animation:pzbar 18s linear infinite alternate}@keyframes pzbar{to{transform:translateX(18%)}}
 .rgwrap{position:relative;margin:10px auto 8px;width:min(94vw,440px);padding:10px;border-radius:6px;background:linear-gradient(#2b2833,#1a1820);box-shadow:0 0 0 2px #3c3846,0 10px 40px #000,inset 0 0 20px #000}
 .rgbd{position:relative;display:grid;grid-template-columns:repeat(8,1fr);aspect-ratio:1;box-shadow:inset 0 0 40px #000c}
 .rgc{display:block;position:relative}.rgc.d{background:#1f222b}.rgc.l{background:#2a2e39}
@@ -1908,7 +1929,7 @@ body.lbv{background:#060a1e url(ui/lobby.webp) center top/cover no-repeat fixed}
 .rgun img{width:82%;height:82%;filter:drop-shadow(0 3px 3px #000)}
 .rgun.m img{filter:drop-shadow(0 0 4px #b05cff88) drop-shadow(0 3px 3px #000)}
 .rgun.elite img{filter:drop-shadow(0 0 6px #ff4d5e) drop-shadow(0 3px 3px #000)}
-.rgun.boss{z-index:2}.rgun.boss>img{width:122%;height:122%;max-width:none;margin-top:-26%;filter:drop-shadow(0 0 3px #ff2b3d99) drop-shadow(0 2px 2px #000)}.rgun.boss .rghp{top:-30%}
+.rgun.zen>img{width:112%;height:112%;max-width:none;margin-top:-16%}.rgun.boss{z-index:2}.rgun.boss>img{width:122%;height:122%;max-width:none;margin-top:-26%;filter:drop-shadow(0 0 3px #ff2b3d99) drop-shadow(0 2px 2px #000)}.rgun.boss .rghp{top:-30%}
 .rgun .crown{position:absolute;top:-8px;font-size:12px;font-style:normal}
 .rgun.now::before{content:'';position:absolute;inset:6%;border-radius:50%;box-shadow:0 0 0 2px #ffd36b,0 0 12px #ffd36b88}
 .rgun.inv img{opacity:.55;filter:drop-shadow(0 0 6px #7fe0ff)}
@@ -1942,7 +1963,9 @@ body.lbv{background:#060a1e url(ui/lobby.webp) center top/cover no-repeat fixed}
 .rgfxe.cres{width:37.5%;height:37.5%;filter:drop-shadow(0 0 6px #7fc4ff) drop-shadow(0 0 12px #3d8bff);z-index:2}.rgfxe.cres svg{width:100%;height:100%;display:block}
 #rgfx{overflow:hidden}
 .rgfxe.hatch{left:0!important;top:35%!important;width:100%;height:30%;font-size:22px;color:#ffe46a;text-shadow:0 0 12px #ff8a3d,0 0 4px #000;animation:rghat 1.8s forwards}@keyframes rghat{0%{opacity:0;transform:scale(.5)}20%{opacity:1;transform:scale(1.1)}80%{opacity:1}100%{opacity:0}}
-.rgwarp{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:6px 0}.rgwarp button{padding:8px 0;min-height:0;font-size:14px}
+.rgc.para{background-image:repeating-linear-gradient(45deg,#b05cff55 0 4px,transparent 4px 8px);box-shadow:inset 0 0 0 1px #c88cffaa,inset 0 0 10px #9a4cff88}.rgc.thun{background-image:repeating-linear-gradient(-45deg,#ffd84a55 0 4px,transparent 4px 8px);box-shadow:inset 0 0 0 1px #ffe27aaa,inset 0 0 10px #ffd84a88}
+.rgfxe.zap{background:radial-gradient(closest-side,#fff,#ffd84a 40%,#9a4cff55 70%,transparent);animation:rgsl .5s forwards}
+.rgwarp{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin:6px 0}.rgwarp button{padding:8px 0;min-height:0;font-size:14px}
 .rgun .rgform{position:absolute;right:-4%;bottom:-2%;width:44%;height:44%;border-radius:50%;background:#1a1424;border:1px solid #ffd36b;display:flex;align-items:center;justify-content:center;box-shadow:0 0 6px #ffd36b88}.rgun .rgform img{width:80%!important;height:80%!important;filter:none!important}
 .rhband{position:absolute;inset:0;background:repeating-linear-gradient(45deg,#7fc4ff40 0 5px,transparent 5px 10px);box-shadow:inset 0 0 0 2px #7fc4ffaa;pointer-events:none}
 .wcb.rhb{background:linear-gradient(90deg,#1d3a6a,#3d6fc4);color:#fff;border-color:#9fd0ff}.wcb.rhb svg{width:18px;height:18px;vertical-align:-4px;margin-right:3px}
@@ -4277,8 +4300,10 @@ const RG={
     saint:{n:'성녀',t:'B',hp:1,sh:0,mv:'diag',rng:3,atk:'stay',ult:'heal',un:'치유의 기도',ud:'모든 아군 체력 1 회복. 쓰러진 아군은 쓰러진 칸에서 부활 (그 칸의 적은 1칸 밀어냄, 못 밀면 실패)'},
     knight:{n:'기사',t:'R',hp:1,sh:1,mv:'line',rng:4,atk:'push2',ult:'wide',un:'돌격 태세',ud:'자신의 2턴 동안 직선 이동·공격 범위가 폭 3칸 × 길이 4칸으로 넓어짐'},
     agent:{n:'요원',t:'N',hp:2,sh:0,mv:'jump',atk:'land',ult:'inv',un:'은신',ud:'다음 자신의 턴이 올 때까지 무적'},
+    // 제논(전뢰의 죄수): 감옥에서 이기면 해금. lock = 계정 해금 번호
+    zenon:{n:'제논',t:'Q',hp:3,sh:1,mv:'zen',rng:3,rng2:2,atk:'stay',atk2:'push2',ult:'thunder',need:7,lock:1001,un:'뇌신',ud:'자신의 2턴 동안 제논 중심 5×5 테두리에 마비 블럭. 블럭 안의 몬스터·보스는 행동할 수 없음 (모험가는 괜찮음)'},
   },
-  ORDER:['saint','knight','agent'],
+  ORDER:['saint','knight','agent','zenon'],
   // 몬스터: 폰 없음
   MON:{B:{n:'비숍',hp:1,mv:'diag',rng:5},R:{n:'룩',hp:1,mv:'line',rng:3},N:{n:'나이트',hp:1,mv:'jump'},Q:{n:'퀸',hp:2,mv:'all',rng:8,elite:1}},
   // 층: 숫자 = 잡몹 수(퀸 포함 여부는 q), b = 보스 번호
@@ -4288,6 +4313,7 @@ const RG={
     2:{n:'저격수',hp:7,ai:'snipe',d:'5×5 안의 모험가를 조준하고, 다음 턴 그 줄을 벽까지 관통 사격'},
     3:{n:'심연의 여왕',hp:10,ai:'queen',d:'5×5 범위로 이동, 퀸처럼 공격'},
     4:{n:'용사',hp:13,ai:'hero',d:'이동과 공격을 번갈아 함. 공격 때는 상하좌우 중 한 방향으로 폭 3칸 검기를 날림'},
+    5:{n:'제논',hp:15,sh:5,ai:'zenon',d:'대각선은 조준 후 원거리 사격, 직선은 돌진. 주변 5×5 테두리의 마비 블럭 안에 있으면 1턴 쉼'},
   },
   DROP:.3, // 층을 깼을 때 아이템이 뜰 확률
   RW:{R:50,SR:30,SSR:15,UR:5}, // 뜬 아이템의 등급 확률 (같은 등급 안에서는 균등)
@@ -4302,6 +4328,7 @@ const RG={
     smoke:{n:'연막탄',r:'SSR',ic:'💨',d:'층에 들어갈 때마다 첫 2턴 동안 몬스터의 공격 대상이 되지 않아요.'},
     horn:{n:'전투의 함성',r:'SSR',ic:'📯',d:'궁극기 게이지가 3칸만 차도 궁극기를 쓸 수 있어요.'},
     feather:{n:'불사조 깃털',r:'UR',ic:'🪶',d:'쓰러지는 순간 그 자리에서 하트 1로 바로 되살아나고 사라져요.'},
+    key:{n:'정전 열쇠',r:'R',ic:'🗝️',d:'효과 없음'},
     egg:{n:'드래곤 알',r:'UR',ic:'🥚',w:5,d:'다음 층에 들어가는 즉시 부화하고 사라져요. 모든 잡몹을 없애고, 중간 보스의 체력을 1로, 보스의 체력을 절반으로 만들어요.'},
   },
   // 보상: 깬 층 수 기준 (런이 끝날 때 한 번)
@@ -4323,21 +4350,32 @@ function rgNew(picks){
 }
 // 층 시작: 플레이어 D1·E1, 쓰러진 캐릭터는 하트 1로 부활, 방패는 다시 채움
 function rgFloor(S){
-  const F=RG.FL[S.fl];S.u=S.u.filter(q=>q.side=='p');S.aim=null;S.bossStep=0;S.turn=0;S.phase='play';
-  for(const p of S.u){p.x=3+p.slot;p.y=0;if(p.dead){p.dead=false;p.hp=1}p.sh=p.item=='shield'?Math.max(p.sh,p.msh):p.msh;p.inv=false;p.wide=0;p.skip=false;p.smoke=p.item=='smoke'?2:0}S.drop=null;S.hatch=0
+  const F=S.prison?{b:5}:RG.FL[S.fl];S.u=S.u.filter(q=>q.side=='p');S.aim=null;S.zaim=null;S.zrem=[];S.zoff=false;S.bossStep=0;S.turn=0;S.phase='play';
+  for(const p of S.u){p.x=3+p.slot;p.y=0;if(p.dead){p.dead=false;p.hp=1}p.sh=p.item=='shield'?Math.max(p.sh,p.msh):p.msh;p.inv=false;p.wide=0;p.skip=false;p.smoke=p.item=='smoke'?2:0;p.thunder=0;p.para=false}S.drop=null;S.hatch=0
   const free=(noDE)=>{const c=[];for(let y=6;y<8;y++)for(let x=0;x<8;x++)if(!rgAt(S,x,y)&&!(noDE&&(x==3||x==4)))c.push([x,y]);return c};
   const put=(t,o,noDE)=>{const c=free(noDE);const[x,y]=c[rgR(c.length)];S.u.push({id:S.nid++,side:'m',t,x,y,dead:false,...o})};
-  if(F.b){const B=RG.BOSS[F.b];put(F.b==1?'N':F.b==2?'K':F.b==4?'R':'Q',{boss:F.b,hp:B.hp,mhp:B.hp,sh:0},true)}
+  if(F.b){const B=RG.BOSS[F.b];put(F.b==1?'N':F.b==2?'K':F.b==4?'R':'Q',{boss:F.b,hp:B.hp,mhp:B.hp,sh:B.sh||0,msh:B.sh||0},true)}
   else{let n=F.m;for(let i=0;i<(F.q||0);i++){const Q=RG.MON.Q;put('Q',{hp:Q.hp,mhp:Q.hp,sh:0,elite:1},true);n--}
-    for(let i=0;i<n;i++){const t='BRN'[rgR(3)];put(t,{hp:RG.MON[t].hp,mhp:RG.MON[t].hp,sh:0})}}
+    for(let i=0;i<n;i++){const t='BRN'[rgR(3)];put(t,{hp:RG.MON[t].hp,mhp:RG.MON[t].hp,sh:0})}
+    // 정전 열쇠를 가진 모험가가 있으면 퀸 방에 깃발 (6~8줄 무작위, 안 움직임·안 공격)
+    if(F.q&&rgKey(S)){const c=[];for(let y=5;y<8;y++)for(let x=0;x<8;x++)if(!rgAt(S,x,y))c.push([x,y]);if(c.length){const[x,y]=c[rgR(c.length)];S.u.push({id:S.nid++,side:'m',t:'F',flag:1,x,y,hp:1,mhp:1,sh:0,dead:false})}}}
   // 드래곤 알: 들어오자마자 부화 (보스는 체력 절반, 깎는 양은 내림)
   for(const p of S.u.filter(q=>q.side=='p'&&q.item=='egg')){p.item=null;S.hatch++;
-    for(const m of S.u.filter(q=>q.side=='m'&&!q.dead)){if(m.boss)m.hp=Math.max(1,m.hp-Math.floor(m.hp/2));else if(m.elite)m.hp=1;else m.dead=true}}
+    for(const m of S.u.filter(q=>q.side=='m'&&!q.dead&&!q.flag)){if(m.boss)m.hp=Math.max(1,m.hp-Math.floor(m.hp/2));else if(m.elite)m.hp=1;else m.dead=true}}
   S.u=S.u.filter(q=>!(q.side=='m'&&q.dead));
-  if(!S.u.some(q=>q.side=='m')){rgClear(S);return}
+  if(!rgLive(S)){rgClear(S);return}
   rgTurnStart(S);
   }
 const rgP=(S,slot)=>S.u.find(q=>q.side=='p'&&q.slot==slot);
+const rgLive=S=>S.u.some(q=>q.side=='m'&&!q.dead&&!q.flag); // 깃발은 안 부숴도 클리어
+const rgKey=S=>S.u.some(q=>q.side=='p'&&q.item=='key');
+const rgPrisonReady=S=>!S.prison&&!!S.zflag&&rgKey(S)&&[4,9,14].includes(S.fl);
+// 마비 블럭: 제논 보스(방패가 남아 있을 때) / 뇌신 상태의 제논 플레이어 — 중심 5×5 테두리
+const RG_RING=(()=>{const r=[];for(let dx=-2;dx<=2;dx++)for(let dy=-2;dy<=2;dy++)if(Math.max(Math.abs(dx),Math.abs(dy))==2)r.push([dx,dy]);return r})();
+function rgBlocks(S){const para=new Set(),thun=new Set();
+  const z=S.u.find(q=>q.boss==5&&!q.dead);if(z&&!S.zoff)RG_RING.forEach(([dx,dy],i)=>{if(!S.zrem?.includes(i)&&rgIn(z.x+dx,z.y+dy))para.add((z.x+dx)+','+(z.y+dy))});
+  for(const p of S.u)if(p.side=='p'&&!p.dead&&p.thunder>0)RG_RING.forEach(([dx,dy])=>{if(rgIn(p.x+dx,p.y+dy))thun.add((p.x+dx)+','+(p.y+dy))});
+  return{para,thun}}
 function rgFirst(S,from){for(let s=from;s<2;s++){const p=rgP(S,s);if(p&&!p.dead)return s}return 2} // 2 = 몬스터 턴
 const rgMoveOf=q=>q.side=='p'?RG.CH[q.k]:q.boss==1?RG.MON[RG.BOSS[1].cyc[0]]:RG.MON[q.t]||RG.MON.Q;
 
@@ -4346,6 +4384,8 @@ function rgActs(S,q){
   const out=[],P=q.side=='p',foe=o=>o&&o.side!=q.side;
   let mv,rng;
   if(P){const c=RG.CH[q.k];mv=c.mv;rng=c.rng+(q.item=='spear'?1:0)}
+  else if(q.flag)return out;
+  else if(q.boss==5)mv='zboss';
   else if(q.boss==1){mv=RG.MON[RG.BOSS[1].cyc[S.bossStep%3]].mv;rng=8}
   else if(q.boss==2||q.boss==4)return rgSnipeMoves(S,q);
   else if(q.boss==3){mv='all';rng=8}
@@ -4364,15 +4404,17 @@ function rgActs(S,q){
     return out;
   }
   const lanes=[];
-  for(const[dx,dy]of RGD[mv]){
+  if(mv=='zen'){const c=RG.CH[q.k],sp=q.item=='spear'?1:0;for(const[dx,dy]of RGD.diag)lanes.push({sx:q.x,sy:q.y,dx,dy,gate:null,rng:c.rng+sp,style:c.atk});for(const[dx,dy]of RGD.line)lanes.push({sx:q.x,sy:q.y,dx,dy,gate:null,rng:c.rng2+sp,style:c.atk2})}
+  else if(mv=='zboss'){for(const[dx,dy]of RGD.diag)lanes.push({sx:q.x,sy:q.y,dx,dy,gate:null,rng:5,noAtk:1});for(const[dx,dy]of RGD.line)lanes.push({sx:q.x,sy:q.y,dx,dy,gate:null,rng:6})} // 제논 보스: 대각선은 이동만 (사격은 따로)
+  else for(const[dx,dy]of RGD[mv]){
     lanes.push({sx:q.x,sy:q.y,dx,dy,gate:null});
     if(P&&q.wide&&mv=='line'){const px=dy?1:0,py=dx?1:0;for(const s of[-1,1])lanes.push({sx:q.x+px*s,sy:q.y+py*s,dx,dy,gate:[q.x+px*s,q.y+py*s]})}
   }
   for(const L of lanes){
     if(L.gate){const[gx,gy]=L.gate;if(!rgIn(gx,gy)||rgAt(S,gx,gy))continue}
-    for(let k=1;k<=rng;k++){const x=L.sx+L.dx*k,y=L.sy+L.dy*k;if(!rgIn(x,y))break;const o=rgAt(S,x,y);
+    for(let k=1;k<=(L.rng||rng);k++){const x=L.sx+L.dx*k,y=L.sy+L.dy*k;if(!rgIn(x,y))break;const o=rgAt(S,x,y);
       if(!o){out.push({kind:'move',x,y});continue}
-      if(foe(o)){const a=rgAtkEnd(S,q,o,x,y,L.dx,L.dy,style);if(a)out.push(a)}
+      if(foe(o)&&!L.noAtk&&!o.flag||foe(o)&&o.flag&&P){const a=rgAtkEnd(S,q,o,x,y,L.dx,L.dy,L.style||style);if(a)out.push(a)}
       break}
   }
   // 15층 보스: 이동은 5×5 (막히면 못 감), 공격은 퀸
@@ -4398,20 +4440,23 @@ function rgAtkEnd(S,q,o,x,y,dx,dy,style){
 function rgHit(S,o,n=1){
   if(rgSafe(o))return'inv';
   if(o.side=='p'&&o.item=='amulet'){o.item=null;return'block'} // 낡은 부적: 1번 막고 사라짐
-  for(let i=0;i<n;i++){if(o.sh>0)o.sh--;else o.hp--}
+  for(let i=0;i<n;i++){if(o.sh>0){o.sh--;if(o.boss==5)rgZenShield(S,o)}else o.hp--}
   if(o.hp<=0&&o.side=='p'&&o.item=='feather'){o.item=null;o.hp=1;return'rise'} // 불사조 깃털
   if(o.hp<=0){o.hp=0;o.dead=true;return'dead'}return'hit';
 }
+// 제논 보스: 방패 1개 깨질 때마다 마비 블럭 2개 제거, 방패 0이면 블럭 사라지고 간수(나이트) 3마리
+function rgZenShield(S,z){const left=RG_RING.map((_,i)=>i).filter(i=>!S.zrem.includes(i));for(let k=0;k<2&&left.length;k++)S.zrem.push(left.splice(rgR(left.length),1)[0]);
+  if(z.sh<=0&&!S.zoff){S.zoff=true;const c=[];for(let y=4;y<8;y++)for(let x=0;x<8;x++)if(!rgAt(S,x,y))c.push([x,y]);for(let i=0;i<3&&c.length;i++){const[x,y]=c.splice(rgR(c.length),1)[0];S.u.push({id:S.nid++,side:'m',t:'N',x,y,hp:1,mhp:1,sh:0,dead:false,guard:1})}S.zguard=(S.zguard||0)+1}}
 // 행동 실행 (애니메이션용 이벤트를 돌려줌)
 function rgDo(S,q,a){
   const ev={who:q.id,from:[q.x,q.y],kind:a.kind,x:a.x,y:a.y};
   if(a.kind=='move'){q.x=a.x;q.y=a.y}
-  else{const o=rgAt(S,a.tx,a.ty);ev.target=o.id;ev.res=rgHit(S,o);[q.x,q.y]=a.to;ev.to=[q.x,q.y]}
+  else{const o=rgAt(S,a.tx,a.ty);ev.target=o.id;ev.res=rgHit(S,o);if(o.flag&&o.dead&&rgKey(S)){S.zflag=true;ev.flag=1}[q.x,q.y]=a.to;ev.to=[q.x,q.y]}
   return ev;
 }
 
 /* ---- 플레이어 턴 ---- */
-const rgNeed=p=>p.item=='horn'?3:4; // 전투의 함성: 3칸
+const rgNeed=p=>(RG.CH[p.k].need||4)-(p.item=='horn'?1:0); // 기본 4칸(제논 7칸), 전투의 함성 -1
 function rgUlt(S,slot){
   const p=rgP(S,slot);if(!p||p.dead||p.g<rgNeed(p)||S.turn!=slot||S.phase!='play')return null;
   const c=RG.CH[p.k],ev={ult:p.k,who:p.id,fx:[]};p.g=0;
@@ -4424,37 +4469,41 @@ function rgUlt(S,slot){
       a.dead=false;a.hp=1;ev.fx.push({id:a.id,t:'rise'})}}
   if(c.ult=='wide')p.wide=2;
   if(c.ult=='inv')p.inv=true;
+  if(c.ult=='thunder')p.thunder=2; // 다음 자기 차례 시작 때마다 1씩 줄어 몬스터 턴 2번 동안 유지
   return ev;
 }
 function rgAct(S,slot,x,y){ // 플레이어 1번 행동. 이벤트 반환, 불가면 null
   const p=rgP(S,slot);if(!p||p.dead||S.turn!=slot||S.phase!='play')return null;
   const a=rgActs(S,p).find(v=>v.x==x&&v.y==y);if(!a)return null;
-  const ev=rgDo(S,p,a);p.g=Math.min(4,p.g+1);S.ply++;S.acts=(S.acts||1)-1;
-  if(S.acts>0&&!p.dead&&S.u.some(q=>q.side=='m'&&!q.dead))return ev; // 남은 행동이 있으면 계속
+  const ev=rgDo(S,p,a);p.g=Math.min(RG.CH[p.k].need||4,p.g+1);S.ply++;S.acts=(S.acts||1)-1;
+  if(S.acts>0&&!p.dead&&rgLive(S))return ev; // 남은 행동이 있으면 계속
   rgEndTurn(S,p);rgAfter(S,slot+1);return ev;
 }
 function rgWait(S,slot){const p=rgP(S,slot);if(!p||S.turn!=slot||S.phase!='play')return null;S.ply++;rgEndTurn(S,p);rgAfter(S,slot+1);return{who:p.id,kind:'wait'}}
 function rgEndTurn(S,p){if(p.wide)p.wide--;if(p.item=='branch'&&S.dbl)p.skip=true;S.acts=0}
 function rgAfter(S,next){
-  if(!S.u.some(q=>q.side=='m'&&!q.dead)){rgClear(S);return}
+  if(!rgLive(S)){rgClear(S);return}
   if(S.u.every(q=>q.side!='p'||q.dead)){S.phase='over';return}
   S.turn=rgFirst(S,next);rgTurnStart(S);
 }
-function rgClear(S){S.cleared=S.fl+1;for(const p of S.u)if(p.side=='p'&&!p.dead&&p.item=='bandage'&&p.hp<p.mhp)p.hp++;S.u=S.u.filter(q=>!(q.side=='m'&&q.dead));if(S.fl>=RG.FL.length-1){S.phase='win';return}S.phase='clear';S.drop=rgRand()<RG.DROP?{id:rgRollItem(),done:false,to:-1}:null} // 층을 깨면 30% 확률로 아이템 등장
+function rgClear(S){if(S.prison){S.prison=false;S.fl++;S.zwin=true}S.cleared=S.fl+1;for(const p of S.u)if(p.side=='p'&&!p.dead&&p.item=='bandage'&&p.hp<p.mhp)p.hp++;S.u=S.u.filter(q=>!(q.side=='m'&&q.dead));if(S.fl>=RG.FL.length-1){S.phase='win';return}S.phase='clear';S.drop=rgRand()<RG.DROP?{id:rgRollItem(),done:false,to:-1}:null} // 층을 깨면 30% 확률로 아이템 등장
 function rgRollItem(){const W=Object.entries(RG.RW),T=W.reduce((a,[,w])=>a+w,0);let r=rgRand()*T,g=W[0][0];for(const[k,w]of W){r-=w;if(r<0){g=k;break}}const L=Object.keys(RG.ITEM).filter(k=>RG.ITEM[k].r==g);return L[Math.floor(rgRand()*L.length)]||Object.keys(RG.ITEM)[0]}
 // 아이템 주기: to = 0(왼쪽) / 1(오른쪽) / -1(거절). 이미 가진 아이템은 사라짐
-function rgGive(S,to){const D=S.drop;if(!D||D.done)return;D.done=true;D.to=to;if(to>=0){const p=rgP(S,to);if(p)p.item=D.id}}
+function rgGive(S,to){const D=S.drop;if(!D||D.done)return;D.done=true;D.to=to;if(to>=0){const p=rgP(S,to);if(p)p.item=D.id}if(!rgKey(S))S.zflag=false} // 열쇠를 잃으면 감옥 조건도 사라짐
 // 멀티: 둘의 선택(take/no)으로 받을 사람 정하기
 function rgVote(S,v){const[a,b]=v,t0=a=='take',t1=b=='take';if(!t0&&!t1)return-1;if(t0&&!t1)return 0;if(t1&&!t0)return 1;
   const h0=!!rgP(S,0)?.item,h1=!!rgP(S,1)?.item;return h0&&!h1?1:0}
-function rgNext(S){if(S.phase!='clear'||S.drop&&!S.drop.done)return;S.fl++;rgFloor(S)}
+function rgNext(S){if(S.phase!='clear'||S.drop&&!S.drop.done)return;
+  if(rgPrisonReady(S)){for(const p of S.u)if(p.side=='p'&&p.item=='key')p.item=null;S.zflag=false;S.prison=true;rgFloor(S);return} // 제논의 감옥: 입장 즉시 열쇠 제거
+  S.fl++;rgFloor(S)}
 
 /* ---- 몬스터 턴: 살아 있는 몬스터가 각자 1번씩 ---- */
 const rgDist=(a,b)=>Math.max(Math.abs(a.x-b.x),Math.abs(a.y-b.y));
 function rgMonTurn(S,on){
   const evs=[];if(S.turn!=2||S.phase!='play')return evs;
   const mons=S.u.filter(q=>q.side=='m'&&!q.dead).sort((a,b)=>(b.boss?1:0)-(a.boss?1:0)||a.y-b.y||a.x-b.x);
-  for(const m of mons){if(m.dead)continue;if(S.u.every(q=>q.side!='p'||q.dead))break;
+  for(const m of mons){if(m.dead||m.flag)continue;if(S.u.every(q=>q.side!='p'||q.dead))break;
+    if(rgBlocks(S).thun.has(m.x+','+m.y)){const ev={who:m.id,kind:'stun'};evs.push(ev);if(on)on(ev);continue} // 뇌신: 마비 블럭 안
     const ev=rgMonOne(S,m);if(ev){evs.push(ev);if(on)on(ev)}}
   S.bossStep++;const b1=S.u.find(q=>q.boss==1&&!q.dead);if(b1)b1.t=RG.BOSS[1].cyc[S.bossStep%3];
   S.u=S.u.filter(q=>!(q.side=='m'&&q.dead));
@@ -4465,7 +4514,9 @@ function rgMonTurn(S,on){
 }
 // 새 플레이어 차례가 시작될 때 무적 해제 (요원)
 function rgTurnStart(S){
-  for(let guard=0;guard<3&&S.turn<2;guard++){const p=rgP(S,S.turn);if(p.inv)p.inv=false;
+  for(let guard=0;guard<3&&S.turn<2;guard++){const p=rgP(S,S.turn);if(p.inv)p.inv=false;if(p.thunder>0)p.thunder--;
+    if(rgBlocks(S).para.has(p.x+','+p.y)&&!p.para){p.para=true;S.turn=rgFirst(S,S.turn+1);continue} // 제논의 마비 블럭 안: 1턴 쉼
+    p.para=false;
     if(p.skip){p.skip=false;if(p.wide)p.wide--;S.turn=rgFirst(S,S.turn+1);continue} // 나뭇가지: 이번 차례 건너뜀
     p.tc=(p.tc||0)+1;if(p.item=='shield'&&p.tc%3==0&&p.sh<p.msh+3)p.sh++; // 최고의 방패: 아이템으로 얻는 방패는 최대 3개
     S.dbl=p.item=='wheel'||p.item=='branch';S.acts=S.dbl?2:1;return}
@@ -4473,6 +4524,7 @@ function rgTurnStart(S){
 function rgMonOne(S,m){
   if(m.boss==2)return rgSnipe(S,m);
   if(m.boss==4)return rgHero(S,m);
+  if(m.boss==5)return rgZenon(S,m);
   const acts=rgActs(S,m),ps=S.u.filter(q=>q.side=='p'&&!q.dead);
   const atks=acts.filter(a=>a.kind=='atk').map(a=>({a,o:rgAt(S,a.tx,a.ty)})).filter(v=>!rgSafe(v.o));
   if(atks.length){atks.sort((u,v)=>(rgWouldKill(v.o)-rgWouldKill(u.o))||(u.o.hp+u.o.sh)-(v.o.hp+v.o.sh)||rgR(3)-1);const ev=rgDo(S,m,atks[0].a);return ev}
@@ -4500,6 +4552,18 @@ function rgHero(S,m){const ps=S.u.filter(q=>q.side=='p'&&!q.dead);if(!ps.length)
   let best=null,bv=-1e9;for(const a of rgSnipeMoves(S,m)){let v=0;for(const[dx,dy]of RGD.line){const c=rgBand({x:a.x,y:a.y},dx,dy);v=Math.max(v,ps.filter(p=>c.some(q=>q[0]==p.x&&q[1]==p.y)).length)}
     v=v*10-Math.min(...ps.map(p=>Math.max(Math.abs(a.x-p.x),Math.abs(a.y-p.y))))*.1+rgRand()*.3;if(v>bv){bv=v;best=a}}
   return best?rgDo(S,m,best):{who:m.id,kind:'wait'}}
+// 제논 보스: 대각선 위 모험가를 조준 → 다음 턴 그 칸 사격 (관통 없음), 직선은 돌진(튕김)
+function rgDiagSee(S,m,p){const dx=p.x-m.x,dy=p.y-m.y;if(Math.abs(dx)!=Math.abs(dy)||!dx||Math.abs(dx)>5)return false;for(let k=1;k<Math.abs(dx);k++)if(rgAt(S,m.x+rgSgn(dx)*k,m.y+rgSgn(dy)*k))return false;return true}
+function rgZenon(S,m){
+  if(S.zaim){const[x,y]=S.zaim,o=rgAt(S,x,y),hits=[];if(o&&o.side=='p')hits.push({id:o.id,res:rgHit(S,o)});S.zaim=null;return{who:m.id,kind:'zshot',x,y,hits,from:[m.x,m.y]}}
+  const acts=rgActs(S,m),ps=S.u.filter(q=>q.side=='p'&&!q.dead);if(!ps.length)return null;
+  const atks=acts.filter(a=>a.kind=='atk').map(a=>({a,o:rgAt(S,a.tx,a.ty)})).filter(v=>v.o.side=='p'&&!rgSafe(v.o));
+  if(atks.length){atks.sort((u,v)=>(rgWouldKill(v.o)-rgWouldKill(u.o))||(u.o.hp+u.o.sh)-(v.o.hp+v.o.sh));return rgDo(S,m,atks[0].a)}
+  const see=ps.filter(p=>!rgSafe(p)&&rgDiagSee(S,m,p));
+  if(see.length){const t=see.sort((a,b)=>(a.hp+a.sh)-(b.hp+b.sh))[0];S.zaim=[t.x,t.y];const cells=[];for(let k=1;k<=Math.abs(t.x-m.x);k++)cells.push([m.x+rgSgn(t.x-m.x)*k,m.y+rgSgn(t.y-m.y)*k]);return{who:m.id,kind:'zaim',x:t.x,y:t.y,cells}}
+  let best=null,bs=1e9;for(const a of acts.filter(v=>v.kind=='move')){const ox=m.x,oy=m.y;m.x=a.x;m.y=a.y;
+    const d=Math.min(...ps.map(p=>rgDist(m,p))),th=(ps.some(p=>rgDiagSee(S,m,p))?-2:0)+(rgActs(S,m).some(v=>v.kind=='atk')?-2:0);m.x=ox;m.y=oy;const sc=d+th+rgRand()*.6;if(sc<bs){bs=sc;best=a}}
+  return best?rgDo(S,m,best):null}
 function rgSnipe(S,m){
   if(S.aim){const cells=rgRay(S,m,S.aim[0],S.aim[1]),hits=[];
     for(const[x,y]of cells){const o=rgAt(S,x,y);if(o&&o.side=='p'){hits.push({id:o.id,res:rgHit(S,o)})}}
@@ -4510,7 +4574,7 @@ function rgSnipe(S,m){
   let best=null,bs=1e9;for(const a of moves){const d=Math.min(...all.map(p=>Math.max(Math.abs(a.x-p.x),Math.abs(a.y-p.y))))+rgRand()*.5;if(d<bs){bs=d;best=a}}
   return rgDo(S,m,best);
 }
-//if(typeof module!='undefined')module.exports={rgGive,rgVote,rgFloor,RG,rgNew,rgActs,rgAct,rgUlt,rgWait,rgMonTurn,rgNext,rgP,rgAt,rgTurnStart,setRand:f=>{rgRand=f}};
+//if(typeof module!='undefined')module.exports={rgBlocks,rgPrisonReady,rgGive,rgVote,rgFloor,RG,rgNew,rgActs,rgAct,rgUlt,rgWait,rgMonTurn,rgNext,rgP,rgAt,rgTurnStart,setRand:f=>{rgRand=f}};
 
 
 /* 던전 전용 기물 외형 (반쪽 격자를 좌우 대칭으로 그림) */
@@ -4522,16 +4586,22 @@ const RGIM={};{
   {const g=['.......oo.....','......ofo.....','.....offfoo...','....offffffo..','...okkwkkfffo.','..okkkkkkffffo','.offfffffffffo','offfffooffffso','oooooo.offffso','......offfffso','.....offfkfsso','.....offfkfsso','....offffkffso','...offffffffso','..offffffffffs','..oooooooooooo'],c=document.createElement('canvas'),x=c.getContext('2d');c.width=g[0].length*8;c.height=g.length*8;g.forEach((r,j)=>[...r].forEach((k,i)=>{const P2={...PW,k:'#05050a',w:'#7fd8ff'};if(P2[k]){x.fillStyle=P2[k];x.fillRect(i*8,j*8,8,8)}}));RGIM.agent=c.toDataURL()}
   RGIM.boss2=art(['........','.....ooo','....offf','...offff','..offfss','..offsrr','..offsss','..offfff','...offff','..ooffff','.ohhhhhh','.offffff','..offffs','..offffs','.offfffs','.ooooooo'],PB);
   RGIM.boss3=art(['.a..a..a','.aa.aa.a','.aaaaaaa','..oooooo','..offfff','..ofrfff','..offfff','...offff','..offfss','.offfsss','.offfffa','..offffs','..offffs','.offfffs','offffffs','oooooooo'],PB);
+  {const Z=['.o...o.o','.oo.oo.o','..offfff','..ofkfff','..offfff','...offff','..ksksks','..offfff','..offaff','..offfaa','..offffa','..ksksks','.offfffs','.offfffs','offffffs','oooooooo'];
+   RGIM.zenon=art(Z,PW);RGIM.boss5=art(Z.map((r,i)=>i==3?r.replace('k','r'):r),{...PB,k:'#ffd84a'})}
+  {const g=['..o.........','..oyyyyyy...','..oyyyyyyyo.','..oyykkyyyo.','..oyyyyyyo..','..oyyyyyy...','..o.........','..o.........','..o.........','..o.........','..o.........','..o.........','.ooo........','ooooo.......'],c=document.createElement('canvas'),x=c.getContext('2d'),P3={o:'#2a1e10',y:'#ffd84a',k:'#7a4a10'};c.width=12*8;c.height=g.length*8;g.forEach((r,j)=>[...r].forEach((k,i)=>{if(P3[k]){x.fillStyle=P3[k];x.fillRect(i*8,j*8,8,8)}}));RGIM.flag=c.toDataURL()}
   RGIM.boss4=art(['.......h','......hh','.......h','...aaaaa','..offfff','..ofrfff','..offfff','...offff','.ahhhhhh','..offfff','..offffa','..offffs','..offffs','.offfffs','offffffs','oooooooo'],PB);
   for(const t of'NRB'){const g=['h.....','hh....',...SH[t]];const i=g.findIndex((r,j)=>j>3&&r.includes('of'));if(i>0)g[i]=g[i].replace('of','or');RGIM['boss1'+t]=art(g,PB)}
 }
-const rgSrc=q=>q.side=='p'?RGIM[q.k]:q.boss?`ui/rgb_boss${q.boss}.webp`:IM['b'+q.t];
+const rgSrc=q=>q.side=='p'?(q.k=='zenon'?'ui/rgp_zenon.webp':RGIM[q.k]):q.flag?'ui/rgb_flag.webp':q.boss?`ui/rgb_boss${q.boss}.webp`:IM['b'+q.t];
+const rgIll=(k,face)=>`ui/rg_${k}${face?'_f':''}.webp`;
+const rgOwn=k=>{const L=RG.CH[k]?.lock;return!L||!!user?.beta||user?.role=='gm'||(user?.chars||[]).map(Number).includes(L)};
+const rgBossOf=S=>S.prison?5:RG.FL[S.fl]?.b;
 
 /* 던전 브금: 거점·전투 화면에서 반복 재생, 브금 끄기 설정을 따름 */
 const RGM={a:null,on:false,fade:0,src:''};
 // 층에 맞는 곡: 보스 층(5·10·15·20)은 전용 브금, 나머지는 던전 브금
-const RG_BOSS_BGM={1:'rg_jester.mp3?v=2',2:'rg_sniper.mp3',3:'rg_queen.mp3',4:'rg_hero.mp3'}; // 보스별 전용 브금
-function rgTrack(){const S=RGS.S,b=RGS.view=='battle'&&S&&S.phase=='play'&&RG.FL[S.fl]?.b;return RG_BOSS_BGM[b]||'dungeon.mp3'}
+const RG_BOSS_BGM={1:'rg_jester.mp3?v=2',2:'rg_sniper.mp3',3:'rg_queen.mp3',4:'rg_hero.mp3',5:'rg_zenon.mp3'}; // 보스별 전용 브금
+function rgTrack(){const S=RGS.S,b=RGS.view=='battle'&&S&&S.phase=='play'&&rgBossOf(S);return RG_BOSS_BGM[b]||'dungeon.mp3'}
 function rgBgm(){const want=scr=='rg'&&!bgmMuted(),src=want?rgTrack():RGM.src;if(want==RGM.on&&src==RGM.src)return;
   const swap=want&&RGM.on&&src!=RGM.src;RGM.on=want;
   const fadeTo=(a,to,ms,done)=>{const from=a.volume,t0=Date.now();clearInterval(RGM.fade);RGM.fade=setInterval(()=>{const k=Math.min(1,(Date.now()-t0)/ms);try{a.volume=from+(to-from)*k}catch{}if(k>=1){clearInterval(RGM.fade);done&&done()}},50)};
@@ -4544,52 +4614,55 @@ function rgBgmToggle(){try{localStorage.setItem('bgm',bgmMuted()?'on':'off')}cat
 const rgSnd=()=>`<button class="rgsnd" onclick="rgBgmToggle()" aria-label="브금">${bgmMuted()?'🔇':'🔊'}</button>`;
 /* ===== 로그라이크 모드 화면 ===== */
 let RGS={view:'hub',pick:[null,null],sel:0,S:null,mine:[0,1],lock:false,snap:null,fx:[],code:null,ver:0,host:true,n:0,key:'',ticket:null,paid:null,solo:false,note:''};
-const RG_FLN=S=>{const F=RG.FL[S.fl];return F.b?RG.BOSS[F.b].n:F.q?'정예 · 퀸':'전투'};
+const RG_FLN=S=>{const F=S.prison?{b:5}:RG.FL[S.fl];return F.b?RG.BOSS[F.b].n:F.q?'정예 · 퀸':'전투'};
 function rgOpen(){RGS={...RGS,view:'hub',pick:[null,null],sel:0,S:null,mine:[0,1],lock:false,code:null,fx:[],note:'',paid:null,solo:false};scr='rg';msg='';draw()}
 function rgHearts(q){return`<span class="rghp">${'<i class="h"></i>'.repeat(Math.max(0,q.hp))}${'<i class="h e"></i>'.repeat(Math.max(0,(q.mhp||0)-q.hp))}${q.sh?'<i class="s"></i>'.repeat(q.sh):''}</span>`}
-function rgCard(k){const c=RG.CH[k],mv={diag:`비숍처럼 대각선, 최대 ${c.rng}칸`,line:`룩처럼 직선, 최대 ${c.rng}칸`,jump:'나이트처럼 이동'}[c.mv],atk={stay:'항상 제자리에서 공격',push2:'쓰러뜨리면 그 칸으로, 못 쓰러뜨리면 최대 2칸 밀려남',land:'공격 후 적 바로 옆 칸에 착지'}[c.atk];
+function rgCard(k){const c=RG.CH[k],mv={diag:`비숍처럼 대각선, 최대 ${c.rng}칸`,line:`룩처럼 직선, 최대 ${c.rng}칸`,jump:'나이트처럼 이동',zen:`대각선 최대 ${c.rng}칸 · 직선 최대 ${c.rng2}칸`}[c.mv],atk=c.mv=='zen'?'대각선은 제자리 원거리 공격, 직선은 기사처럼 공격':{stay:'항상 제자리에서 공격',push2:'쓰러뜨리면 그 칸으로, 못 쓰러뜨리면 최대 2칸 밀려남',land:'공격 후 적 바로 옆 칸에 착지'}[c.atk];
   const taken=RGS.pick.includes(k),mine=RGS.view=='room'?RGS.pick[RGS.host?0:1]==k:RGS.pick[RGS.sel]==k;
-  return`<button class="rgcard ${mine?'on':''}" onclick="rgPick('${k}')" ${taken&&!mine?'disabled':''}><img class="rgface" src="ui/rg_${k}_f.webp" alt=""><div><b>${c.n}</b> ${rgHearts({hp:c.hp,mhp:c.hp,sh:c.sh})}<p>${mv}<br>${atk}</p><small>궁극기 · ${c.un}: ${c.ud}</small></div></button>`}
-function rgCircle(i,lab){const k=RGS.pick[i],c=k&&RG.CH[k];return`<button class="rgcir ${RGS.view=='hub'&&RGS.sel==i?'sel':''}" onclick="${RGS.view=='hub'?`RGS.sel=${i};draw()`:''}"><span class="rgring"></span>${c?`<img class="rgill" src="ui/rg_${k}.webp" alt=""><b>${c.n}</b>`:'<b class="dim">비어 있음</b>'}<small>${lab}</small></button>`}
-function rgHall(inner){return`<div class="rg"><div class="rgfog"></div><div class="rgtorch l"></div><div class="rgtorch r"></div>${inner}</div>`}
+  return`<button class="rgcard ${mine?'on':''}" onclick="rgPick('${k}')" ${taken&&!mine?'disabled':''}><img class="rgface" src="${rgIll(k,1)}" alt=""><div><b>${c.n}</b> ${rgHearts({hp:c.hp,mhp:c.hp,sh:c.sh})}<p>${mv}<br>${atk}</p><small>궁극기 · ${c.un}${c.need?` (게이지 ${c.need}칸)`:''}: ${c.ud}</small></div></button>`}
+function rgCircle(i,lab){const k=RGS.pick[i],c=k&&RG.CH[k];return`<button class="rgcir ${RGS.view=='hub'&&RGS.sel==i?'sel':''}" onclick="${RGS.view=='hub'?`RGS.sel=${i};draw()`:''}"><span class="rgring"></span>${c?`<img class="rgill" src="${rgIll(k)}" alt=""><b>${c.n}</b>`:'<b class="dim">비어 있음</b>'}<small>${lab}</small></button>`}
+// 제논의 감옥 바닥: 금 간 돌, 배수구, 가운데 새겨진 자물쇠·번개 문양 (보기만, 규칙 영향 없음)
+const RG_PZ=`<div class="pzdeco"><svg viewBox="0 0 8 8" preserveAspectRatio="none"><g fill="none" stroke="#000" stroke-width=".035" opacity=".55"><path d="M1.1 2.2l.25.3-.1.25.3.2M6.3 5.1l-.2.25.15.2-.25.3M2.6 6.8l.3-.2.1.3.25-.1M5.6 1.3l.2.3-.25.2"/></g><g fill="#0b0e14" stroke="#3a4152" stroke-width=".03"><rect x=".2" y="4.25" width=".6" height=".5" rx=".05"/><rect x="7.2" y="3.25" width=".6" height=".5" rx=".05"/></g><g stroke="#2a303c" stroke-width=".05"><path d="M.32 4.3v.4M.44 4.3v.4M.56 4.3v.4M.68 4.3v.4M7.32 3.3v.4M7.44 3.3v.4M7.56 3.3v.4M7.68 3.3v.4"/></g><g class="pzsig" fill="none" stroke="#ffd84a" stroke-width=".05"><circle cx="4" cy="4" r="1.45"/><circle cx="4" cy="4" r="1.3" stroke-dasharray=".12 .1"/><path d="M3.55 3.85v-.35a.45 .45 0 0 1 .9 0v.35"/><rect x="3.4" y="3.85" width="1.2" height=".9" rx=".1"/><path d="M4.08 4l-.2.3h.22l-.18.32" stroke-linejoin="round"/></g></svg><i class="pzbar"></i></div>`;
+function rgHall(inner,cl=''){return`<div class="rg ${cl}"><div class="rgfog"></div><div class="rgtorch l"></div><div class="rgtorch r"></div>${inner}</div>`}
 function rgView(){
   if(RGS.view=='hub')return rgHall(`<div class="rghd"><button class="gsbk" onclick="go('start')" aria-label="뒤로">‹</button><h1>던전</h1>${rgSnd()}</div><p class="rgsub">모험가 둘이 깊은 던전에 도전해요. 5층마다 보스가 기다려요.</p>
     <div class="rgstage">${rgCircle(0,'왼쪽 · 먼저 행동')}${rgCircle(1,'오른쪽 · 다음 행동')}</div><p class="rgsub">원을 누르고 아래에서 모험가를 골라요.</p>
-    <div class="rgcards">${RG.ORDER.map(rgCard).join('')}</div>
+    <div class="rgcards">${RG.ORDER.filter(rgOwn).map(rgCard).join('')}</div>
     <div class="menu">${btn('던전으로 내려가기 (싱글)','rgStart()',!RGS.pick[0]||!RGS.pick[1]||busy)}</div>
-    ${user.beta?`<h2 class="rgh2">베타 · 보스 바로 가기</h2><div class="rgwarp">${[5,10,15,20].map(f=>btn(f+'층',`rgStartAt(${f})`,!RGS.pick[0]||!RGS.pick[1])).join('')}</div>`:''}
+    ${user.beta?`<h2 class="rgh2">베타 · 보스 바로 가기</h2><div class="rgwarp">${[5,10,15,20].map(f=>btn(f+'층',`rgStartAt(${f})`,!RGS.pick[0]||!RGS.pick[1])).join('')}${btn('감옥',"rgStartAt('z')",!RGS.pick[0]||!RGS.pick[1])}</div>`:''}
     <h2 class="rgh2">함께하기 (사설방)</h2>${user.beta?'<p class="rgsub">베타 계정은 싱글만 할 수 있어요.</p>':`<div class="menu"><input id="rgkey" maxlength="12" placeholder="비밀번호 1~12자리" value="${attr(RGS.key)}" oninput="RGS.key=this.value"><div class="row">${btn('방 만들기',"rgRoom('create')",busy)}${btn('방 들어가기',"rgRoom('join')",busy)}</div></div>`}
     <p class="rgsub">${RGS.note||'깬 층에 따라 보상: 5층 300골드 · 10층 500골드 · 15층 1000골드 + 100다이아 · 20층에 닿으면 모두 합산'}</p>`);
   if(RGS.view=='room'){const r=RGS.room||{},both=RGS.pick[0]&&RGS.pick[1];return rgHall(`<div class="rghd"><button class="gsbk" onclick="rgLeave()" aria-label="나가기">‹</button><h1>사설방</h1>${rgSnd()}</div><p class="rgsub">비밀번호 <b>${attr(RGS.key)}</b> · ${r.joined?'동료가 들어왔어요':'동료를 기다리는 중'}</p>
     <div class="rgstage">${rgCircle(0,'방장')}${rgCircle(1,'들어온 사람')}</div><p class="rgsub">내 자리: ${RGS.host?'왼쪽':'오른쪽'} · 같은 모험가는 고를 수 없어요.</p>
-    <div class="rgcards">${RG.ORDER.map(rgCard).join('')}</div>
+    <div class="rgcards">${RG.ORDER.filter(rgOwn).map(rgCard).join('')}</div>
     <div class="menu">${RGS.host?btn(both?'던전으로 내려가기':'두 자리가 다 차야 시작해요','rgStartMulti()',!both||!r.joined||busy):'<p class="rgsub">방장이 시작하면 내려가요.</p>'}</div>`)}
   const S=RGS.snap||RGS.S;if(!S)return'';
   const cur=S.turn<2?rgP(S,S.turn):null,myTurn=cur&&!RGS.lock&&RGS.mine.includes(S.turn)&&S.phase=='play'&&!RGS.snap;
+  const BL=rgBlocks(S),zp=S.zaim?(()=>{const z=S.u.find(q=>q.boss==5);if(!z)return new Set();const r=new Set();const dx=Math.sign(S.zaim[0]-z.x),dy=Math.sign(S.zaim[1]-z.y);for(let k=1;k<=Math.abs(S.zaim[0]-z.x);k++)r.add((z.x+dx*k)+','+(z.y+dy*k));return r})():new Set();
   const acts=myTurn?rgActs(S,cur):[],aim=new Set((S.aim?rgRay(S,S.u.find(q=>q.boss==2)||{x:0,y:0},S.aim[0],S.aim[1]):[]).map(c=>c[0]+','+c[1]));
   let cells='';for(let y=7;y>=0;y--)for(let x=0;x<8;x++){const a=acts.find(v=>v.x==x&&v.y==y),k=x+','+y;
-    cells+=`<b class="rgc ${(x+y)%2?'l':'d'} ${a?a.kind=='atk'?'atk':'mv':''} ${aim.has(k)?'aim':''} ${S.aim&&S.aim[0]==x&&S.aim[1]==y?'aimc':''}" ${a?`onclick="rgTap(${x},${y})"`:''}></b>`}
-  const F=RG.FL[S.fl],turnTxt=S.phase!='play'?'':S.turn==2?'몬스터 차례':`${RG.CH[cur.k].n} 차례${RGS.mine.includes(S.turn)?'':' (동료)'}`;
+    cells+=`<b class="rgc ${(x+y)%2?'l':'d'} ${a?a.kind=='atk'?'atk':'mv':''} ${aim.has(k)||zp.has(k)?'aim':''} ${S.aim&&S.aim[0]==x&&S.aim[1]==y||S.zaim&&S.zaim[0]==x&&S.zaim[1]==y?'aimc':''} ${BL.para.has(k)?'para':''} ${BL.thun.has(k)?'thun':''}" ${a?`onclick="rgTap(${x},${y})"`:''}></b>`}
+  const F=S.prison?{b:5}:RG.FL[S.fl],turnTxt=S.phase!='play'?'':S.turn==2?'몬스터 차례':`${RG.CH[cur.k].n} 차례${RGS.mine.includes(S.turn)?'':' (동료)'}`;
   const panel=i=>{const p=rgP(S,i);if(!p)return'<div></div>';const c=RG.CH[p.k],can=myTurn&&S.turn==i&&p.g>=rgNeed(p)&&!p.dead;
-    return`<div class="rgpn ${S.turn==i&&S.phase=='play'?'now':''} ${p.dead?'dead':''}"><img class="rgface" src="ui/rg_${p.k}_f.webp" alt=""><div><b>${c.n}</b>${p.dead?' <small>쓰러짐</small>':''}<br>${rgHearts(p)}${p.inv?' <small class="rgst">무적</small>':''}${p.smoke>0&&S.phase=='play'?` <small class="rgst">연막 ${p.smoke}</small>`:''}${p.wide?` <small class="rgst">돌격 ${p.wide}</small>`:''}${p.skip?' <small class="rgst">다음 차례 쉼</small>':''}${S.turn==i&&S.acts>1&&S.phase=='play'?' <small class="rgst">행동 2번</small>':''}${p.item?`<br><small class="rgit r${RG.ITEM[p.item].r}" title="${RG.ITEM[p.item].d}" onclick="RGS.note='${RG.ITEM[p.item].n}: ${RG.ITEM[p.item].d}';draw()">${RG.ITEM[p.item].ic} ${RG.ITEM[p.item].n}</small>`:''}<div class="rgg">${[...Array(rgNeed(p)).keys()].map(j=>`<i class="${j<p.g?'f':''}"></i>`).join('')}</div>
+    return`<div class="rgpn ${S.turn==i&&S.phase=='play'?'now':''} ${p.dead?'dead':''}"><img class="rgface" src="${rgIll(p.k,1)}" alt=""><div><b>${c.n}</b>${p.dead?' <small>쓰러짐</small>':''}<br>${rgHearts(p)}${p.inv?' <small class="rgst">무적</small>':''}${p.smoke>0&&S.phase=='play'?` <small class="rgst">연막 ${p.smoke}</small>`:''}${p.wide?` <small class="rgst">돌격 ${p.wide}</small>`:''}${p.skip?' <small class="rgst">다음 차례 쉼</small>':''}${S.turn==i&&S.acts>1&&S.phase=='play'?' <small class="rgst">행동 2번</small>':''}${p.item?`<br><small class="rgit r${RG.ITEM[p.item].r}" title="${RG.ITEM[p.item].d}" onclick="RGS.note='${RG.ITEM[p.item].n}: ${RG.ITEM[p.item].d}';draw()">${RG.ITEM[p.item].ic} ${RG.ITEM[p.item].n}</small>`:''}<div class="rgg">${[...Array(rgNeed(p)).keys()].map(j=>`<i class="${j<p.g?'f':''}"></i>`).join('')}</div>
       <div class="row">${btn(c.un,`rgUltGo(${i})`,!can,'rgult')}${myTurn&&S.turn==i?btn('대기',`rgWaitGo(${i})`,false,'rgwait'):''}</div></div></div>`};
   let ov='';
   if(S.phase=='clear'){const D=S.drop,I=D&&RG.ITEM[D.id],nm=i=>RG.CH[rgP(S,i).k].n,local=!RGS.code||RGS.solo;let pick='';
     if(I&&!D.done){if(local)pick=`<div class="row">${btn('거절','rgGiveGo(-1)',RGS.lock)}${btn('1 · '+nm(0),'rgGiveGo(0)',RGS.lock)}${btn('2 · '+nm(1),'rgGiveGo(1)',RGS.lock)}</div>`;
       else pick=RGS.vote?.fl===S.fl?`<p>${RGS.vote.v=='take'?'줍기':'거절'}를 골랐어요. 동료를 기다리는 중…</p>`:`<div class="row">${btn('거절',"rgVoteGo('no')")}${btn('줍기',"rgVoteGo('take')")}</div>`}
     else if(I)pick=`<p>${D.to>=0?`<b>${nm(D.to)}</b>이(가) ${I.n}을(를) 얻었어요.`:'아이템을 두고 가요.'}</p>`;
-    ov=`<div class="rgov"><h2>${S.fl+1}층 돌파</h2>${I?`<div class="rgitem r${I.r}"><i>${I.ic}</i><div><b>${I.n}</b> <em>${I.r}</em><p>${I.d}</p></div></div>${pick}`:''}<p>다음은 ${S.fl+2}층 · ${RG_FLN({fl:S.fl+1})}</p>${RG.FL[S.fl+1]?.b?`<p class="rgboss">${RG.BOSS[RG.FL[S.fl+1].b].d}</p>`:''}${RGS.snap||D&&!D.done?'':local||RGS.host?btn('다음 층으로','rgNextGo()',RGS.lock):'<p>방장이 다음 층으로 내려가요.</p>'}</div>`}
-  if(S.phase=='over'||S.phase=='win'){const R=RG.REWARD(S.cleared);ov=`<div class="rgov ${S.phase}"><h2>${S.phase=='win'?'던전 정복':'모험 실패'}</h2><p>${S.cleared}층까지 돌파</p><p>${user.beta?'베타 계정은 보상이 없어요':RGS.paid?`보상: ${RGS.paid.gold?RGS.paid.gold+'골드':'없음'}${RGS.paid.dia?' + '+RGS.paid.dia+'다이아':''}${RGS.paid.hero?'<br><b class="rghero">새 캐릭터 획득: 용사</b>':''}`:R.gold?'보상 받는 중…':'5층부터 보상이 있어요'}</p>${btn('거점으로','rgLeave()')}</div>`}
-  return rgHall(`<div class="rgtop"><button class="gsbk" onclick="rgQuit()" aria-label="포기">‹</button><b>${S.fl+1} / ${RG.FL.length}층</b><span>${F.b?'👑 '+RG.BOSS[F.b].n:RG_FLN(S)}</span><i>${turnTxt}</i>${rgSnd()}</div>
+    ov=`<div class="rgov"><h2>${S.cleared}층 돌파</h2>${I?`<div class="rgitem r${I.r}"><i>${I.ic}</i><div><b>${I.n}</b> <em>${I.r}</em><p>${I.d}</p></div></div>${pick}`:''}<p>${rgPrisonReady(S)?'다음은 … 어딘가에서 사슬 소리가 들린다':`다음은 ${S.fl+2}층 · ${RG_FLN({fl:S.fl+1})}`}</p>${!rgPrisonReady(S)&&RG.FL[S.fl+1]?.b?`<p class="rgboss">${RG.BOSS[RG.FL[S.fl+1].b].d}</p>`:''}${RGS.snap||D&&!D.done?'':local||RGS.host?btn('다음 층으로','rgNextGo()',RGS.lock):'<p>방장이 다음 층으로 내려가요.</p>'}</div>`}
+  if(S.phase=='over'||S.phase=='win'){const R=RG.REWARD(S.cleared);ov=`<div class="rgov ${S.phase}"><h2>${S.phase=='win'?'던전 정복':'모험 실패'}</h2><p>${S.cleared}층까지 돌파</p><p>${user.beta?'베타 계정은 보상이 없어요':RGS.paid?`보상: ${RGS.paid.gold?RGS.paid.gold+'골드':'없음'}${RGS.paid.dia?' + '+RGS.paid.dia+'다이아':''}${RGS.paid.hero?'<br><b class="rghero">새 캐릭터 획득: 용사</b>':''}${RGS.paid.zenon?'<br><b class="rghero">새 모험가 해금: 제논</b>':''}`:R.gold?'보상 받는 중…':'5층부터 보상이 있어요'}</p>${btn('거점으로','rgLeave()')}</div>`}
+  return rgHall(`<div class="rgtop"><button class="gsbk" onclick="rgQuit()" aria-label="포기">‹</button><b>${S.prison?'제논의 감옥':`${S.fl+1} / ${RG.FL.length}층`}</b><span>${F.b?'👑 '+RG.BOSS[F.b].n:RG_FLN(S)}</span><i>${turnTxt}</i>${rgSnd()}</div>
     ${F.b&&S.phase=='play'?`<p class="rgboss">${RG.BOSS[F.b].d}</p>`:''}${RGS.solo?'<p class="rgsub">동료가 떠나서 혼자 두 모험가를 조작해요.</p>':''}${RGS.view=='battle'&&RGS.note?`<p class="rgsub">${RGS.note}</p>`:''}
-    <div class="rgwrap"><div class="rgbd" id="rgbd">${cells}<div id="rgu"></div><div id="rgfx"></div></div>${ov}</div><div class="rgpns">${panel(0)}${panel(1)}</div>`);
+    <div class="rgwrap ${S.prison?'zjail':''}"><div class="rgbd" id="rgbd">${cells}${S.prison?RG_PZ:''}<div id="rgu"></div><div id="rgfx"></div></div>${ov}</div><div class="rgpns">${panel(0)}${panel(1)}</div>`,S.prison?'zjail':'');
 }
 const RGPOS={};
 function rgPaint(){
   if(scr!='rg')return;const L=$('#rgu');if(!L)return;const S=RGS.snap||RGS.S;if(!S)return;
   const live=new Set();
   for(const q of S.u){if(q.dead)continue;live.add(q.id);let el=L.querySelector(`[data-u="${q.id}"]`);
-    const P=q.side=='p',src=rgSrc(q)||IM.bK,cls=`rgun ${P?'p':'m'} ${q.boss?'boss':''} ${q.elite?'elite':''} ${q.inv?'inv':''} ${P&&S.turn==q.slot&&S.phase=='play'?'now':''}`;
+    const P=q.side=='p',src=rgSrc(q)||IM.bK,cls=`rgun ${P?'p':'m'} ${q.boss||q.flag?'boss':''} ${q.k=='zenon'?'zen':''} ${q.elite?'elite':''} ${q.inv?'inv':''} ${P&&S.turn==q.slot&&S.phase=='play'?'now':''}`;
     const html=`<img src="${src}" alt="">${q.boss==1?`<i class="rgform"><img src="${IM['w'+q.t]}" alt=""></i>`:''}<span class="rghp">${q.boss?`<em>${q.hp}/${q.mhp}</em>`:'<i class="h"></i>'.repeat(q.hp)+(q.sh?'<i class="s"></i>'.repeat(q.sh):'')}</span>`;
     const to=[q.x*12.5,(7-q.y)*12.5];
     if(!el){el=document.createElement('div');el.dataset.u=q.id;L.appendChild(el);const pv=RGPOS[q.id];el.style.left=(pv?pv[0]:to[0])+'%';el.style.top=(pv?pv[1]:to[1])+'%';el.offsetWidth}
@@ -4608,14 +4681,17 @@ function rgEvFx(S,ev){if(!ev)return;
   if(ev.kind=='atk'){RGS.fx.push({t:'slash',x:ev.x,y:ev.y});RGS.fx.push({t:'dmg',x:ev.x,y:ev.y,txt:ev.res=='inv'?'무적':ev.res=='block'?'부적':ev.res=='rise'?'부활':ev.res=='dead'?'쓰러짐':'-1'})}
   if(ev.kind=='shot'){const[x,y]=ev.from,last=ev.cells[ev.cells.length-1]||[x,y],dx=last[0]-x,dy=last[1]-y;RGS.fx.push({t:'ray',x,y,len:Math.hypot(dx,dy)+.5,ang:Math.atan2(-dy,dx)*180/Math.PI});for(const h of ev.hits){const q=S.u.find(u=>u.id==h.id);if(q)RGS.fx.push({t:'dmg',x:q.x,y:q.y,txt:h.res=='inv'?'무적':h.res=='block'?'부적':h.res=='rise'?'부활':h.res=='dead'?'쓰러짐':'-1'})}}
   if(ev.kind=='wave'){const[bx,by]=ev.from,[dx,dy]=ev.dir;RGS.fx.push({t:'cres',x:bx,y:by,dx,dy});for(const[x,y]of ev.cells)RGS.fx.push({t:'wavec',x,y,delay:(Math.abs(x-bx)*Math.abs(dx)+Math.abs(y-by)*Math.abs(dy))*50});for(const h of ev.hits){const q=S.u.find(u=>u.id==h.id);if(q)RGS.fx.push({t:'dmg',x:q.x,y:q.y,delay:(Math.abs(q.x-bx)*Math.abs(dx)+Math.abs(q.y-by)*Math.abs(dy))*62,txt:h.res=='inv'?'무적':h.res=='block'?'부적':h.res=='rise'?'부활':h.res=='dead'?'쓰러짐':'-1'})}}
-  if(ev.kind=='aim')RGS.fx.push({t:'aimfx',x:ev.x,y:ev.y,txt:'조준'});
+  if(ev.kind=='aim'||ev.kind=='zaim')RGS.fx.push({t:'aimfx',x:ev.x,y:ev.y,txt:'조준'});
+  if(ev.kind=='zshot'){RGS.fx.push({t:'zap',x:ev.x,y:ev.y});for(const h of ev.hits){const q=S.u.find(u=>u.id==h.id);if(q)RGS.fx.push({t:'dmg',x:q.x,y:q.y,txt:h.res=='inv'?'무적':h.res=='block'?'부적':h.res=='rise'?'부활':h.res=='dead'?'쓰러짐':'-1'})}}
+  if(ev.kind=='stun'){const q=S.u.find(u=>u.id==ev.who);if(q)RGS.fx.push({t:'aimfx',x:q.x,y:q.y,txt:'마비'})}
+  if(ev.flag)RGS.fx.push({t:'heal',x:ev.x,y:ev.y,txt:'…찰칵'});
   if(ev.ult)for(const f of ev.fx){const q=S.u.find(u=>u.id==f.id);if(q)RGS.fx.push({t:f.t=='fail'?'dmg':'heal',x:q.x,y:q.y,txt:{heal:'+1',rise:'부활',push:'밀려남',fail:'부활 실패'}[f.t]})}
   if(ev.ult&&!ev.fx.length){const q=S.u.find(u=>u.id==ev.who);if(q)RGS.fx.push({t:'heal',x:q.x,y:q.y,txt:RG.CH[ev.ult].un})}
 }
 const rgClone=S=>JSON.parse(JSON.stringify(S));
 // 몬스터 턴: 한 마리씩 보여 주기 (건너뛸 수 없음)
 function rgMonSnaps(S){const snaps=[],T=rgClone(S);rgMonTurn(T,ev=>snaps.push({S:rgClone(T),ev}));return{snaps,final:T}}
-async function rgPlay(snaps,final){RGS.lock=true;for(const s of snaps){await sleep(380);RGS.snap=s.S;rgEvFx(s.S,s.ev);draw();rgPaint();await sleep(s.ev.kind=='aim'||s.ev.kind=='shot'||s.ev.kind=='wave'?700:420)}await sleep(200);RGS.snap=null;RGS.S=final;RGS.lock=false;draw();rgPaint();rgAfterView()}
+async function rgPlay(snaps,final){RGS.lock=true;for(const s of snaps){await sleep(380);RGS.snap=s.S;rgEvFx(s.S,s.ev);draw();rgPaint();await sleep(s.ev.kind=='aim'||s.ev.kind=='shot'||s.ev.kind=='wave'||s.ev.kind=='zaim'||s.ev.kind=='zshot'?700:420)}await sleep(200);RGS.snap=null;RGS.S=final;RGS.lock=false;draw();rgPaint();rgAfterView()}
 async function rgTap(x,y){const S=RGS.S;if(RGS.lock||!S||!RGS.mine.includes(S.turn))return;const slot=S.turn,ev=rgAct(S,slot,x,y);if(!ev)return;rgEvFx(S,ev);await rgAdvance()}
 async function rgUltGo(i){const S=RGS.S;if(RGS.lock||!S)return;const ev=rgUlt(S,i);if(!ev)return;rgEvFx(S,ev);draw();rgPaint();rgPush({ev})}
 async function rgWaitGo(i){const S=RGS.S;if(RGS.lock||!S)return;if(!rgWait(S,i))return;await rgAdvance()}
@@ -4629,11 +4705,11 @@ function rgNextGo(){const S=RGS.S;if(!S||S.phase!='clear'||RGS.lock||RGS.code&&!
 function rgAfterView(){const S=RGS.S;if(S&&(S.phase=='over'||S.phase=='win'))rgFinish();if(S&&S.phase=='play'&&S.turn==2&&!RGS.lock&&!RGS.snap&&(!RGS.code||RGS.solo||RGS.host))rgAdvance()}
 // 보상: 런이 끝날 때 한 번
 async function rgFinish(){if(RGS.paid||RGS.paying||user.beta)return;RGS.paying=1;const S=RGS.S;
-  try{const r=await api({a:'rogueend',ticket:RGS.ticket,cleared:S.cleared});RGS.paid=r.reward||{gold:0};if(r.user)user=r.user}catch{RGS.paid={gold:0}}draw();rgPaint()}
+  try{const r=await api({a:'rogueend',ticket:RGS.ticket,cleared:S.cleared,zenon:S.zwin?1:0});RGS.paid=r.reward||{gold:0};if(r.user)user=r.user}catch{RGS.paid={gold:0}}draw();rgPaint()}
 async function rgTicket(){if(user.beta)return;try{const r=await api({a:'roguestart'});RGS.ticket=r.ticket||null}catch{RGS.ticket=null}}
 async function rgStart(){if(!RGS.pick[0]||!RGS.pick[1])return;RGS.S=rgNew(RGS.pick);RGS.mine=[0,1];RGS.view='battle';RGS.code=null;RGS.paid=null;RGS.paying=0;for(const k in RGPOS)delete RGPOS[k];rgTicket();draw();rgPaint();window.scrollTo?.(0,0)}
-function rgStartAt(f){if(!user.beta)return;rgStart();const S=RGS.S;if(!S)return;S.fl=f-1;S.cleared=f-1;rgFloor(S);draw();rgPaint()} // 베타 전용: 보스 층으로 바로
-function rgPick(k){
+function rgStartAt(f){if(!user.beta)return;rgStart();const S=RGS.S;if(!S)return;if(f=='z'){S.fl=4;S.cleared=5;S.prison=true}else{S.fl=f-1;S.cleared=f-1}rgFloor(S);draw();rgPaint()} // 베타 전용: 보스 층으로 바로
+function rgPick(k){if(!rgOwn(k))return;
   if(RGS.view=='room'){const i=RGS.host?0:1;if(RGS.pick[1-i]==k)return;RGS.pick[i]=k;rgSend({u:{[RGS.host?'pw':'pb']:k}});draw();return}
   if(RGS.pick[1-RGS.sel]==k)return;RGS.pick[RGS.sel]=k;if(!RGS.pick[1-RGS.sel])RGS.sel=1-RGS.sel;draw()}
 function rgQuit(){const S=RGS.S;if(!S||S.phase!='play'){rgLeave();return}if(!confirm('모험을 포기할까요? 지금까지 깬 층의 보상을 받아요.'))return;S.phase='over';rgPush({});draw();rgPaint();rgFinish()}
