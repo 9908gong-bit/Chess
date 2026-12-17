@@ -1908,7 +1908,7 @@ body.lbv{background:#060a1e url(ui/lobby.webp) center top/cover no-repeat fixed}
 .rgun img{width:82%;height:82%;filter:drop-shadow(0 3px 3px #000)}
 .rgun.m img{filter:drop-shadow(0 0 4px #b05cff88) drop-shadow(0 3px 3px #000)}
 .rgun.elite img{filter:drop-shadow(0 0 6px #ff4d5e) drop-shadow(0 3px 3px #000)}
-.rgun.boss img{width:96%;height:96%;filter:drop-shadow(0 0 8px #ff2b3d) drop-shadow(0 0 3px #ffd36b)}
+.rgun.boss{z-index:2}.rgun.boss>img{width:122%;height:122%;max-width:none;margin-top:-26%;filter:drop-shadow(0 0 3px #ff2b3d99) drop-shadow(0 2px 2px #000)}.rgun.boss .rghp{top:-30%}
 .rgun .crown{position:absolute;top:-8px;font-size:12px;font-style:normal}
 .rgun.now::before{content:'';position:absolute;inset:6%;border-radius:50%;box-shadow:0 0 0 2px #ffd36b,0 0 12px #ffd36b88}
 .rgun.inv img{opacity:.55;filter:drop-shadow(0 0 6px #7fe0ff)}
@@ -1943,6 +1943,7 @@ body.lbv{background:#060a1e url(ui/lobby.webp) center top/cover no-repeat fixed}
 #rgfx{overflow:hidden}
 .rgfxe.hatch{left:0!important;top:35%!important;width:100%;height:30%;font-size:22px;color:#ffe46a;text-shadow:0 0 12px #ff8a3d,0 0 4px #000;animation:rghat 1.8s forwards}@keyframes rghat{0%{opacity:0;transform:scale(.5)}20%{opacity:1;transform:scale(1.1)}80%{opacity:1}100%{opacity:0}}
 .rgwarp{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:6px 0}.rgwarp button{padding:8px 0;min-height:0;font-size:14px}
+.rgun .rgform{position:absolute;right:-4%;bottom:-2%;width:44%;height:44%;border-radius:50%;background:#1a1424;border:1px solid #ffd36b;display:flex;align-items:center;justify-content:center;box-shadow:0 0 6px #ffd36b88}.rgun .rgform img{width:80%!important;height:80%!important;filter:none!important}
 .gsc.gsrg{background:linear-gradient(100deg,#1a1622f2,#0a0a10f2);border-color:#8f7cc8}
 
 .mixc{display:block;margin:-2px auto 2px;padding:1px 8px;width:max-content;max-width:100%;border-radius:8px;background:#2f6a1e;color:#fff;font-size:11px;font-weight:700;box-shadow:0 0 0 1px #7aff5a88}
@@ -4428,7 +4429,7 @@ const RGIM={};{
   RGIM.boss4=art(['.......h','......hh','.......h','...aaaaa','..offfff','..ofrfff','..offfff','...offff','.ahhhhhh','..offfff','..offffa','..offffs','..offffs','.offfffs','offffffs','oooooooo'],PB);
   for(const t of'NRB'){const g=['h.....','hh....',...SH[t]];const i=g.findIndex((r,j)=>j>3&&r.includes('of'));if(i>0)g[i]=g[i].replace('of','or');RGIM['boss1'+t]=art(g,PB)}
 }
-const rgSrc=q=>q.side=='p'?RGIM[q.k]:q.boss==1?RGIM['boss1'+q.t]:q.boss?RGIM['boss'+q.boss]:IM['b'+q.t];
+const rgSrc=q=>q.side=='p'?RGIM[q.k]:q.boss?`ui/rgb_boss${q.boss}.webp`:IM['b'+q.t];
 
 /* 던전 브금: 거점·전투 화면에서 반복 재생, 브금 끄기 설정을 따름 */
 const RGM={a:null,on:false,fade:0};
@@ -4487,7 +4488,7 @@ function rgPaint(){
   const live=new Set();
   for(const q of S.u){if(q.dead)continue;live.add(q.id);let el=L.querySelector(`[data-u="${q.id}"]`);
     const P=q.side=='p',src=rgSrc(q)||IM.bK,cls=`rgun ${P?'p':'m'} ${q.boss?'boss':''} ${q.elite?'elite':''} ${q.inv?'inv':''} ${P&&S.turn==q.slot&&S.phase=='play'?'now':''}`;
-    const html=`<img src="${src}" alt=""><span class="rghp">${q.boss?`<em>${q.hp}/${q.mhp}</em>`:'<i class="h"></i>'.repeat(q.hp)+(q.sh?'<i class="s"></i>'.repeat(q.sh):'')}</span>`;
+    const html=`<img src="${src}" alt="">${q.boss==1?`<i class="rgform"><img src="${IM['w'+q.t]}" alt=""></i>`:''}<span class="rghp">${q.boss?`<em>${q.hp}/${q.mhp}</em>`:'<i class="h"></i>'.repeat(q.hp)+(q.sh?'<i class="s"></i>'.repeat(q.sh):'')}</span>`;
     const to=[q.x*12.5,(7-q.y)*12.5];
     if(!el){el=document.createElement('div');el.dataset.u=q.id;L.appendChild(el);const pv=RGPOS[q.id];el.style.left=(pv?pv[0]:to[0])+'%';el.style.top=(pv?pv[1]:to[1])+'%';el.offsetWidth}
     if(el.className!=cls)el.className=cls;if(el.dataset.h!=html){el.innerHTML=html;el.dataset.h=html}
