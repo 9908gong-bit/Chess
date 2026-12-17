@@ -57,7 +57,7 @@ function rgNew(picks){
 }
 // 층 시작: 플레이어 D1·E1, 쓰러진 캐릭터는 하트 1로 부활, 방패는 다시 채움
 function rgFloor(S){
-  const F=S.prison?{b:5}:RG.FL[S.fl];S.u=S.u.filter(q=>q.side=='p');S.aim=null;S.zaim=null;S.zrem=[];S.zoff=false;S.bossStep=0;S.turn=0;S.phase='play';
+  const F=S.prison?{b:5}:RG.FL[S.fl];S.u=S.u.filter(q=>q.side=='p');S.aim=null;S.zaim=null;S.zrem=[];S.zoff=false;S.bossStep=0;S.mt=0;S.turn=0;S.phase='play';
   for(const p of S.u){p.x=3+p.slot;p.y=0;if(p.dead){p.dead=false;p.hp=1}p.sh=p.item=='shield'?Math.max(p.sh,p.msh):p.msh;p.inv=false;p.wide=0;p.skip=false;p.smoke=p.item=='smoke'?2:0;p.thunder=0;p.para=false;p.rose=0}S.drop=null;S.hatch=0
   const free=(noDE)=>{const c=[];for(let y=6;y<8;y++)for(let x=0;x<8;x++)if(!rgAt(S,x,y)&&!(noDE&&(x==3||x==4)))c.push([x,y]);return c};
   const put=(t,o,noDE)=>{const c=free(noDE);const[x,y]=c[rgR(c.length)];S.u.push({id:S.nid++,side:'m',t,x,y,dead:false,...o})};
@@ -208,6 +208,7 @@ function rgNext(S){if(S.phase!='clear'||S.drop&&!S.drop.done)return;
 const rgDist=(a,b)=>Math.max(Math.abs(a.x-b.x),Math.abs(a.y-b.y));
 function rgMonTurn(S,on){
   const evs=[];if(S.turn!=2||S.phase!='play')return evs;
+  S.mt=(S.mt||0)+1;S.cap=0; // 몬스터 차례 번호(층마다 1부터), 이번 차례 잡몹 공격 수
   const mons=S.u.filter(q=>q.side=='m'&&!q.dead).sort((a,b)=>(b.boss?1:0)-(a.boss?1:0)||a.y-b.y||a.x-b.x);
   for(const m of mons){if(m.dead||m.flag)continue;if(S.u.every(q=>q.side!='p'||q.dead))break;
     if(rgBlocks(S).thun.has(m.x+','+m.y)){const ev={who:m.id,kind:'stun'};evs.push(ev);if(on)on(ev);continue} // 뇌신: 마비 블럭 안
@@ -237,19 +238,38 @@ function rgRose(S,ev,m){const fx=[];
     if(!ok){const c=[];for(let y=0;y<8;y++)for(let x=0;x<8;x++)if(!rgAt(S,x,y))c.push([x,y]);if(!c.length){a.rose--;continue}[a.x,a.y]=c[rgR(c.length)]}
     a.dead=false;a.hp=1;fx.push({id:a.id,t:'rise'})}
   return fx.length?{kind:'rose',fx}:null}
+// 잡몹 성향: 룩 돌격 / 비숍 치고 빠지기 / 나이트 기습 / 퀸 첫 턴 대기 후 돌격+위험하면 한 번 물러남
+// 한 차례에 공격하는 잡몹은 최대 2마리 (보스·퀸 제외)
+const RG_CAP=2;
+function rgThreat(S,m,x,y){const ox=m.x,oy=m.y;m.x=x;m.y=y;let t=false;
+  for(const p of S.u){if(p.side!='p'||p.dead)continue;if(rgActs(S,p).some(a=>a.kind=='atk'&&a.tx==x&&a.ty==y)){t=true;break}}
+  m.x=ox;m.y=oy;return t}
 function rgMonOne(S,m){
   if(m.boss==2)return rgSnipe(S,m);
   if(m.boss==4)return rgHero(S,m);
   if(m.boss==5)return rgZenon(S,m);
-  const acts=rgActs(S,m),ps=S.u.filter(q=>q.side=='p'&&!q.dead);
+  const acts=rgActs(S,m),ps=S.u.filter(q=>q.side=='p'&&!q.dead);if(!ps.length)return null;
+  const T=m.boss?'boss':m.t,free=m.boss||T=='Q';
+  if(T=='Q'&&S.mt<=1)return null; // 퀸: 층의 첫 차례는 지켜봄
+  const moves=acts.filter(a=>a.kind=='move'),near=(x,y)=>Math.min(...ps.map(p=>Math.max(Math.abs(p.x-x),Math.abs(p.y-y))));
+  // 물러나기: 2칸 이내에서 모험가와 가장 멀어지는 칸 (못 멀어지면 그 자리)
+  const back=()=>{let best=null,bd=near(m.x,m.y);for(const a of moves){if(Math.max(Math.abs(a.x-m.x),Math.abs(a.y-m.y))>2)continue;const d=near(a.x,a.y)+rgRand()*.3;if(d>bd){bd=d;best=a}}return best?rgDo(S,m,best):null};
+  // 물러난 다음 차례 (비숍은 항상, 퀸은 위험할 때만)
+  if(m.ret){m.ret=0;if(T=='B'||T=='Q'&&rgThreat(S,m,m.x,m.y))return back()}
   const atks=acts.filter(a=>a.kind=='atk').map(a=>({a,o:rgAt(S,a.tx,a.ty)})).filter(v=>!rgSafe(v.o));
-  if(atks.length){atks.sort((u,v)=>(rgWouldKill(v.o)-rgWouldKill(u.o))||(u.o.hp+u.o.sh)-(v.o.hp+v.o.sh)||rgR(3)-1);const ev=rgDo(S,m,atks[0].a);return ev}
-  const moves=acts.filter(a=>a.kind=='move');if(!moves.length||!ps.length)return null;
-  // 가까이 다가가되, 다음 턴에 공격할 수 있는 칸을 조금 더 선호
+  if(atks.length&&(free||S.cap<RG_CAP)){atks.sort((u,v)=>(rgWouldKill(v.o)-rgWouldKill(u.o))||(u.o.hp+u.o.sh)-(v.o.hp+v.o.sh)||rgR(3)-1);
+    if(!free)S.cap++;if(T=='B'||T=='Q')m.ret=1;m.wait=0;return rgDo(S,m,atks[0].a)}
+  if(!moves.length)return null;
+  // 다가가기 점수: 가까울수록, 다음 턴에 칠 수 있는 칸일수록 좋음
+  const score=a=>{const ox=m.x,oy=m.y;m.x=a.x;m.y=a.y;const d=Math.min(...ps.map(p=>rgDist(m,p))),hit=rgActs(S,m).some(v=>v.kind=='atk');m.x=ox;m.y=oy;return{d,hit}};
+  if(T=='N'){ // 나이트: 위험하면 한 번 피하고(연달아 도망은 안 함), 덮칠 수 있는 칸이 있으면 들어감(안전한 칸 먼저). 2번 기다리면 그냥 다가감
+    const safe=moves.filter(a=>!rgThreat(S,m,a.x,a.y));
+    if(!m.fled&&rgThreat(S,m,m.x,m.y)&&safe.length){m.fled=1;let b=null,bs=1e9;for(const a of safe){const s=score(a).d+rgRand()*.6;if(s<bs){bs=s;b=a}}return rgDo(S,m,b)}
+    m.fled=0;const pounce=moves.filter(a=>score(a).hit),ps2=pounce.filter(a=>safe.includes(a));
+    if(pounce.length){m.wait=0;const L=ps2.length?ps2:pounce;return rgDo(S,m,L[rgR(L.length)])}
+    if((m.wait=(m.wait||0)+1)<=2)return null}
   let best=null,bs=1e9;
-  for(const a of moves){const ox=m.x,oy=m.y;m.x=a.x;m.y=a.y;
-    const d=Math.min(...ps.map(p=>rgDist(m,p))),threat=rgActs(S,m).some(v=>v.kind=='atk')?-2:0;
-    m.x=ox;m.y=oy;const s=d+threat+rgRand()*.6;if(s<bs){bs=s;best=a}}
+  for(const a of moves){const {d,hit}=score(a),s=d+(hit?-2:0)+rgRand()*.6;if(s<bs){bs=s;best=a}}
   return best?rgDo(S,m,best):null;
 }
 // 10층 보스: 조준 → 다음 턴 관통 사격
