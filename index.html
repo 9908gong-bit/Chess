@@ -4517,8 +4517,8 @@ const rgSrc=q=>q.side=='p'?RGIM[q.k]:q.boss?`ui/rgb_boss${q.boss}.webp`:IM['b'+q
 
 /* 던전 브금: 거점·전투 화면에서 반복 재생, 브금 끄기 설정을 따름 */
 const RGM={a:null,on:false,fade:0,src:''};
-// 층에 맞는 곡: 5층 광대·10층 저격수·20층 용사는 전용 브금, 나머지는 던전 브금
-const RG_BOSS_BGM={1:'rg_jester.mp3',2:'rg_sniper.mp3',4:'rg_hero.mp3'}; // 보스별 전용 브금
+// 층에 맞는 곡: 보스 층(5·10·15·20)은 전용 브금, 나머지는 던전 브금
+const RG_BOSS_BGM={1:'rg_jester.mp3',2:'rg_sniper.mp3',3:'rg_queen.mp3',4:'rg_hero.mp3'}; // 보스별 전용 브금
 function rgTrack(){const S=RGS.S,b=RGS.view=='battle'&&S&&S.phase=='play'&&RG.FL[S.fl]?.b;return RG_BOSS_BGM[b]||'dungeon.mp3'}
 function rgBgm(){const want=scr=='rg'&&!bgmMuted(),src=want?rgTrack():RGM.src;if(want==RGM.on&&src==RGM.src)return;
   const swap=want&&RGM.on&&src!=RGM.src;RGM.on=want;
