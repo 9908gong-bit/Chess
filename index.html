@@ -4293,7 +4293,7 @@ const RG={
   // 아이템: 캐릭터 1명당 1개. w = 뜬 아이템이 어떤 것일지 정하는 가중치
   ITEM:{
     branch:{n:'나뭇가지',r:'R',ic:'🌿',w:50,d:'행동을 2번 할 수 있어요. 대신 그다음 자신의 차례는 건너뛰어요.'},
-    shield:{n:'최고의 방패',r:'SR',ic:'🛡️',w:30,d:'자신의 차례가 3번 올 때마다 방패 1개를 얻어요. 다음 층으로 가도 방패가 유지돼요.'},
+    shield:{n:'최고의 방패',r:'SR',ic:'🛡️',w:30,d:'자신의 차례가 3번 올 때마다 방패 1개를 얻어요 (최대 3개까지). 다음 층으로 가도 방패가 유지돼요.'},
     wheel:{n:'오래된 수레바퀴',r:'SSR',ic:'🛞',w:15,d:'행동을 2번 할 수 있어요.'},
     egg:{n:'드래곤 알',r:'UR',ic:'🥚',w:5,d:'다음 층에 들어가는 즉시 부화하고 사라져요. 모든 잡몹을 없애고, 중간 보스의 체력을 1로, 보스의 체력을 절반으로 만들어요.'},
   },
@@ -4455,7 +4455,7 @@ function rgMonTurn(S,on){
 function rgTurnStart(S){
   for(let guard=0;guard<3&&S.turn<2;guard++){const p=rgP(S,S.turn);if(p.inv)p.inv=false;
     if(p.skip){p.skip=false;if(p.wide)p.wide--;S.turn=rgFirst(S,S.turn+1);continue} // 나뭇가지: 이번 차례 건너뜀
-    p.tc=(p.tc||0)+1;if(p.item=='shield'&&p.tc%3==0)p.sh++;
+    p.tc=(p.tc||0)+1;if(p.item=='shield'&&p.tc%3==0&&p.sh<p.msh+3)p.sh++; // 최고의 방패: 아이템으로 얻는 방패는 최대 3개
     S.dbl=p.item=='wheel'||p.item=='branch';S.acts=S.dbl?2:1;return}
 }
 function rgMonOne(S,m){
