@@ -430,13 +430,13 @@ exports.handle=async function(m,req,kick){
   if(a=='roguestart'){ // 던전(로그라이크): 런 하나에 보상 한 번
     const ticket=crypto.randomBytes(12).toString('hex');rogueGames.set(c.u.id,{ticket,at:Date.now()});return{ticket};
   }
-  if(a=='rogueend'){ // 깬 층 수 기준 보상: 5~9층 300, 10~14층 500, 15층 1000골드+100다이아 (층마다 최소 시간 확인)
+  if(a=='rogueend'){ // 깬 층 수 기준 보상: 5~9층 300, 10~14층 500, 15~18층 1000골드+100다이아, 20층 도달 시 합산 1800골드+100다이아 (층마다 최소 시간 확인)
     const g=rogueGames.get(c.u.id);
     if(!g||g.ticket!==m.ticket)return{reward:{gold:0}};
     rogueGames.delete(c.u.id);
-    const n=Math.max(0,Math.min(15,Math.floor(+m.cleared||0)));
+    const n=Math.max(0,Math.min(20,Math.floor(+m.cleared||0)));
     if(Date.now()-g.at<n*8000)return{reward:{gold:0}};
-    const R=n>=15?{gold:1000,dia:100}:n>=10?{gold:500}:n>=5?{gold:300}:{gold:0};
+    const R=n>=19?{gold:1800,dia:100}:n>=15?{gold:1000,dia:100}:n>=10?{gold:500}:n>=5?{gold:300}:{gold:0};
     if(R.gold)await reward(c.u.id,R.gold);
     if(R.dia)await q('UPDATE users SET dia=COALESCE(dia,0)+$2 WHERE id=$1',[c.u.id,R.dia]);
     for(const[k,x]of cache)if(x.u.id==c.u.id)cache.delete(k);
