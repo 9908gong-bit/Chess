@@ -4432,12 +4432,17 @@ const RGIM={};{
 const rgSrc=q=>q.side=='p'?RGIM[q.k]:q.boss?`ui/rgb_boss${q.boss}.webp`:IM['b'+q.t];
 
 /* 던전 브금: 거점·전투 화면에서 반복 재생, 브금 끄기 설정을 따름 */
-const RGM={a:null,on:false,fade:0};
-function rgBgm(){const want=scr=='rg'&&!bgmMuted();if(want==RGM.on)return;RGM.on=want;
-  if(!RGM.a){try{RGM.a=new Audio('dungeon.mp3');RGM.a.loop=true;RGM.a.preload='auto';RGM.a.volume=0}catch{return}}
-  const a=RGM.a,to=want?Math.min(1,.55*CFG.bgmVol):0,from=a.volume,t0=Date.now();clearInterval(RGM.fade);
-  if(want){const go=()=>a.play().catch(()=>{const f=()=>{document.removeEventListener('pointerdown',f,true);if(RGM.on)a.play().catch(()=>{})};document.addEventListener('pointerdown',f,true)});go()}
-  RGM.fade=setInterval(()=>{const k=Math.min(1,(Date.now()-t0)/1500);try{a.volume=from+(to-from)*k}catch{}if(k>=1){clearInterval(RGM.fade);if(!RGM.on)a.pause()}},50)}
+const RGM={a:null,on:false,fade:0,src:''};
+// 층에 맞는 곡: 5층 광대는 전용 브금, 나머지는 던전 브금
+function rgTrack(){const S=RGS.S;if(RGS.view=='battle'&&S&&S.phase=='play'&&RG.FL[S.fl]?.b==1)return'rg_jester.mp3';return'dungeon.mp3'}
+function rgBgm(){const want=scr=='rg'&&!bgmMuted(),src=want?rgTrack():RGM.src;if(want==RGM.on&&src==RGM.src)return;
+  const swap=want&&RGM.on&&src!=RGM.src;RGM.on=want;
+  const fadeTo=(a,to,ms,done)=>{const from=a.volume,t0=Date.now();clearInterval(RGM.fade);RGM.fade=setInterval(()=>{const k=Math.min(1,(Date.now()-t0)/ms);try{a.volume=from+(to-from)*k}catch{}if(k>=1){clearInterval(RGM.fade);done&&done()}},50)};
+  const start=()=>{if(!RGM.a||RGM.src!=src){try{if(RGM.a)RGM.a.pause();RGM.a=new Audio(src);RGM.a.loop=true;RGM.a.preload='auto';RGM.a.volume=0;RGM.src=src}catch{return}}
+    const a=RGM.a;a.play().catch(()=>{const f=()=>{document.removeEventListener('pointerdown',f,true);if(RGM.on)a.play().catch(()=>{})};document.addEventListener('pointerdown',f,true)});fadeTo(a,Math.min(1,.55*CFG.bgmVol),1500)};
+  if(!want){if(RGM.a)fadeTo(RGM.a,0,1500,()=>{if(!RGM.on)RGM.a.pause()});return}
+  if(swap&&RGM.a){fadeTo(RGM.a,0,700,start);return}
+  start()}
 function rgBgmToggle(){try{localStorage.setItem('bgm',bgmMuted()?'on':'off')}catch{}rgBgm();draw()}
 const rgSnd=()=>`<button class="rgsnd" onclick="rgBgmToggle()" aria-label="브금">${bgmMuted()?'🔇':'🔊'}</button>`;
 /* ===== 로그라이크 모드 화면 ===== */
