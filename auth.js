@@ -94,6 +94,7 @@ async function setup(){
   await q('ALTER TABLE users ADD COLUMN IF NOT EXISTS rune text');
   await q('ALTER TABLE users ADD COLUMN IF NOT EXISTS dia integer DEFAULT 0');await q('ALTER TABLE users ADD COLUMN IF NOT EXISTS skins text');await q('ALTER TABLE users ADD COLUMN IF NOT EXISTS skinon text');
   await q('ALTER TABLE users ADD COLUMN IF NOT EXISTS ws integer NOT NULL DEFAULT 0');
+  await q('ALTER TABLE users ADD COLUMN IF NOT EXISTS xtal integer NOT NULL DEFAULT 0');await q('ALTER TABLE users ADD COLUMN IF NOT EXISTS rgrunes text');await q('ALTER TABLE users ADD COLUMN IF NOT EXISTS rgdex text'); // 던전: 크리스탈, 던전 룬, 도감
   for(const r of await q('SELECT nick FROM users WHERE nick IS NOT NULL'))nicks.add(r.nick.toLowerCase());
   for(const r of await q('SELECT id FROM users WHERE nick IS NULL'))await randNick(r.id);
   if(!gmId)return console.log('GM_ID가 없어 GM 계정을 만들지 않았습니다.');
@@ -224,7 +225,13 @@ const ready=()=>started||(started=setup().catch(e=>{started=null;throw e}));
 if(db){ready().then(rollover).then(ladderInit).catch(e=>console.error('DB 준비 실패',e.message));setInterval(()=>ready().then(rollover).then(ladderTick).catch(e=>console.error('시즌·래더 처리 실패',e.message)),60000)}
 
 const list=u=>u.chars?u.chars.split(',').map(Number):[];
-const pub=u=>({id:u.id,runes:runeList(u),rune:u.rune||'',runePrice:RUNE_PRICE,tag:u.tag||null,daily:dlyBadge(u),nick:u.nick||'',nfree:u.nick_free!==false,ntix:u.nick_tix||0,role:u.role,coins:u.coins,chars:list(u),all:BETA||u.role=='gm',price:PRICE,streak:u.streak||0,eligible:!!u.shadow,over:Date.now()>=LIMIT_END,open9:Date.now()>=OPEN9,open10:Date.now()>=OPEN10,over10:Date.now()>=END10,over9:Date.now()>=END9,bn:u.bolt_n||0,ba:u.bolt_a||0,bnok:!!u.bolt_nok,baok:!!u.bolt_aok,banned:u.banned,reason:u.reason,keys:u.keys||0,bossOver:Date.now()>=BOSS_END,rel:relMs,dia:u.dia||0,diaRate:[DIA_BUY,DIA_SELL],skins:jsonL(u.skins),skinOn:jsonO(u.skinon),skinPrice:Object.fromEntries(Object.entries(SKINS).map(([k,v])=>[k,v.price]))});
+// 던전 룬 가격(크리스탈)·크리스탈 교환 비율. 도감 키는 짧은 영문만 받음
+const RG_RUNE_PRICE={hp:6,guard:3,awake:10,mend:6,counter:5,loot:4,luck:7,dash:8},XTAL_DIA=50;
+const rgDexMerge=(old,d)=>{const o={seen:{},kill:{},got:{},...old},ok=k=>/^[a-zA-Z0-9]{1,12}$/.test(k);if(!d||typeof d!='object')return o;
+  for(const[k,v]of Object.entries(d.seen||{}).slice(0,40))if(ok(k)){const f=Math.max(1,Math.min(20,Math.floor(+v||1)));o.seen[k]=o.seen[k]?Math.min(o.seen[k],f):f}
+  for(const[k,v]of Object.entries(d.kill||{}).slice(0,40))if(ok(k))o.kill[k]=(o.kill[k]||0)+Math.max(0,Math.min(300,Math.floor(+v||0)));
+  for(const k of Object.keys(d.got||{}).slice(0,40))if(ok(k))o.got[k]=1;return o};
+const pub=u=>({id:u.id,xtal:u.xtal||0,xtalDia:XTAL_DIA,rgRunes:jsonL(u.rgrunes),rgRunePrice:RG_RUNE_PRICE,rgDex:jsonO(u.rgdex),runes:runeList(u),rune:u.rune||'',runePrice:RUNE_PRICE,tag:u.tag||null,daily:dlyBadge(u),nick:u.nick||'',nfree:u.nick_free!==false,ntix:u.nick_tix||0,role:u.role,coins:u.coins,chars:list(u),all:BETA||u.role=='gm',price:PRICE,streak:u.streak||0,eligible:!!u.shadow,over:Date.now()>=LIMIT_END,open9:Date.now()>=OPEN9,open10:Date.now()>=OPEN10,over10:Date.now()>=END10,over9:Date.now()>=END9,bn:u.bolt_n||0,ba:u.bolt_a||0,bnok:!!u.bolt_nok,baok:!!u.bolt_aok,banned:u.banned,reason:u.reason,keys:u.keys||0,bossOver:Date.now()>=BOSS_END,rel:relMs,dia:u.dia||0,diaRate:[DIA_BUY,DIA_SELL],skins:jsonL(u.skins),skinOn:jsonO(u.skinon),skinPrice:Object.fromEntries(Object.entries(SKINS).map(([k,v])=>[k,v.price]))});
 const jsonL=t=>{try{const v=JSON.parse(t||'[]');return Array.isArray(v)?v:[]}catch{return[]}},jsonO=t=>{try{const v=JSON.parse(t||'{}');return v&&typeof v=='object'&&!Array.isArray(v)?v:{}}catch{return{}}};exports.skinOn=u=>jsonO(u.skinon);
 const owns=(u,ch)=>BETA||u.role=='gm'||ch==7||list(u).includes(ch);
 function limited(key,max){const now=Date.now();let t=tries.get(key);if(!t||t.until<now)tries.set(key,t={n:0,until:now+300000});return ++t.n>max}
@@ -431,8 +438,9 @@ exports.handle=async function(m,req,kick){
     const ticket=crypto.randomBytes(12).toString('hex');rogueGames.set(c.u.id,{ticket,at:Date.now()});return{ticket};
   }
   if(a=='rogueend'){ // 깬 층 수 기준 보상: 5~9층 300, 10~14층 500, 15~18층 1000골드+100다이아, 20층 도달 시 합산 1800골드+100다이아 (층마다 최소 시간 확인)
+    if(m.dex){const[u0]=await q('SELECT rgdex FROM users WHERE id=$1',[c.u.id]);await q('UPDATE users SET rgdex=$2 WHERE id=$1',[c.u.id,JSON.stringify(rgDexMerge(jsonO(u0?.rgdex),m.dex))])} // 도감은 보상과 상관없이 기록
     const g=rogueGames.get(c.u.id);
-    if(!g||g.ticket!==m.ticket)return{reward:{gold:0}};
+    if(!g||g.ticket!==m.ticket){for(const[k,x]of cache)if(x.u.id==c.u.id)cache.delete(k);return{reward:{gold:0},user:pub((await q('SELECT * FROM users WHERE id=$1',[c.u.id]))[0])}}
     rogueGames.delete(c.u.id);
     const n=Math.max(0,Math.min(20,Math.floor(+m.cleared||0)));
     if(Date.now()-g.at<n*8000)return{reward:{gold:0}};
@@ -471,6 +479,13 @@ exports.handle=async function(m,req,kick){
   if(a=='skinset'){const ch=Number(m.ch),id=m.id?String(m.id):'';const[u]=await q('SELECT * FROM users WHERE id=$1',[c.u.id]);if(!Number.isInteger(ch)||ch<0||ch>=PRICE.length)return{err:'잘못된 캐릭터예요.'};
     if(id&&(!SKINS[id]||SKINS[id].ch!==ch||!jsonL(u.skins).includes(id)&&u.role!='gm'))return{err:'가지고 있지 않은 스킨이에요.'};const o=jsonO(u.skinon);if(id)o[ch]=id;else delete o[ch];
     await q('UPDATE users SET skinon=$2 WHERE id=$1',[c.u.id,JSON.stringify(o)]);for(const[k,x]of cache)if(x.u.id==c.u.id)cache.delete(k);return{user:pub((await q('SELECT * FROM users WHERE id=$1',[c.u.id]))[0])}}
+  if(a=='xtalbuy'){const n=Math.floor(+m.n||0);if(!(n>=1&&n<=100))return{err:'1~100개까지 바꿀 수 있어요.'};const cost=n*XTAL_DIA; // 다이아 → 크리스탈
+    const done=await q('UPDATE users SET dia=COALESCE(dia,0)-$2,xtal=COALESCE(xtal,0)+$3 WHERE id=$1 AND COALESCE(dia,0)>=$2 RETURNING id',[c.u.id,cost,n]);if(!done.length)return{err:'다이아가 부족해요.'};
+    for(const[k,x]of cache)if(x.u.id==c.u.id)cache.delete(k);return{user:pub((await q('SELECT * FROM users WHERE id=$1',[c.u.id]))[0])}}
+  if(a=='rgrunebuy'){const id=String(m.id||''),price=RG_RUNE_PRICE[id];if(!price)return{err:'없는 룬이에요.'}; // 던전 룬 (크리스탈)
+    const[u]=await q('SELECT * FROM users WHERE id=$1',[c.u.id]),l=jsonL(u.rgrunes);if(l.includes(id))return{err:'이미 가진 룬이에요.'};
+    const done=await q('UPDATE users SET xtal=COALESCE(xtal,0)-$2,rgrunes=$3 WHERE id=$1 AND COALESCE(xtal,0)>=$2 AND COALESCE(rgrunes,\'\')=COALESCE($4,\'\') RETURNING id',[c.u.id,price,JSON.stringify([...l,id]),u.rgrunes]);if(!done.length)return{err:'크리스탈이 부족해요.'};
+    for(const[k,x]of cache)if(x.u.id==c.u.id)cache.delete(k);return{user:pub((await q('SELECT * FROM users WHERE id=$1',[c.u.id]))[0])}}
   if(a=='runebuy'){const id=String(m.id||''),price=RUNE_PRICE[id];if(!price)return{err:'없는 룬이에요.'};if(!relOK('rune',id)&&c.u.role!='gm')return{err:'아직 출시 전인 룬이에요.'};
     const[u]=await q('SELECT * FROM users WHERE id=$1',[c.u.id]),l=runeList(u);if(l.includes(id))return{err:'이미 가진 룬이에요.'};
     const done=await q('UPDATE users SET coins=coins-$2,runes=$3 WHERE id=$1 AND coins>=$2 RETURNING id',[c.u.id,price,JSON.stringify([...l,id])]);if(!done.length)return{err:'골드가 부족해요.'};
