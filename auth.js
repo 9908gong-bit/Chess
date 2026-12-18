@@ -447,6 +447,7 @@ exports.handle=async function(m,req,kick){
     const R=n>=19?{gold:1800,dia:100}:n>=15?{gold:1000,dia:100}:n>=10?{gold:500}:n>=5?{gold:300}:{gold:0};
     if(R.gold)await reward(c.u.id,R.gold);
     if(R.dia)await q('UPDATE users SET dia=COALESCE(dia,0)+$2 WHERE id=$1',[c.u.id,R.dia]);
+    if(m.death&&n>=1&&Date.now()-g.at>=n*8000+30000){await reward(c.u.id,444);await q('UPDATE users SET dia=COALESCE(dia,0)+44,xtal=COALESCE(xtal,0)+4 WHERE id=$1',[c.u.id]);R.gold=(R.gold||0)+444;R.dia=(R.dia||0)+44;R.xtal=4;R.death=1} // 죽음을 넘김: 4크리스탈·444골드·44다이아 (실패해도)
     if(m.zenon&&n>=6){const u=(await q('SELECT * FROM users WHERE id=$1',[c.u.id]))[0];if(u&&!list(u).includes(1001)){await q('UPDATE users SET chars=$2 WHERE id=$1',[c.u.id,[...list(u),1001].join(',')]);R.zenon=1}} // 제논의 감옥 승리: 던전 모험가 제논 해금 (1001)
     if(n>=20){const u=(await q('SELECT * FROM users WHERE id=$1',[c.u.id]))[0];if(u&&!list(u).includes(22)){await q('UPDATE users SET chars=$2 WHERE id=$1',[c.u.id,[...list(u),22].join(',')]);R.hero=1}} // 던전 20층 클리어: 용사 획득
     for(const[k,x]of cache)if(x.u.id==c.u.id)cache.delete(k);
