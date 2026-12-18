@@ -151,3 +151,26 @@
 .rgdr.rSR{background:#3d7bff55}.rgdr.rSSR{background:#b04aff55}.rgdr.rUR{background:#ff9a2a66}.rgdr.rLR{background:linear-gradient(90deg,#1e4dd8,#7fc8ff);color:#04102a}
 .rgdx.unk{opacity:.7;border-style:dashed}.rgdx.unk .rgdi i{font-style:normal;font-size:30px;font-weight:900;color:#5a5470}.rgdx.unk b{color:#6d6782}
 .rghpn{margin-left:4px}
+
+/* 마석, 상인, 상점, 버리기 */
+.rgms{display:inline-flex;align-items:center;gap:3px;font-style:normal;font-weight:800;font-size:13px;color:#e3d2ff;background:#7a4cff22;border:1px solid #a46cff66;border-radius:999px;padding:1px 8px 1px 4px}
+.rgms i{width:15px;height:15px;display:inline-block}.rgms svg,.rgmsn svg,.rgsc em svg,.rgrst svg{width:100%;height:100%;display:block}
+.rgshopgo{display:flex;justify-content:center;margin:2px 0 4px}.rgshopgo button{min-height:0;padding:7px 16px;background:linear-gradient(#ffcf7a,#e09a3a);color:#3a2008;font-weight:800;box-shadow:0 0 12px #ffb04a66;animation:rgshp 1.6s ease-in-out infinite}@keyframes rgshp{50%{box-shadow:0 0 20px #ffb04aaa}}
+.rgnfx{display:flex;flex-wrap:wrap;gap:4px;justify-content:center;margin:2px 0}.rgnfx span{font-size:11px;padding:2px 8px;border-radius:999px;background:#a46cff22;border:1px solid #a46cff55;color:#e3d2ff}
+.rgits{display:flex;flex-wrap:wrap;gap:3px;margin-top:2px;align-items:center}.rgits .rgit{margin:0}
+.rgov.rgshop{position:fixed;inset:0;z-index:50;justify-content:flex-start;overflow-y:auto;padding:14px 14px 24px;border-radius:0;background:radial-gradient(120% 60% at 50% 0,#4a3420f5,#160f0af8 70%);box-sizing:border-box}.rgshop>*{width:100%;max-width:420px}.rgshop .rgsr{margin:0 auto}
+.rgsh{display:flex;align-items:flex-end;gap:10px;text-align:left}.rgsh img{width:110px;height:165px;object-fit:contain;object-position:bottom;filter:drop-shadow(0 4px 8px #000a);animation:rgcat 3s ease-in-out infinite}@keyframes rgcat{50%{transform:translateY(-3px)}}
+.rgsh h2{margin:0;color:#ffcf7a!important}.rgsh p{margin:3px 0;font-size:12px;color:#e8d8c0}
+.rgmsn{display:flex;align-items:center;gap:4px;font-size:18px!important;font-weight:900;color:#e3d2ff!important}.rgmsn i{width:22px;height:22px;display:inline-block}.rgmsn small{font-size:11px;opacity:.8}
+.rgshop h3{display:flex;align-items:center;justify-content:space-between;margin:10px 2px 5px;font-size:14px;color:#ffcf7a}
+.rgrst{min-height:0;padding:4px 10px;font-size:12px;border-radius:999px;background:#ffffff14;border:1px solid #ffffff33;color:#f4e8d8;display:inline-flex;align-items:center;gap:3px}.rgrst i{width:13px;height:13px;display:inline-block}
+.rgsr{display:grid;gap:6px}.rgsr.c4{grid-template-columns:repeat(4,1fr)}.rgsr.c3{grid-template-columns:repeat(3,1fr)}
+.rgsc{position:relative;display:flex;flex-direction:column;align-items:center;gap:2px;min-height:0;padding:7px 3px;border-radius:10px;background:linear-gradient(#3a2a1c,#231910);border:1px solid #c89a5a55;color:#f4e8d8}
+.rgsc>i{width:34px;height:34px;font-style:normal;font-size:26px;display:flex;align-items:center;justify-content:center}.rgsc>i svg{width:100%;height:100%}
+.rgsc b{font-size:11px;line-height:1.2;text-align:center}.rgsc em{display:flex;align-items:center;gap:2px;font-style:normal;font-size:11px;font-weight:800;color:#e3d2ff}.rgsc em i{width:12px;height:12px;display:inline-block}
+.rgsc.on{border-color:#ffcf7a;box-shadow:0 0 0 1px #ffcf7a,0 0 12px #ffcf7a66}
+.rgsc.rSR{border-color:#3d7bff88}.rgsc.rSSR{border-color:#b04aff99}.rgsc.rUR{border-color:#ff9a2aaa}
+.rgsc.sold{opacity:.45}.rgsc.sold>i,.rgsc.sold b{filter:grayscale(1)}.rgsc.sold span{position:absolute;inset:18% 0 auto 0;font-size:11px;font-weight:900;color:#ffcf7a;transform:rotate(-14deg)}
+.rgsd{margin-top:8px;padding:9px;border-radius:10px;background:#ffffff0d;border:1px solid #ffcf7a44;text-align:left}.rgsd b{color:#fff}.rgsd p{margin:4px 0;font-size:12px;color:#e8d8c0}
+.rgsw{display:grid;grid-template-columns:repeat(auto-fit,minmax(70px,1fr));gap:6px;margin:8px 0}.rgsc.new{box-shadow:0 0 0 2px #ffd36b}.rgsc em{white-space:nowrap}
+.rgfxe.boom{background:radial-gradient(closest-side,#fff,#ffd36b 30%,#ff6a2a 60%,#ff2a2a00);animation:rgboom .7s ease-out forwards;pointer-events:none}@keyframes rgboom{0%{transform:scale(.3);opacity:1}60%{opacity:1}100%{transform:scale(2.6);opacity:0}}
