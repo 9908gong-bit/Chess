@@ -708,7 +708,6 @@ function rgEvFx(S,ev){if(!ev)return;
   if(ev.kind=='wave'){const[bx,by]=ev.from,[dx,dy]=ev.dir;RGS.fx.push({t:'cres',x:bx,y:by,dx,dy});for(const[x,y]of ev.cells)RGS.fx.push({t:'wavec',x,y,delay:(Math.abs(x-bx)*Math.abs(dx)+Math.abs(y-by)*Math.abs(dy))*50});for(const h of ev.hits){const q=S.u.find(u=>u.id==h.id);if(q)RGS.fx.push({t:'dmg',x:q.x,y:q.y,delay:(Math.abs(q.x-bx)*Math.abs(dx)+Math.abs(q.y-by)*Math.abs(dy))*62,txt:h.res=='inv'?'무적':h.res=='block'?'부적':h.res=='rise'?'부활':h.res=='dead'?'쓰러짐':'-1'})}}
   if(ev.kind=='daim')RGS.fx.push({t:'daimfx',x:ev.x,y:ev.y,txt:'…'});
   if(ev.kind=='dash'){ev.cells.forEach(([x,y],i)=>RGS.fx.push({t:'dashc',x,y,delay:i*45}));if(ev.hit){const[x,y]=ev.to;RGS.fx.push({t:'dkill',x,y,delay:ev.cells.length*45,txt:'죽음'})}}
-  if(ev.kind=='sdecl')RGS.fx.push({t:'daimfx',x:ev.x,y:ev.y,txt:'사형선고'});
   if(ev.kind=='sent'){ev.cells.forEach(([x,y],i)=>RGS.fx.push({t:'dashc',x,y,delay:Math.max(Math.abs(x-ev.cx),Math.abs(y-ev.cy))*90}));if(ev.hit)RGS.fx.push({t:'dkill',x:ev.x,y:ev.y,delay:300,txt:'죽음'})}
   if(ev.kind=='dgone'){RGS.fx.push({t:'dgone',x:ev.x,y:ev.y});RGS.fx.push({t:'heal',x:ev.x,y:ev.y,delay:500,txt:'+444 마석'})}
   if(ev.kind=='aim'||ev.kind=='zaim')RGS.fx.push({t:'aimfx',x:ev.x,y:ev.y,txt:'조준'});
