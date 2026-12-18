@@ -1,4 +1,6 @@
 /* 던전(로그라이크) 모드 — 체스 본체(index.html) 뒤에 불러옴. 체스 쪽 함수(draw, api, art, sleep 등)를 그대로 씀 */
+/* 닫힌 방: 안의 이름은 밖에서 안 보이고, 체스 본체·던전 버튼이 부르는 것만 아래에서 엶 */
+;(()=>{ // 던전 방 시작
 /* ===== 로그라이크 모드 엔진 (데이터 기반: 캐릭터·몬스터·층·보스는 아래 표에 추가하면 늘어남) ===== */
 const RG={
   // 플레이어 캐릭터: t=기물 모양, hp/sh=하트/방패, rng=최대 칸, mv=이동 방식, atk=공격 후 처리, ult=궁극기
@@ -409,7 +411,7 @@ const rgSnd=()=>`<button class="rgsnd" onclick="rgBgmToggle()" aria-label="브�
 /* ===== 로그라이크 모드 화면 ===== */
 let RGS={view:'hub',pick:[null,null],sel:0,S:null,mine:[0,1],lock:false,snap:null,fx:[],code:null,ver:0,host:true,n:0,key:'',ticket:null,paid:null,solo:false,note:''};
 const RG_FLN=S=>{const F=S.prison?{b:5}:RG.FL[S.fl];return F.b?RG.BOSS[F.b].n:F.q?'정예 · 퀸':'전투'};
-function rgOpen(){RGS={...RGS,view:'hub',pick:[null,null],sel:0,S:null,mine:[0,1],lock:false,code:null,fx:[],note:'',paid:null,solo:false};scr='rg';msg='';draw()}
+function rgOpen(){Object.assign(RGS,{view:'hub',pick:[null,null],sel:0,S:null,mine:[0,1],lock:false,code:null,fx:[],note:'',paid:null,solo:false});scr='rg';msg='';draw()}
 function rgHearts(q){return`<span class="rghp">${'<i class="h"></i>'.repeat(Math.max(0,q.hp))}${'<i class="h e"></i>'.repeat(Math.max(0,(q.mhp||0)-q.hp))}${q.sh?'<i class="s"></i>'.repeat(q.sh):''}</span>`}
 function rgCard(k){const c=RG.CH[k],mv={diag:`비숍처럼 대각선, 최대 ${c.rng}칸`,line:`룩처럼 직선, 최대 ${c.rng}칸`,jump:'나이트처럼 이동',zen:`대각선 최대 ${c.rng}칸 · 직선 최대 ${c.rng2}칸`}[c.mv],atk=c.mv=='zen'?'대각선은 제자리 원거리 공격, 직선은 기사처럼 공격':{stay:'항상 제자리에서 공격',push2:'쓰러뜨리면 그 칸으로, 못 쓰러뜨리면 최대 2칸 밀려남',land:'공격 후 적 바로 옆 칸에 착지'}[c.atk];
   const room=RGS.view=='room',taken=room&&RGS.pick[RGS.host?1:0]==k,mine=room?RGS.pick[RGS.host?0:1]==k:RGS.pick.includes(k);
@@ -614,3 +616,7 @@ function rgOnRoom(r){if(!RGS.code)return;if(r.gone){RGS.code=null;if(RGS.view=='
 function rgStartMulti(){if(!RGS.host||!RGS.pick[0]||!RGS.pick[1]||RGS.pick[0]==RGS.pick[1])return;RGS.S=rgNew(RGS.pick,RGS.prunes||[[],[]]);RGS.view='battle';RGS.mine=[0];RGS.rp=null;RGS.dexed=0;RGS.paid=null;RGS.paying=0;for(const k in RGPOS)delete RGPOS[k];rgTicket();rgPush({});draw();rgPaint();window.scrollTo?.(0,0)}
 async function rgLeave(){const c=RGS.code;RGS.code=null;if(c)try{await api({a:'leave',code:c})}catch{}RGS.view='hub';RGS.S=null;RGS.snap=null;RGS.lock=false;RGS.solo=false;if(user&&!user.beta)refresh();draw()}
 (async()=>{for(;;){const c=RGS.code;if(!c){await sleep(300);continue}try{const r=await api({a:'wait',code:c,since:RGS.ver});if(c==RGS.code)rgOnRoom(r)}catch{await sleep(1000)}}})();
+// 밖으로 여는 문: 체스 본체가 부르는 것(rgOpen·rgView·rgPaint·rgBgm) + 던전 버튼이 부르는 것 + 상태(RGS)
+Object.assign(window,{RGS,rgOpen,rgView,rgPaint,rgBgm,rgBgmToggle,rgGiveGo,rgLeave,rgNextGo,rgPick,rgQuit,rgRoom,rgRuneBuy,rgRuneTog,rgStart,rgStartAt,rgStartMulti,rgTap,rgUltGo,rgVoteGo,rgWaitGo,rgXtalBuy});
+window.RGX={RG,rgNew,rgFloor,rgClear,rgP,rgActs,rgAct,rgWait,rgFirst,rgTurnStart,rgMonTurn,rgNext,rgGive,rgChest,rgOnExit,rgExitKind,rgPrisonReady,rgKey,rgRunePair,rgRunesOf,rgEq,rgPush,rgSend,rgAfter,rgHit,rgDo,rgLive,rgClone,rgDexAll,RG_EXIT}; // 시험용 (안쪽 함수 보기)
+})(); // 던전 방 끝
