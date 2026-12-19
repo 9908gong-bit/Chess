@@ -2034,10 +2034,22 @@ body .aug.y22>b{color:#ffe2a6;text-shadow:0 0 8px #c8203a88}.aug.y22 small.efx{c
 .gdr.g{background:linear-gradient(120deg,#ffd23f26,#c98a1214);box-shadow:inset 0 0 0 1px #ffd23f55}.gdr.g em{background:linear-gradient(90deg,#ffe27a,#c98a12);color:#3a2600}.gdr.g b{color:#ffe27a}
 .gdr.d{background:linear-gradient(120deg,#7fe6ff22,#2aa7d612);box-shadow:inset 0 0 0 1px #7fe6ff55}.gdr.d em{background:linear-gradient(90deg,#bff6ff,#2aa7d6);color:#05283a}.gdr.d b{color:#bff6ff}
 .gdc.open{background:linear-gradient(135deg,#2a4338,#1b2e26);box-shadow:0 0 0 1px var(--gc),0 4px 14px #0006}.gdc.open .gdd{-webkit-line-clamp:unset;display:block;color:#e3eee7}
+.safe{padding-top:10vh}.safe h1{font-size:22px;line-height:1.4}
 </style><link rel="stylesheet" href="rogue.css"><link rel="stylesheet" href="play.css"></head><body><main id="v"></main><div id="ovbg"></div><div id="ov"></div><div id="fx"></div><div id="tip" onclick="this.innerHTML=''"></div><p id="ping" class="c"></p><section id="chat" hidden><div id="log"></div><form><input maxlength="80" placeholder="메시지 입력" aria-label="메시지"><button>보내기</button></form></section>
 <script>
 // 다른 방(던전·놀이방) 함수 부르기: 오류가 나면 기록만 하고 체스는 계속
-const roomCall=(f,d)=>{try{return f()}catch(e){console.error('방 오류',e);return d}};
+// 집 안전장치: 오류 기록 (어떤 화면·어떤 오류인지만 서버에 남김, 아이디·토큰은 안 보냄)
+const errSent=new Set();let errN=0;
+function errReport(e,where){try{if(typeof window=='undefined')return;const m=String(e?.message||e||'').slice(0,200),k=where+'|'+m;if(errSent.has(k)||errN>=10)return;errSent.add(k);errN++;
+  const st=String(e?.stack||'').split('\n').slice(0,4).map(s=>s.trim().replace(/https?:\/\/[^/]+/g,'')).join(' | ').slice(0,500);
+  fetch('/api',{method:'POST',keepalive:true,body:JSON.stringify({a:'clienterr',where:String(where||'').slice(0,40),scr:typeof scr=='string'?scr:'',rg:window.RGS?.view||'',msg:m,st})}).catch(()=>{})}catch{}}
+if(typeof window!='undefined'&&typeof document!='undefined'&&!self.importScripts){ // AI 계산(워커)에서는 건너뜀
+window.addEventListener('error',ev=>errReport(ev.error||ev.message,'전역'));
+window.addEventListener('unhandledrejection',ev=>errReport(ev.reason,'전역(약속)'))}
+// 방 오류 안내: 던전·놀이방 화면이 깨져도 멈추지 않고 안내를 보여 줌
+const safePanel=nm=>`<div class="safe"><h1>앗, ${nm}에서 문제가 생겼어요</h1><p class="c">오류 내용은 자동으로 기록됐어요.</p><div class="menu"><button onclick="draw()">다시 시도</button><button onclick="safeHome()">메인으로</button></div></div>`;
+function safeHome(){try{if(window.RGS)RGS.view='lobby'}catch{}scr='menu';msg='';draw()}
+const roomCall=(f,d,nm)=>{try{return f()}catch(e){console.error('방 오류',e);errReport(e,nm||'방');return d}};
 
 const $=s=>document.querySelector(s),O={w:'b',b:'w'},KO={w:'백',b:'흑'},TN={U:'천마',Q:'퀸',R:'룩',B:'비숍',N:'나이트',P:'폰',X:'차',M:'마',Y:'상',C:'포',G:'사',Z:'졸',O:'바둑돌',V:'EVE'},rnd=n=>Math.random()*n|0;
 function art(h,p){const c=document.createElement('canvas'),w=h[0].length*2;c.width=w*8;c.height=h.length*8;const x=c.getContext('2d');h.forEach((r,j)=>[...r+[...r].reverse().join('')].forEach((k,i)=>{if(p[k]){x.fillStyle=p[k];x.fillRect(i*8,j*8,8,8)}}));return c.toDataURL()}
@@ -4047,7 +4059,8 @@ if(k!=cardKey){cardKey=k;if(aim&&!done(me)){o.innerHTML=aimView();return}o.class
 if($('#ost'))$('#ost').textContent=mode=='watch'?'관전 중':done(O[me])?'상대 선택 완료':done(me)?'상대가 고르는 중':''}
 
 
-function draw(){if(!user){const w=`<h1>체스</h1><div class="menu">${field('id','아이디 (영문·숫자 4~16자)')}${field('pw','비밀번호 (8자 이상)','password')}${btn('로그인',"signin('login')",busy)}${btn('회원가입',"signin('signup')",busy)}</div><p class="c">${attr(msg||(token?'접속 중이에요':''))}</p>`;if(w!=html)$('#v').innerHTML=html=w;$('#chat').hidden=true;$('#ov').innerHTML='';cardKey='';return}let h='';const back=s=>btn('취소',`go('${s}')`),big=l=>`<div class="menu">${l.join('')}</div>`;
+function draw(){try{drawScreen()}catch(e){console.error('화면 오류',e);errReport(e,'화면:'+scr);try{const h=safePanel(scr=='game'?'게임 화면':scr=='lobby'?'대기실':'이 화면');if(h!=html)$('#v').innerHTML=html=h}catch{}}}
+function drawScreen(){if(!user){const w=`<h1>체스</h1><div class="menu">${field('id','아이디 (영문·숫자 4~16자)')}${field('pw','비밀번호 (8자 이상)','password')}${btn('로그인',"signin('login')",busy)}${btn('회원가입',"signin('signup')",busy)}</div><p class="c">${attr(msg||(token?'접속 중이에요':''))}</p>`;if(w!=html)$('#v').innerHTML=html=w;$('#chat').hidden=true;$('#ov').innerHTML='';cardKey='';return}let h='';const back=s=>btn('취소',`go('${s}')`),big=l=>`<div class="menu">${l.join('')}</div>`;
 if(scr=='menu'||scr=='char'||scr=='start')retTo='';
 if(scr=='menu')h=`<div class="lb"><div class="lbtop"><div class="lbme"><span class="facew"><img class="face" src="${rndCh?RND_IMG:chFace(mc)}" alt="" onclick="go('char')">${user.beta||user?.runes?runeSlot():''}</span><div class="lbnm"><b>${attr(user.beta?user.nick:user.nick||user.id)}</b><small>${rndCh?'무작위':cfull(mc)}</small></div></div><div class="lbcur"><button class="lbpill" onclick="go('shop')"><i class="lbgc"></i><span>${(+user.coins).toLocaleString()}</span><b>+</b></button><button class="lbpill" onclick="go('shop')"><i class="lbdc"></i><span>${(+user.dia||0).toLocaleString()}</span><b>+</b></button><div class="lbic">${user.beta?'':`<button class="lbib" onclick="mailL=null;go('mail');mailLoad()" aria-label="우편함">✉${user.mailN?'<i class="dot"></i>':''}</button>`}<button class="lbib" onclick="go('set')" aria-label="설정">⚙</button></div></div></div>${user.beta?'<p class="lbnote">베타 테스트 계정 (AI 대전만 가능)</p>':''}${user.role=='gm'?'<div class="lbside"><button onclick="go(\'gm\')"><i>🛠</i>GM 메뉴</button></div>':''}<div class="lbsp">${rndCh?`<img class="lbst rnd" src="${RND_IMG}" alt="">`:`<img class="lbst" src="${chStand(mc)}" alt="" onclick="retTo='menu';look=${mc};go('info')">`}</div><div class="lbmain"><button class="lbgo" onclick="go('start')"><i class="lbk"></i><span>게임 시작</span></button>${user.beta?'':`<button class="lbgo sub" onclick="go('custom')"><i class="lbk2"></i><span>사용자 설정 대전</span></button>`}</div><nav class="lbnav">${user.beta?'':`<button onclick="go('daily')"><i>📜</i>일일 미션${user.daily?'<b class="dot"></b>':''}</button>`}<button onclick="go('char')"><i>👥</i>캐릭터</button><button onclick="retTo='menu';go('guide')"><i>📖</i>설명서</button><button onclick="go('shop')"><i>🛒</i>상점</button></nav></div>`;
 if(scr=='gm')h=user.role=='gm'?gmView():'';
@@ -4066,9 +4079,9 @@ if(scr=='rank')h=rankView();
 if(scr=='runes')h=runesView();
 if(scr=='set')h=setView();
 if(scr=='daily')h=dailyView();
-if(scr=='play')h=roomCall(()=>PLAY.view(),'');
-if(scr=='mg'&&roomCall(()=>PLAY.on(),false))h=roomCall(()=>PLAY.mgView(),'');
-if(scr=='rg')h=roomCall(()=>rgView(),'');
+if(scr=='play')h=roomCall(()=>PLAY.view(),safePanel('놀이방'),'놀이방');
+if(scr=='mg'&&roomCall(()=>PLAY.on(),false))h=roomCall(()=>PLAY.mgView(),safePanel('마술사 놀이방'),'마술사 놀이방');
+if(scr=='rg')h=roomCall(()=>rgView(),safePanel('던전'),'던전');
 if(scr=='wait')h=`<h1>${mode=='watch'?'관전 연결 중':'상대를 기다리는 중'}</h1>${big([btn('취소','leave()')])}`;
 if(scr=='game'){const isJg=c=>!!G?.b?.some(p=>p&&p.jg&&p.c==c),NM=c=>isJg(c)?`<b class="jn${c}">${c=='w'?'초':'한'}</b>`:KO[c],winText=t=>{let r=esc(t);for(const c of'wb')if(isJg(c))r=r.replace(KO[c]+' 승리',(c=='w'?'초':'한')+' 승리');if(isJg('w')||isJg('b'))r=r.replace('체크메이트','외통수');return r};
 const info=c=>`<div class="pl ${G.phase=='play'&&G.turn==c?'on':''}"><img class="${pch(G,c)==19&&G.ply>1&&G.ply%10==0&&!ksLock(G,c)?'ksgl':''}" src="${chI(c)}" alt=""><div style="flex:1">${NM(c)} ${cfull(vch(G,c))}${has(G,c,'u122')?`<span class="tipb">${G.tip?.[c]||0}</span>`:''}${PASSIVE[vch(G,c)]?`<span class="psvb" onclick="event.stopPropagation();showPassive(${vch(G,c)})">${PSV_IC[vch(G,c)]}</span>`:''}${G.pot?.[c]!=null&&!G.used['wc4'+c]?`<span class="wxbg wcpt">${WCI[4]}${G.pot[c]}</span>`:''}${G.box?.[c]?`<span class="wxbg mgbx">${MGI[1]}${Math.max(0,Math.ceil((G.box[c].ready-G.ply)/2))}</span>`:''}${G.flash?.c==c&&G.flash.until>G.ply?`<span class="wxbg sdf">${SDI[2]}${G.flash.until-G.ply}</span>`:''}${G.flare?.c==c&&G.flare.until>G.ply?`<span class="wxbg sdl">${SDI[3]}${G.flare.until-G.ply}</span>`:''}${G.rain?.c==c&&G.rain.until>G.ply?`<span class="wxbg wx0">${WXI[0]}${G.rain.until-G.ply}</span>`:''}${G.fog?.c==c&&G.fog.until>G.ply?`<span class="wxbg wx1">${WXI[1]}${G.fog.until-G.ply}</span>`:''}${G.twcut?.[c]!=null?`<span class="twb">${Math.max(1,G.twcut[c]-G.ply)}</span>`:''}${has(G,c,'u71')||has(G,c,'t71')?(m=>`<span class="dlvb">${BS_CARD}${m-(G.used?.['mom'+c]||0)}/${m}</span>`)(has(G,c,'t71')?2:5):''}${(G.dlv||[]).filter(o=>o.c==c&&!o.done).map(o=>`<span class="dlvb">${BS_SCOOT}${Math.max(1,Math.ceil((o.at-G.ply)/2))}</span>`).join('')} (${mode=='ai'?(c==me?'나':G.boss?'보스':'AI '+LV[opt.lv]):attr(R?.nm?.[c]||(mode=='watch'?'선수':c==me?'나':'상대'))+(mode!='watch'&&c==me?' · 나':'')})${G.rune?.[c]?runeIcon(G.rune[c]):''}${R?.tier?.[c]?' '+tbadge(R.tier[c]):''}${mvRest()!=null&&G.turn==c?`<b class="mv40 ${mvRest()<=10000?'hot':''}" id="mv40">${Math.ceil(mvRest()/1000)}</b>`:''}<br>${G.aug[c].map((a,n)=>btn(aug(a)?.[0],`showAug('${c}',${n})`,0,'tag'+(a[0]=='g'?' goldbtn':a[0]=='d'?' diabtn':a[0]=='t'?' twbtn':''))).join('')}</div><b id="c${c}"></b></div>`;

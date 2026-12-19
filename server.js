@@ -117,6 +117,7 @@ function lobbyApi(m,pid,now,ch){
   lobbyClean(L,now);
   return lobbies.has(key)?lobbyView(L,pid):{gone:true};
 }
+const errRate=new Map(); // 화면 오류 기록 횟수 제한
 const wake=code=>{for(const f of waits.get(code)||[])setImmediate(f)};
 function api(m){
   const now=Date.now(),{a,pid}=m,ch=Number.isInteger(m.ch)&&m.ch>=0&&m.ch<100?m.ch:0;
@@ -198,6 +199,13 @@ const server=http.createServer((q,s)=>{
     q.on('end',async()=>{
       const run=m=>{if(s.destroyed)return;let out;try{out=api(m)}catch{out={err:'잘못된 요청이에요.'}}s.writeHead(200,{'content-type':'application/json','cache-control':'no-store'});s.end(JSON.stringify(out))};
       let m;try{m=JSON.parse(body)||{}}catch{m={}}
+      if(m.a=='clienterr'){ // 집 안전장치: 유저 화면 오류 기록 (IP당 1분에 20개까지)
+        const ip=String(q.headers['x-forwarded-for']||q.socket.remoteAddress||'').split(',')[0],now=Date.now(),c=errRate.get(ip);
+        if(!c||now-c.at>60000)errRate.set(ip,{at:now,n:1});else c.n++;
+        if((errRate.get(ip).n)<=20){const f=x=>String(x||'').replace(/[\r\n]+/g,' ').slice(0,500);console.error('[화면 오류]',f(m.where),'| 화면',f(m.scr),f(m.rg),'|',f(m.msg),'|',f(m.st))}
+        if(errRate.size>2000)errRate.clear();
+        s.writeHead(200,{'content-type':'application/json','cache-control':'no-store'});return s.end('{}');
+      }
       let early;
       try{early=await auth.handle(m,q,kick)}catch(e){console.error(e.message);early={err:'계정 저장소에 연결하지 못했어요. 잠시 후 다시 시도해 주세요.'}}
       if(early){s.writeHead(200,{'content-type':'application/json','cache-control':'no-store'});return s.end(JSON.stringify(early))}
