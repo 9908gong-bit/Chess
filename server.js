@@ -229,7 +229,7 @@ const server=http.createServer((q,s)=>{
     const n=buf.length,m=/bytes=(\d*)-(\d*)/.exec(q.headers.range||''),h={'content-type':'audio/mpeg','cache-control':'public, max-age=604800','accept-ranges':'bytes'};
     if(m){const a=m[1]?+m[1]:0,b=m[2]?Math.min(+m[2],n-1):n-1;if(a>b||a>=n){s.writeHead(416,{'content-range':'bytes */'+n});return s.end()}s.writeHead(206,{...h,'content-range':`bytes ${a}-${b}/${n}`,'content-length':b-a+1});s.end(buf.subarray(a,b+1))}
     else{s.writeHead(200,{...h,'content-length':n});s.end(buf)}
-  }else if(q.method=='GET'&&/^\/(rogue|play)\.(js|css)$/.test(q.url.split('?')[0])){ // 던전·놀이방 코드·스타일 (바뀌면 바로 반영되게 매번 확인)
+  }else if(q.method=='GET'&&/^\/(rogue|play|guide)\.(js|css)$/.test(q.url.split('?')[0])){ // 던전·놀이방 코드·스타일 (바뀌면 바로 반영되게 매번 확인)
     const f=q.url.split('?')[0].slice(1),p=path.join(__dirname,f);fs.stat(p,(e,st)=>{if(e){s.writeHead(404);return s.end()}const tag='"'+st.size+'-'+st.mtimeMs+'"';
       if(q.headers['if-none-match']==tag){s.writeHead(304,{etag:tag});return s.end()}
       s.writeHead(200,{'content-type':f.endsWith('.js')?'text/javascript; charset=utf-8':'text/css; charset=utf-8','cache-control':'no-cache',etag:tag});fs.createReadStream(p).pipe(s)})
