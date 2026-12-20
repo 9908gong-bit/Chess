@@ -60,7 +60,7 @@ const AI_WIN=[30,100,150,200,250],AI_LOSE=10,MIN_SEC=Number(process.env.MIN_SEC?
 async function reward(uid,n){await q('UPDATE users SET coins=coins+$2 WHERE id=$1',[uid,n]);for(const[k,c]of cache)if(c.u.id==uid)cache.delete(k)}
 exports.reward=reward;
 const botGames=new Map();
-exports.botStart=(uid,com,rank,game,ch,rnd)=>{const ticket=crypto.randomBytes(12).toString('hex');botGames.set(uid,{ticket,com,at:Date.now(),rank,game,ch,rnd});return ticket};
+exports.botStart=(uid,com,rank,game,ch,rnd,mix)=>{const ticket=crypto.randomBytes(12).toString('hex');botGames.set(uid,{ticket,com,at:Date.now(),rank,game,ch,rnd,mix:!!mix});return ticket};
 exports.streak=async(uid,won,com)=>{await ready();if(com)await q(won?'UPDATE users SET streak=streak+1,shadow=(shadow OR streak+1>=5) WHERE id=$1':'UPDATE users SET streak=0 WHERE id=$1',[uid]);
 if(Date.now()>=OPEN9&&Date.now()<END9){const k=com?'bolt_a':'bolt_n'; // 전뢰의 죄수: 일반 2연승, 증강 3연승 (기간 중에만 기록)
 await q(won?'UPDATE users SET '+k+'='+k+'+1,'+k+'ok=('+k+'ok OR '+k+'+1>='+(com?3:2)+') WHERE id=$1':'UPDATE users SET '+k+'=0 WHERE id=$1',[uid])}for(const[k,c]of cache)if(c.u.id==uid)cache.delete(k)};exports.MIN_SEC=MIN_SEC;
@@ -94,6 +94,8 @@ async function setup(){
   await q('ALTER TABLE users ADD COLUMN IF NOT EXISTS rune text');
   await q('ALTER TABLE users ADD COLUMN IF NOT EXISTS dia integer DEFAULT 0');await q('ALTER TABLE users ADD COLUMN IF NOT EXISTS skins text');await q('ALTER TABLE users ADD COLUMN IF NOT EXISTS skinon text');
   await q('ALTER TABLE users ADD COLUMN IF NOT EXISTS ws integer NOT NULL DEFAULT 0');
+  await q('ALTER TABLE users ADD COLUMN IF NOT EXISTS xp integer NOT NULL DEFAULT 0');await q('ALTER TABLE users ADD COLUMN IF NOT EXISTS bio text');await q('ALTER TABLE users ADD COLUMN IF NOT EXISTS avatar text');await q('ALTER TABLE users ADD COLUMN IF NOT EXISTS showcase text'); // 프로필: 경험치·자기소개·얼굴 액자·대표 캐릭터
+  await q('CREATE TABLE IF NOT EXISTS friends(a text NOT NULL,b text NOT NULL,st text NOT NULL,at bigint NOT NULL,PRIMARY KEY(a,b))'); // 친구: a→b 신청(req), 서로 친구면 양쪽 ok
   await q('ALTER TABLE users ADD COLUMN IF NOT EXISTS xtal integer NOT NULL DEFAULT 0');await q('ALTER TABLE users ADD COLUMN IF NOT EXISTS rgrunes text');await q('ALTER TABLE users ADD COLUMN IF NOT EXISTS rgdex text'); // 던전: 크리스탈, 던전 룬, 도감
   for(const r of await q('SELECT nick FROM users WHERE nick IS NOT NULL'))nicks.add(r.nick.toLowerCase());
   for(const r of await q('SELECT id FROM users WHERE nick IS NULL'))await randNick(r.id);
@@ -212,10 +214,43 @@ async function dailyApi(u,m){return rkLock('d'+u.id,async()=>{const[x]=await q('
     const ks=TIER_KEYS[MISSION[ms.k].tier];let k=ks[Math.floor(Math.random()*ks.length)];for(let t=0;t<9&&k==ms.k&&ks.length>1;t++)k=ks[Math.floor(Math.random()*ks.length)];
     const nm=mkMission(k,x);if(k==ms.k&&k=='n_char'){const l=ownedList(x).filter(i=>i!==ms.ch);if(l.length)nm.ch=l[Math.floor(Math.random()*l.length)]}d.m[m.i]=nm;d.rr=1}
   await dlyPut(u.id,d);const[y]=await q('SELECT * FROM users WHERE id=$1',[u.id]);return{daily:dlyView(d),got,user:pub(y)}})}
+// ===== 친구: 고유번호(#1234)로 신청 → 상대가 수락하면 서로 친구 (최대 100명). 친구의 프로필만 볼 수 있어요 =====
+const FRIEND_MAX=100;
+const fCard=x=>({tag:x.tag,nick:x.nick||'',...profOf(x,false)});
+async function friendApi(me,m){const op=String(m.op||''),tag=parseInt(String(m.tag||'').replace(/^#/,''),10);
+  const other=async()=>{if(!(tag>0))return null;const[x]=await q("SELECT * FROM users WHERE tag=$1 AND role<>'bot'",[tag]);return x||null};
+  const cnt=async id=>+(await q("SELECT count(*) n FROM friends WHERE a=$1 AND st='ok'",[id]))[0].n;
+  if(op=='list'){const ok=await q("SELECT u.* FROM friends f JOIN users u ON u.id=f.b WHERE f.a=$1 AND f.st='ok' ORDER BY f.at DESC",[me.id]);
+    const inc=await q("SELECT u.* FROM friends f JOIN users u ON u.id=f.a WHERE f.b=$1 AND f.st='req' ORDER BY f.at DESC LIMIT 50",[me.id]);
+    const out=await q("SELECT u.* FROM friends f JOIN users u ON u.id=f.b WHERE f.a=$1 AND f.st='req' ORDER BY f.at DESC LIMIT 50",[me.id]);
+    return{friends:ok.map(fCard).map(x=>({tag:x.tag,nick:x.nick,lv:x.lv,avatar:x.avatar,tier:x.tier})),inc:inc.map(x=>({tag:x.tag,nick:x.nick||''})),out:out.map(x=>({tag:x.tag,nick:x.nick||''})),max:FRIEND_MAX}}
+  const x=await other();if(!x)return{err:'그 번호의 유저를 찾지 못했어요.'};if(x.id==me.id)return{err:'나 자신은 친구로 추가할 수 없어요.'};
+  const rel=async(a,b)=>(await q('SELECT st FROM friends WHERE a=$1 AND b=$2',[a,b]))[0]?.st;
+  if(op=='add'){if(limited('fr'+me.id,30))return{err:'요청이 너무 많아요. 잠시 후 다시 해 주세요.'};
+    if(await rel(me.id,x.id)=='ok')return{err:'이미 친구예요.'};
+    if(await rel(x.id,me.id)=='req')return friendApi(me,{op:'accept',tag}); // 상대가 먼저 신청했으면 바로 친구
+    if(await cnt(me.id)>=FRIEND_MAX)return{err:'친구는 최대 '+FRIEND_MAX+'명까지예요.'};
+    await q("INSERT INTO friends(a,b,st,at) VALUES($1,$2,'req',$3) ON CONFLICT (a,b) DO NOTHING",[me.id,x.id,Date.now()]);return{msg:(x.nick||'')+'님에게 친구 신청을 보냈어요.'}}
+  if(op=='accept'){if(await rel(x.id,me.id)!='req')return{err:'받은 친구 신청이 없어요.'};
+    if(await cnt(me.id)>=FRIEND_MAX||await cnt(x.id)>=FRIEND_MAX)return{err:'친구는 최대 '+FRIEND_MAX+'명까지예요.'};
+    const t=Date.now();await q("DELETE FROM friends WHERE (a=$1 AND b=$2) OR (a=$2 AND b=$1)",[me.id,x.id]);await q("INSERT INTO friends(a,b,st,at) VALUES($1,$2,'ok',$3),($2,$1,'ok',$3)",[me.id,x.id,t]);return{msg:(x.nick||'')+'님과 친구가 됐어요.'}}
+  if(op=='decline'||op=='cancel'){await q("DELETE FROM friends WHERE st='req' AND ((a=$1 AND b=$2) OR (a=$2 AND b=$1))",[me.id,x.id]);return{msg:op=='cancel'?'신청을 취소했어요.':'신청을 거절했어요.'}}
+  if(op=='remove'){await q("DELETE FROM friends WHERE (a=$1 AND b=$2) OR (a=$2 AND b=$1)",[me.id,x.id]);return{msg:'친구를 삭제했어요.'}}
+  if(op=='view'){if(await rel(me.id,x.id)!='ok')return{err:'친구만 프로필을 볼 수 있어요.'};return{prof:fCard(x)}}
+  return{err:'알 수 없는 요청이에요.'}}
 // ===== 룬: 하나만 장착. 상점에서 구매(영구) =====
 const RUNE_PRICE={guard:5000,dash:5000,swap:7000,streak:8000,gold:9000,rich:12000,twist:12000,dia:15000};
 const runeList=u=>{try{return JSON.parse(u.runes||'[]')}catch{return[]}};
 exports.RUNE_IDS=Object.keys(RUNE_PRICE);
+// ===== 레벨·경험치: 1~99레벨. 1→2 150, 2→3 400, 이후 레벨마다 +3 (79→80 631), 80부터는 레벨마다 2500 =====
+const XP_NEED=L=>L<=1?150:L==2?400:L<80?400+(L-2)*3:2500;
+const lvOf=xp=>{let L=1;xp=Math.max(0,+xp||0);while(L<99&&xp>=XP_NEED(L)){xp-=XP_NEED(L);L++}return L};
+const lvInfo=xp=>{let L=1,x=Math.max(0,+xp||0);while(L<99&&x>=XP_NEED(L)){x-=XP_NEED(L);L++}return{lv:L,cur:L>=99?0:x,need:L>=99?0:XP_NEED(L),xp:+xp||0}};
+exports.lvOf=lvOf;
+// 모드별 경험치 (승/패): 랭킹 70/20, 매칭 50/5, 보스 30/5, AI 난이도별 5~40/5, 무작위 대전 20/5, 놀이방·사용자 설정 10/10, 던전 0
+const XP={rank:[70,20],match:[50,5],boss:[30,5],mix:[20,5],play:[10,10],custom:[10,10]},XP_AI=[5,10,20,30,40];
+exports.XP=XP;
+exports.giveXp=async(uid,n)=>{n=Math.floor(+n||0);if(n<=0)return;await q("UPDATE users SET xp=COALESCE(xp,0)+$2 WHERE id=$1 AND role<>'bot'",[uid,n]);for(const[k,c]of cache)if(c.u.id==uid)cache.delete(k)};
 // 게임 보상 지급: 부자 룬 +30%, 연승 룬은 3연승부터 승리 시 +300. 연승 기록(ws)도 여기서 갱신
 exports.gameReward=async(uid,base,won)=>{const[u]=await q('SELECT rune,ws FROM users WHERE id=$1',[uid]);if(!u)return 0;const ws=won?(u.ws||0)+1:0;let n=base;
   if(n>0&&u.rune=='rich')n=Math.round(n*1.3);if(won&&u.rune=='streak'&&ws>=3)n+=300;
@@ -231,7 +266,10 @@ const rgDexMerge=(old,d)=>{const o={seen:{},kill:{},got:{},...old},ok=k=>/^[a-zA
   for(const[k,v]of Object.entries(d.seen||{}).slice(0,40))if(ok(k)){const f=Math.max(1,Math.min(20,Math.floor(+v||1)));o.seen[k]=o.seen[k]?Math.min(o.seen[k],f):f}
   for(const[k,v]of Object.entries(d.kill||{}).slice(0,40))if(ok(k))o.kill[k]=(o.kill[k]||0)+Math.max(0,Math.min(300,Math.floor(+v||0)));
   for(const k of Object.keys(d.got||{}).slice(0,40))if(ok(k))o.got[k]=1;return o};
-const pub=u=>({id:u.id,xtal:u.xtal||0,xtalDia:XTAL_DIA,rgRunes:jsonL(u.rgrunes),rgRunePrice:RG_RUNE_PRICE,rgDex:jsonO(u.rgdex),runes:runeList(u),rune:u.rune||'',runePrice:RUNE_PRICE,tag:u.tag||null,daily:dlyBadge(u),nick:u.nick||'',nfree:u.nick_free!==false,ntix:u.nick_tix||0,role:u.role,coins:u.coins,chars:list(u),all:BETA||u.role=='gm',price:PRICE,streak:u.streak||0,eligible:!!u.shadow,over:Date.now()>=LIMIT_END,open9:Date.now()>=OPEN9,open10:Date.now()>=OPEN10,over10:Date.now()>=END10,over9:Date.now()>=END9,bn:u.bolt_n||0,ba:u.bolt_a||0,bnok:!!u.bolt_nok,baok:!!u.bolt_aok,banned:u.banned,reason:u.reason,keys:u.keys||0,bossOver:Date.now()>=BOSS_END,rel:relMs,dia:u.dia||0,diaRate:[DIA_BUY,DIA_SELL],skins:jsonL(u.skins),skinOn:jsonO(u.skinon),skinPrice:Object.fromEntries(Object.entries(SKINS).map(([k,v])=>[k,v.price]))});
+const pub=u=>({id:u.id,xtal:u.xtal||0,xtalDia:XTAL_DIA,rgRunes:jsonL(u.rgrunes),rgRunePrice:RG_RUNE_PRICE,rgDex:jsonO(u.rgdex),runes:runeList(u),rune:u.rune||'',runePrice:RUNE_PRICE,tag:u.tag||null,daily:dlyBadge(u),nick:u.nick||'',nfree:u.nick_free!==false,ntix:u.nick_tix||0,role:u.role,coins:u.coins,chars:list(u),all:BETA||u.role=='gm',price:PRICE,streak:u.streak||0,eligible:!!u.shadow,over:Date.now()>=LIMIT_END,open9:Date.now()>=OPEN9,open10:Date.now()>=OPEN10,over10:Date.now()>=END10,over9:Date.now()>=END9,bn:u.bolt_n||0,ba:u.bolt_a||0,bnok:!!u.bolt_nok,baok:!!u.bolt_aok,banned:u.banned,reason:u.reason,keys:u.keys||0,bossOver:Date.now()>=BOSS_END,rel:relMs,dia:u.dia||0,diaRate:[DIA_BUY,DIA_SELL],skins:jsonL(u.skins),skinOn:jsonO(u.skinon),skinPrice:Object.fromEntries(Object.entries(SKINS).map(([k,v])=>[k,v.price])),...profOf(u,true)});
+// 프로필 (친구에게 보여 주는 정보 포함). mine=true면 내 경험치 숫자까지
+function profOf(u,mine){const r=rkLoad(u),s=seasonNow(),tier=r.s===s&&placed(r)?{label:divLabel(r.div),lp:r.lp||0}:r.s===s?{label:'',place:r.pn||0}:{label:''},L=lvInfo(u.xp);
+  return{lv:L.lv,...(mine?{xpCur:L.cur,xpNeed:L.need}:{}),xpPct:L.need?Math.floor(L.cur/L.need*100):100,bio:String(u.bio||''),avatar:String(u.avatar||''),showcase:jsonL(u.showcase).filter(i=>Number.isInteger(i)).slice(0,5),tier}}
 const jsonL=t=>{try{const v=JSON.parse(t||'[]');return Array.isArray(v)?v:[]}catch{return[]}},jsonO=t=>{try{const v=JSON.parse(t||'{}');return v&&typeof v=='object'&&!Array.isArray(v)?v:{}}catch{return{}}};exports.skinOn=u=>jsonO(u.skinon);
 const owns=(u,ch)=>BETA||u.role=='gm'||ch==7||list(u).includes(ch);
 function limited(key,max){const now=Date.now();let t=tries.get(key);if(!t||t.until<now)tries.set(key,t={n:0,until:now+300000});return ++t.n>max}
@@ -416,6 +454,7 @@ exports.handle=async function(m,req,kick){
     const g=bossGames.get(c.u.id);
     if(!g||g.ticket!==m.ticket)return{box:null};
     bossGames.delete(c.u.id);
+    if(['win','lose'].includes(m.result)&&Date.now()-(g.at||0)>=MIN_SEC*1000)await exports.giveXp(c.u.id,XP.boss[m.result=='win'?0:1]); // 경험치
     if(m.result!='win')return{box:null}; // 이기기만 하면 상자
     const hit=Math.random()<.8,u=(await q('SELECT * FROM users WHERE id=$1',[c.u.id]))[0];
     const fresh=hit&&!owns(u,10);if(fresh)await q('UPDATE users SET chars=$2 WHERE id=$1',[c.u.id,[...list(u),10].join(',')]);
@@ -429,6 +468,7 @@ exports.handle=async function(m,req,kick){
     const valid=m.ply>10&&Date.now()-g.at>=MIN_SEC*1000,won=m.result=='win';
     if(valid&&['win','lose','resign'].includes(m.result))exports.dailyEvent(c.u.id,{com:!!g.com&&!g.game,game:!!g.game,won,ch:g.ch,rnd:!!g.rnd}).catch(()=>{});
     let rank;if(g.rank){if(m.result!='draw'){const myDiv=(await rankPeek(c.u.id)).div;rank=await exports.rankResult(c.u.id,won,g.rank.bdiv,m.result=='leave');if(g.rank.bot)exports.ladderResult(g.rank.bot,!won,myDiv).catch(()=>{})}}else await exports.countGame(c.u.id);
+    if(valid&&['win','lose'].includes(m.result)){const k=g.rank?'rank':g.game?'play':g.mix?'mix':'match';await exports.giveXp(c.u.id,XP[k][won?0:1])} // 경험치
     if(g.game){if(g.game=='chess'&&(!won||valid))await exports.streak(c.u.id,won,false);return{reward:0}} // 놀이방: 보상 없음
     if(!won||valid)await exports.streak(c.u.id,won,g.com);
     if(!valid||!['win','lose'].includes(m.result))return{reward:0,rank};
@@ -462,7 +502,7 @@ exports.handle=async function(m,req,kick){
     if(!g||g.ticket!==m.ticket)return{reward:0};
     aiGames.delete(c.u.id);
     if(!(m.ply>10)||Date.now()-g.at<MIN_SEC*1000||!['win','lose'].includes(m.result))return{reward:0};
-    const n=m.result=='win'?AI_WIN[g.lv]:AI_LOSE;await reward(c.u.id,n);return{reward:n};
+    const n=m.result=='win'?AI_WIN[g.lv]:AI_LOSE;await reward(c.u.id,n);await exports.giveXp(c.u.id,m.result=='win'?XP_AI[g.lv]:5);return{reward:n};
   }
   if(a=='pwchange'){ // 비밀번호 변경: 지금 비밀번호 확인 후
     if(limited('pw'+c.u.id,10))return{err:'시도가 너무 많아요. 5분 뒤에 다시 해 주세요.'};
@@ -494,11 +534,19 @@ exports.handle=async function(m,req,kick){
   if(a=='runeset'){const id=m.id?String(m.id):'';const[u]=await q('SELECT * FROM users WHERE id=$1',[c.u.id]);if(id&&!runeList(u).includes(id)&&u.role!='gm')return{err:'가지고 있지 않은 룬이에요.'};
     await q('UPDATE users SET rune=$2 WHERE id=$1',[c.u.id,id||null]);for(const[k,x]of cache)if(x.u.id==c.u.id)cache.delete(k);return{user:pub((await q('SELECT * FROM users WHERE id=$1',[c.u.id]))[0])}}
   if(a=='rank')return{rank:await rankInfo(c.u.id)};
+  if(a=='prof'){ // 자기소개·얼굴 액자·대표 캐릭터 저장
+    const[u]=await q('SELECT * FROM users WHERE id=$1',[c.u.id]);if(!u)return{err:'계정을 찾지 못했어요.'};const set=[],val=[c.u.id];
+    if(m.bio!=null){const b=String(m.bio).replace(/[\r\n\t]+/g,' ').replace(/\s+/g,' ').trim().slice(0,60);if(NICK_BAN.some(w=>b.toLowerCase().includes(w)))return{err:'쓸 수 없는 말이 들어 있어요.'};val.push(b);set.push('bio=$'+val.length)}
+    if(m.avatar!=null){const v=String(m.avatar);const ok=v==''||/^c\d+$/.test(v)&&owns(u,+v.slice(1))||SKINS[v]&&jsonL(u.skins).includes(v)&&owns(u,SKINS[v].ch);if(!ok)return{err:'보유한 캐릭터·스킨만 고를 수 있어요.'};val.push(v);set.push('avatar=$'+val.length)}
+    if(m.showcase!=null){const L=[...new Set((Array.isArray(m.showcase)?m.showcase:[]).map(Number))].filter(i=>Number.isInteger(i)&&i>=0&&i<100&&owns(u,i)).slice(0,5);val.push(JSON.stringify(L));set.push('showcase=$'+val.length)}
+    if(set.length)await q('UPDATE users SET '+set.join(',')+' WHERE id=$1',val);for(const[k,x]of cache)if(x.u.id==c.u.id)cache.delete(k);
+    return{user:pub((await q('SELECT * FROM users WHERE id=$1',[c.u.id]))[0])}}
+  if(a=='friend')return friendApi(c.u,m);
   if(a=='daily')return rkLock('d'+c.u.id,async()=>{const[x]=await q('SELECT * FROM users WHERE id=$1',[c.u.id]),old=dlyLoad(x).d,d=dlyToday(x);if(old!==d.d)await dlyPut(c.u.id,d);return{daily:dlyView(d)}});
   if(['dattend','dclaim','dreroll'].includes(a))return dailyApi(c.u,m);
   if(a=='match'&&m.rank){const pk=await rankPeek(c.u.id);if(pk.mg<RANK_MIN&&c.u.role!='gm')return{err:'랭킹전은 매칭 '+RANK_MIN+'판 이상 하면 열려요. (지금 '+pk.mg+'판)'};m.com=true;m.rkdiv=pk.div;m.rklabel=pk.label}
   if(a=='gm')return c.u.role=='gm'?gm(c.u,m,kick):{err:'권한이 없어요.'};
-  m.pid=c.u.id;m.nick=c.u.nick||'';m.rune=c.u.rune||'';m.sk=jsonO(c.u.skinon);delete m.token;
+  m.pid=c.u.id;m.nick=c.u.nick||'';m.lv=lvOf(c.u.xp);m.rune=c.u.rune||'';m.sk=jsonO(c.u.skinon);delete m.token;
   if((['match','create','join'].includes(a)||a=='lobby'&&['sit','ready','join'].includes(m.op))&&!owns(c.u,Number(m.ch)))return{err:'보유하지 않은 캐릭터예요.'};
   return null;
 };
