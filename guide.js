@@ -1,7 +1,7 @@
 ;(()=>{ // 설명서 방 시작: 마스터G가 알려 주는 증강 설명서 (밖으로는 window.GUIDE만 내보냄)
 // 증강 글·그림 데이터는 체스(index.html)가 GUIDE.view(api)로 넘겨줌 → 증강을 고치면 설명서도 같이 바뀜
 let API=null;
-const GS={page:'home',tab:'all',k:0,tier:'n',run:0,ch:-1,uk:0};
+const GS={page:'home',tab:'all',k:0,tier:'n',run:0,ch:-1,uk:0,ut:'n'};
 const gdEsc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const GD_HIDE=[13,14,15]; // 효과 없음 조각: 시연 없음
 
@@ -168,6 +168,93 @@ Object.assign(GD_SCENE,{
  'u22.4':{p:'wDK e3,bK h8,bN e7',s:[['area','e3','5x5'],['mv','e3','e4'],['clr'],['mv','e4','e7'],['cap','3×3 이동과 폭 3 × 길이 8 이동을 번갈아 해요']]},
 });
 
+// 뒤틀린 고유 증강 시연 ('w캐릭터.번호'): 좋은 효과 → "대신" 대가 순서로
+Object.assign(GD_SCENE,{
+ 'w0.0':{p:WB1,s:[['big','77%'],['to',['a1','b1','c1','d1','f1','g1','h1'],'wR'],['cap','성공 77%! 4종 중 하나로'],['cnt','d4',['7']],['del','h1','fade'],['cap','대신 7턴마다 내 기물 1개가 사라져요']]},
+ 'w0.1':{p:'wK e1,wN:d2 f2,'+P8.replace(' d2','').replace(' f2','')+',bK e8',s:[['big','🎲 1~3'],['to',['a2','b2','c2','e2','g2','h2'],'wQ'],['cap','1~3: 폰 전부 퀸!'],['wait',500],['big','🎲 4~6'],['del',['d2','f2','a2','b2','c2','e2','g2','h2'],'boom'],['cap','4~6: 킹 주변 3×3과 내 폰 전멸']]},
+ 'w0.2':{p:'wK e1,wP:a2 c2 f2 h2,bK e8',s:[['to',['a2','c2','f2','h2'],'wR'],['put',['b3','d3','e3','g3'],'wP','pop'],['tile',['a2','c2','f2','h2'],'ice'],['cap','앞줄에 폰 추가, 기존 폰은 다른 기물로. 폰이 승진하기 전까지 못 움직여요']]},
+ 'w0.3':{p:'wK e1,wR a1,wN b1,bB e5,bK e8',s:[['mv','e5','a1'],['put','a1','wR','ghost'],['cap','숨겨 둔 기물이 1번씩 부활'],['big','+1'],['cap','2개 부활할 때마다 상대가 한 번 더 둬요']]},
+ 'w0.4':{p:'wK e1,wN c4,wB d4,wR e4,'+P8+',bK e8,bP:a7 b7 c7 d7 e7 f7 g7 h7',s:[['hl',['c4','d4','e4'],'y'],['del',['a7','b7','c7','d7','e7','f7','g7','h7'],'fire'],['clr'],['cap','3개가 한 줄이면 상대 폰 전멸!'],['del',['a2','c2','e2','g2'],'fade'],['cap','대신 내 폰 절반 제거 (1회)']]},
+ 'w1.0':{p:WB1,s:[['to',['b1','c1','f1','g1'],'wR'],['to','d1','wP'],['cap','비숍·나이트 → 룩. 대신 퀸 → 폰']]},
+ 'w1.1':{p:'wK e1,wN c3,wB f4,'+P8+',bK e8',s:[['par',['shield','c3'],['shield','f4'],['shield','b2'],['shield','g2']],['cap','내 기물 4개가 1번 버텨요'],['del',['a2','d2','e2','h2'],'fade'],['cap','대신 무작위 폰 4개 제거']]},
+ 'w1.2':{p:'wK e1,'+P8,s:[['to',['a2','b2','c2','f2','g2','h2'],'wR'],['del',['d2','e2'],'fade'],['cap','폰 6개 → 룩. 대신 남은 폰 제거']]},
+ 'w1.3':{p:WB1,s:[['to',['b1','g1'],'wR'],['par',['shield','a1'],['shield','h1'],['shield','b1'],['shield','g1']],['del',['c1','f1'],'fade'],['cap','나이트 → 룩, 룩은 1번 버텨요. 대신 비숍 제거']]},
+ 'w1.4':{p:'wK e1,wP e3,bK a8',s:[['tile',['a6','b6','c6','d6','e6','f6','g6','h6'],'goal'],['mv','e3','e4'],['mv','e4','e5'],['mv','e5','e6'],['to','e6','wR'],['cap','4칸 앞에서 룩으로 승진. 대신 2칸 전진 못 해요']]},
+ 'w2.0':{p:'wK e1,wP e4,bP d5,bK a8',s:[['tile',['a5','b5','c5','d5','e5','f5','g5','h5','a4','b4','c4','d4','f4','g4','h4'],'goal'],['mv','e4','e5'],['to','e5','wQ'],['cap','3칸 앞에서 퀸으로도 승진'],['mv','d5','d4'],['to','d4','bQ'],['cap','대신 상대 폰도 3칸 앞에서 승진']]},
+ 'w2.1':{p:'wK d4,wN e4,bK h8',s:[['mv','d4','d7'],['cap','킹이 퀸처럼도 움직여요'],['mv','d7','e6'],['del','e4','fade'],['cap','대신 킹이 움직일 때 10%로 옆 내 기물 1개 제거']]},
+ 'w2.2':{p:'wK e1,wP:b2 d2 f2 h2,bK e8,bP:a7 c7 e7 g7',s:[['to',['a7','c7','e7'],'wP'],['to',['b2','h2'],'bP'],['cap','상대 폰 3~6개가 내 편. 대신 내 폰 2개가 상대 편']]},
+ 'w2.3':{p:'wK e1,wN d4,wB:c1 f1,bK e8',s:[['hl',['g6','g2','a6','a2','f7','b7','f1','b1','e6','c6','f5','b5','f3','b3','e2','c2'],'y'],['cap','나이트가 3+2, 2+1 둘 다 가능'],['clr'],['del',['c1','f1'],'fade'],['cap','대신 비숍 제거']]},
+ 'w2.4':{p:'wK e1,'+P8,s:[['to',['a2','c2','f2','h2'],'wQ'],['tile',['e1'],'ice'],['cap','폰 4개 → 퀸. 대신 10턴 동안 킹이 못 움직여요 (체크 때 제외)']]},
+ 'w3.0':{p:'wK e1,wP:a2 b2,bK e8',s:[['put',['c2','d2'],'wP','pop'],['del','e1','fade'],['cap','폰 2개 추가, 킹 없이도 안 져요. 대신 내 킹이 사라져요']]},
+ 'w3.1':{p:'wK e1,wP e4,bN f4,bB e5,bK e8',s:[['mv','e4','f4'],['cap','폰이 앞·옆 모두 공격하고 옆으로도 1칸'],['mv','f4','f5'],['cap','대신 2칸 전진 못 해요']]},
+ 'w3.2':{p:'wK e1,wP:c4 d4 e4,bB g6,bK e8',s:[['chain','c4','d4'],['chain','d4','e4'],['mv','g6','e4'],['swap','d4','e4'],['del','e4','fade'],['cap','사슬 폰이 잡히면 이웃 폰이 대신 희생']]},
+ 'w3.3':{p:'wK e1,wP d4,bN f5,bB f3,bK e8',s:[['mv','f5','d4'],['del',['d4','f3'],'boom'],['cap','잡은 기물 + 그 옆 상대 기물 1개 제거. 대신 폰은 2칸 전진 못 해요']]},
+ 'w3.4':{p:'wK e1,'+P8,s:[['big','70%'],['mv','d2','e3'],['cap','70%: 폰이 킹처럼'],['big','30%'],['del',['a2','b2','c2','e3','e2','f2','g2','h2'],'fade'],['cap','30%: 내 폰 전부 제거']]},
+ 'w4.0':{p:'wK e1,wN c3,'+BK8+',bP:a7 h7',s:[['big','HACK'],['del',['a7','h7','b8','f8','g8'],'zap'],['cap','상대 기물 5개(폰 2개 이상) 제거'],['del','c3','zap'],['cap','20%는 내 기물이 대신 제거돼요']]},
+ 'w4.1':{p:'wK e1,wN g1,'+P8+',bK e8',s:[['mv','e2','e4'],['mv','g1','f3'],['cap','한 차례에 2번 이동. 대신 이동할 때마다 1%로 패배']]},
+ 'w4.2':{p:'wK e1,'+P8,s:[['par',['to','a2','wN'],['to','c2','wR'],['to','d2','wQ'],['to','f2','wB'],['to','h2','wN']],['del',['b2','e2','g2'],'zap'],['cap','폰마다 60%는 변신, 나머지는 제거']]},
+ 'w4.3':{p:'wK e1,wP e2,bP e6,bK a8',s:[['mv','e2','e5'],['cap','폰이 최대 3칸. 대신 폰은 못 잡아요']]},
+ 'w4.4':{p:'wK e1,wQ d1,wR a1,wN b1,wB c1,bK e8',s:[['big','BUG'],['par',['mv','a1','c4'],['mv','b1','g3'],['mv','c1','a5'],['mv','d1','e3']],['par',['to','g3','wB'],['to','a5','wN']],['cap','위치 섞기 + 50%로 다른 기물로 변신']]},
+ 'w5.0':{p:'wK e1,'+P8,s:[['cnt','e4',['1','2','3']],['par',['to','b2','wN'],['to','c2','wB'],['to','d2','wR'],['to','e2','wQ'],['to','g2','wN']],['del','c2','fade'],['cap','세 번째 차례에 바로 수확. 대신 30%는 시들어요']]},
+ 'w5.1':{p:'wK e1,wR a4,bR h5,bK e8',s:[['tile',['d4','e4','d5','e5'],'farm'],['mv','a4','g4'],['mv','h5','f5'],['cap','농지를 나만 지나가요. 대신 8턴 뒤 사라져요']]},
+ 'w5.2':{p:'wK e1,bQ e7,bK h8',s:[['mv','e7','e4'],['shield','e1'],['tile',['e1'],'ice'],['cap','15턴 전까지 체크되지 않아요. 대신 그동안 킹이 못 움직여요']]},
+ 'w5.3':{p:'wK e1,wN:b1 g1,wB c1,'+P8+',bK e8',s:[['del',['a2','b2','c2'],'fade'],['to',['b1','g1','c1'],'wQ'],['cap','폰 3개를 바치면 내 기물 3개가 퀸으로']]},
+ 'w5.4':{p:'wK e1,wP e2,bK a8',s:[['mv','e2','e7'],['tile',['e7'],'ice'],['cap','폰이 최대 6칸! 대신 4칸 이상 가면 다음 차례에 못 움직여요']]},
+ 'w6.0':{p:'wK e1,'+P8,s:[['to',['a2','b2','c2','e2','f2','h2'],'wS'],['del',['d2','g2'],'fade'],['cap','80% 프린세스 변신. 대신 변신 못 한 폰 제거']]},
+ 'w6.1':{p:'wK e1,wN g1,wQ d1,wB c1,wP:a2 b2 c2 e2 h2,bK e8',s:[['mv','g1','g6'],['mv','c1','g5'],['cap','첫 차례 2번 동안 모든 기물이 퀸처럼'],['tile',['d1'],'ice'],['cap','대신 그 뒤 3턴 동안 퀸이 못 움직여요']]},
+ 'w6.2':{p:'wK e1,'+P8,s:[['to',['a2','c2','d2','f2','h2'],'wS'],['tile',['a2','c2','d2','f2','h2'],'ice'],['cap','폰 5개 → 프린세스. 대신 내 차례 4번 동안 못 움직여요']]},
+ 'w6.3':{p:'wK e1,wN g1,bB a7,bK e8',s:[['mv','g1','d2'],['mv','a7','d4'],['mv','d4','d2'],['cap','3+1로 움직이고'],['mv','a7','a7'],['put','g1','wN','ghost'],['cap','1번 처음 자리로 부활. 대신 움직인 다음 차례엔 못 써요']]},
+ 'w6.4':{p:'wK e1,'+P8,s:[['to',['c2','f2'],'wS'],['par',['shield','c2'],['shield','f2']],['tile',['c2','f2'],'ice'],['cap','폰 2개 → 프린세스, 3번째 차례까지 무적. 대신 못 움직여요']]},
+ 'w7.1':{p:'wK e1,wN d4,bB a7,bK e8',s:[['mv','a7','d4'],['put',['c4','e4','d5','d3'],'wP','pop'],['cap','잡히면 동서남북 빈칸 전부에 폰 생성 (2회)']]},
+ 'w7.2':{p:'wK e1,bK e8',s:[['cnt','e4',['8','4','1']],['put',['c3','d4','f4','g3'],'wP','drop'],['cap','내 차례 8번 뒤 폰 4개 도착']]},
+ 'w7.3':{p:'wK e1,wN d2,bR d8,wB d5,bP e6,bK h8',s:[['tile',['a1','b1','c1','d1','e1','f1','g1','h1','a2','b2','c2','d2','e2','f2','g2','h2'],'home'],['bump','d8','d2'],['shield','d2'],['cap','회피 40%'],['bump','d5','e6'],['cap','대신 밖에서 공격 실패도 40%']]},
+ 'w7.4':{p:WB1+','+P8,s:[['big','50%'],['to',['a1','b1','c1','f1','g1','h1','a2','b2','c2','d2','e2','f2','g2','h2'],'wQ'],['cap','50% 대박: 기물 전부 퀸! / 50% 꽝']]},
+ 'w11.0':{p:WB1+','+P8,s:[['par',['to',['a1','h1'],'#車'],['to',['b1','g1'],'#馬'],['to',['c1','f1'],'#象'],['to','d1','#士'],['to','e1','#楚'],['to',['a2','c2','e2','g2'],'#卒']],['del',['b2','d2','f2','h2'],'fade'],['put','d3','#車','pop'],['put','f3','#包','pop'],['del','g2','fade'],['cap','장기 기물 + 차·포 추가. 대신 졸 1개 제거']]},
+ 'w11.1':{p:'wK e1,wN d4,bB a7,bK e8',s:[['bump','a7','d4'],['shield','d4'],['cap','처음 5수 동안 내 기물은 안 잡혀요. 대신 나도 못 잡아요']]},
+ 'w11.2':{p:'wK e1,wN:b1 g1,'+P8,s:[['to',['a2','b2','c2','d2','e2','f2','g2','h2'],'wO'],['put',['c4','d4','e4','f4'],'wO','pop'],['del','g1','fade'],['cap','바둑돌 + 4개 추가. 대신 나이트 1개 제거']]},
+ 'w11.3':{p:'wK e1,'+P8+',bK e8',s:[['big','UNO ×2'],['cnt','d5',['7','+2','⊘','4']],['cap','2장씩 손에 모아 골라서 내요 (최대 7장)']]},
+ 'w12.0':{p:'wK e1,wB c1,'+P8+',bK e8',s:[['big','원샷 ×3'],['mv','d2','d4'],['mv','c1','g5'],['tile',['e2'],'ice'],['cap','원샷 3번. 대신 쓸 때마다 폰 1개가 취해 1턴 못 움직여요']]},
+ 'w12.1':{p:'wK e1,wN g1,wR a1,'+P8+',bK e8',s:[['mv','e2','f4'],['mv','g1','g5'],['tile',['a1'],'ice'],['cap','모든 기물이 60%로 다른 기물처럼. 대신 20%로 못 움직여요']]},
+ 'w12.2':{p:'wK e1,wB d4,wP e2,bN f6,bK e8',s:[['mv','d4','f6'],['big','팁 +2'],['to','e2','wR'],['cap','팁 2배. 대신 내 기물이 잡히면 팁 1개 잃어요']]},
+ 'w12.3':{p:'wK e1,wN c3,'+BK8,s:[['tile',['b8','c8','f8','g8','c3'],'ice'],['cap','상대 기물 4개를 얼려요. 대신 내 기물 1개도 얼어요']]},
+ 'w12.4':{p:'wK e1,wN d4,bB f5,bK e8',s:[['tile',['d4','f5','b3','g6'],'seat'],['cap','단골 자리 4곳. 대신 상대 기물도 거기서 안 잡혀요']]},
+ 'w13.0':{p:'wK e1,wB c2,'+P8.replace('c2 ','')+',bK e8,bR h7,bN b6',s:[['tile',['h7','b6'],'aim'],['mv','c2','h7'],['cap','표적 2개!'],['cnt','b6',['5','…','0']],['del','a2','fade'],['cap','5턴 안에 다 못 잡으면 내 폰 1개 제거']]},
+ 'w13.1':{p:'wK e1,wB d4,bN f6,'+BK8,s:[['mv','d4','f6'],['big','2'],['del','h8','slash'],['cap','2개 잡을 때마다 제거권. 대신 내 기물이 잡히면 1 깎여요']]},
+ 'w13.2':{p:'wK e1,wB b2,bN e5,bP:d6 f6,bB e6,bK h8',s:[['tile',['e5'],'aim'],['mv','b2','e5'],['del',['d6','f6','e6'],'slash'],['cap','잡으면 주변 상대 기물 전부 제거. 대신 10턴 안에 못 잡으면 내 퀸 제거']]},
+ 'w13.3':{p:'wK e1,wN c3,bK e8,bN g8',s:[['tile',['g8','c3'],'aim'],['mv','g8','f6'],['del','f6','slash'],['cap','표식 기물이 하나만 움직여도 제거. 대신 내 기물 1개에도 표식']]},
+ 'w13.4':{p:'wK e1,wN c3,bK e8',s:[['hide','c3'],['cap','4턴 동안 숨어요. 대신 숨은 동안은 아무것도 못 잡아요'],['wait',900],['show','c3']]},
+ 'w14.0':{p:'wK e1,wQ d1,wN g1,'+P8+',bK e8',s:[['rain'],['rain'],['cap','10턴 동안 비. 대신 1회만']]},
+ 'w14.1':{p:'wK e1,'+BK8+',bP:a7 b7 c7 d7 e7 f7 g7 h7',s:[['tile',['a8','b8','c8','d8','e8','f8','g8','h8','a7','b7','c7','d7','e7','f7','g7','h7'],'fog'],['cap','12턴 동안 안개. 대신 1회만']]},
+ 'w14.2':{p:'wK e1,bK e8,bN c6,bB f5,bP h4',s:[['tile',['c6','f5','h4'],'aim'],['cnt','f5',['3','2','1']],['del',['c6','f5','h4'],'ice'],['cap','우박이 3칸에 동시에. 대신 2회만']]},
+ 'w14.3':{p:'wK e1,wN c3,bK e8,bN d6,bB g6',s:[['big','🌀'],['par',['mv','d6','b4'],['mv','g6','e4']],['cap','상대 기물은 2칸씩 휩쓸려요. 대신 1회만']]},
+ 'w14.4':{p:'wK e1,bK e8,bB c6,bN f6,bR a8,bQ d8',s:[['tile',['c6','f6','a8','d8'],'heat'],['cap','상대 기물 4개가 3턴 동안 못 움직여요. 대신 1회만']]},
+ 'w15.0':{p:'wK e1,wN c3,bB c6,bP:b6 d6 c7,bK e8',s:[['hide','c3'],['mv','c3','c6'],['show','c6'],['del',['b6','d6','c7'],'boom'],['cap','튀어나올 때 상하좌우 상대 기물도 제거. 대신 4턴이면 숨이 막혀요']]},
+ 'w15.1':{p:'wK e1,wP e2,bK a8',s:[['hide','e2'],['mv','e2','e8'],['show','e8'],['cap','6칸째로 튀어나와요 (6회). 막혀 있으면 못 써요']]},
+ 'w15.2':{p:'wK e1,wB d4,wR f2,bN e7,bP g2,bK h8',s:[['sel','d4'],['sel','f2'],['mv','e7','e5'],['mv','e5','e6'],['del','g2','fade'],['cap','2개를 골라요. 대신 밀려날 곳이 없으면 그 기물이 사라져요 (아군 포함)']]},
+ 'w15.3':{p:'wK e1,wN d4,bB a7,bK e8',s:[['mv','a7','d4'],['mv','d4','b6'],['tile',['d4'],'tomb'],['cnt','d4',['2','1']],['put','d4','wP','ghost'],['cap','묘비 5번, 두 번째 차례에 부활. 대신 부활하면 폰이 돼요']]},
+ 'w15.4':{p:'wK e1,wB c1,wP:e2 f2,bN g5,bK e8',s:[['mv','c1','g5'],['put','f6','wN','echo'],['cap','유령이 3턴 머물러요'],['cnt','f6',['3','2','1']],['del',['f6','f2'],'fade'],['cap','대신 사라질 때 옆 내 폰 1개를 데려가요']]},
+ 'w16.0':{p:'wK e1,wN c3,'+P8+',bK e8',s:[['tile',['a2','b2','c2','d2','e2','f2','g2','h2','c3'],'vest'],['del',['b2','g2'],'fade'],['cap','폰 전부와 기물 1개가 조끼 착용. 대신 무작위 폰 2개 제거']]},
+ 'w16.1':{p:'wK e1,wN c3,'+P8,s:[['cnt','e2',['3','2','1']],['tile',['e2'],'vest'],['tile',['c3'],'ice'],['cap','3번마다 보급. 대신 보급 오는 차례에 기물 1개가 못 움직여요']]},
+ 'w16.2':{p:'wK e1,wN c3,'+P8+',bK e8,bN f6,bB c6',s:[['big','FLASH ×3'],['tile',['c3','e1','a2','b2','c2','d2','e2','f2','g2','h2'],'fog'],['cap','섬광탄 3회, 상대 차례 3번 동안'],['tile',['e8','f6','c6'],'fog'],['cap','대신 쓴 뒤 나도 상대 기물이 ?로 보여요']]},
+ 'w16.3':{p:'wK e1,wN c3,bK e8,bN d5',s:[['hide','d5'],['hide','c3'],['big','💡'],['show','d5'],['show','c3'],['cap','끝까지 숨은 것이 다 보여요 (1회). 대신 상대도 내 숨은 것을 봐요']]},
+ 'w16.4':{p:'wK e1,wN d2,bK e8,bN d5,bP:c5 e5 c6 e6 d6 c4 e4 d4',s:[['tile',['c4','d4','e4','c5','d5','e5','c6','d6','e6'],'aim'],['boom','d5'],['del',['c4','d4','e4','c5','d5','e5','c6','d6','e6'],'boom'],['cap','3×3으로 터져요 (1회). 대신 20%는 불발되어 내 킹 주변에서 터져요']]},
+ 'w17.0':{p:'wK e1,wN b1,wQ d1,'+P8,s:[['swap','b1','d1'],['del','h2','fade'],['cap','자리 바꾸기 4회. 대신 쓸 때마다 내 폰 1개가 사라져요']]},
+ 'w17.1':{p:'wK e1,wN c3,bK e8',s:[['hide','c3'],['cnt','c3',['4','3','2','1']],['mv','c3','f5'],['to','f5','wB'],['show','f5'],['cap','상자에서 나오면 한 단계 승급. 대신 4턴 동안 상자 속']]},
+ 'w17.2':{p:'wK e1,wP d2,bK e8',s:[['mv','d2','f6'],['tile',['f6'],'ice'],['cap','판 위 아무 빈칸으로 날아가요 (마지막 줄 제외). 대신 다음 차례에 못 움직여요']]},
+ 'w17.3':{p:'wK e1,wN c3,bQ f6,bK e8',s:[['swap','c3','f6'],['tile',['f6'],'ice'],['cap','상대 기물(킹 제외)과 자리 바꾸기 2회. 대신 2턴 동안 못 움직여요']]},
+ 'w17.4':{p:'wK e1,wR h3,wN b1,bQ e4,bK e8',s:[['swap','e1','h3'],['del','b1','fade'],['cap','탈출 마술 2회. 대신 탈출할 때마다 내 기물 1개가 사라져요']]},
+ 'w18.0':{p:'wK e1,wQ d1,bQ d8,bR:a8 h8,bK e8',s:[['to',['d8','a8','h8'],'bF'],['to','d1','wF'],['cap','상대 퀸·룩 전부 개구리 (잡아도 안 풀림). 대신 내 퀸도 개구리']]},
+ 'w18.1':{p:'wK e1,wN c3,'+BK8,s:[['del','c3','fade'],['to',['a8','b8','c8','f8','h8'],'bF'],['cap','내 기물 1개를 바치고 상대 기물 5개를 개구리로']]},
+ 'w18.2':{p:'wK e1,wN c3,bK e8',s:[['to','c3','wQ'],['mv','c3','c7'],['cnt','c7',['5','3','1']],['del','c7','poison'],['cap','5턴 동안 퀸처럼. 대신 끝나면 그 기물이 사라져요']]},
+ 'w18.3':{p:'wK e1,wB:c1 f1,wN:b1 g1,bK e8',s:[['par',['mv','c1','b6'],['mv','f1','g4'],['mv','b1','d5'],['mv','g1','e6']],['tile',['b6','g4','d5','e6'],'ice'],['cap','비숍·나이트 전부 날아가요 (3회). 대신 다음 차례에 못 움직여요']]},
+ 'w18.4':{p:'wK e1,wN c3,wP:a2 b2,bK e8',s:[['cnt','d4',['2','4','6']],['put',['c2','d2','e2'],'wP','pop'],['to','c3','wF'],['cap','스택이 2개씩. 대신 쓰면 내 기물 1개도 개구리']]},
+ 'w19.0':{p:'wK e1,'+P8+',bK e8,bN f6',s:[['big','☀ + 🗼'],['to','e2','wQ'],['del','f6','fire'],['cap','광기 고정: 타로 카드를 한 번에 2장']]},
+ 'w19.1':{p:'wK e1,bK e8,bN g8,bB c8',s:[['tile',['g8','c8'],'aim'],['mv','g8','f6'],['del','f6','fire'],['cap','광기 고정: 예언할 때 2개를 지목']]},
+ 'w19.2':{p:'wK e1,wN c3,'+BK8,s:[['tile',['b8','c8','f8','g8','c3'],'ice'],['cap','광기 고정: 상대 4개를 묶는 대신 내 기물 1개도 묶여요']]},
+ 'w19.3':{p:'wK e1,wN b1,bK e8,bB c8',s:[['mv','c8','f5'],['mv','f5','h3'],['big','⏪'],['mv','h3','c8'],['cap','광기 고정: 상대 기물도 2턴 전 자리로']]},
+ 'w19.4':{p:'wK e1,wN d4,wB e3,bB a7,bK e8',s:[['mv','a7','d4'],['del','d4','fade'],['cap','35%로 잡은 기물도 사라져요'],['del','e3','fade'],['cap','대신 잡힐 때 10%로 옆 내 기물도 사라져요']]},
+});
+
 /* ───── 판 그리기 ───── */
 const gdXY=s=>[s.charCodeAt(0)-97,+s[1]-1];
 const gdPos=s=>{const[x,y]=gdXY(s);return`left:${x*12.5}%;top:${(7-y)*12.5}%`};
@@ -251,17 +338,18 @@ function gdChars(){const L=API.chars();return`<div class="gdw gdcom">
   <div class="gdtalk gdtalk2"><img class="gdmg" src="ui/guide_g.webp" alt="마스터G"><div class="gdsay"><b>마스터G</b><p>누구의 증강이 궁금해요?<br>캐릭터를 눌러 보세요.</p></div></div>
   <div class="gdcg">${L.map(c=>`<button class="${c.lim?'lim':''}" onclick="GUIDE.ch(${c.i})"><img src="${c.f}" alt=""><b>${gdEsc(c.n)}</b>${c.lim?'<small>한정판</small>':''}</button>`).join('')}</div></div>`}
 function gdChar(){const c=API.chars().find(x=>x.i==GS.ch);if(!c){GS.page='chars';return gdChars()}
-  const L=API.A[c.i]||[],k=Math.min(GS.uk,L.length-1),[nm,line]=L[k]||['',''],ef=API.EFX[c.i]?.[k]||line,key='u'+c.i+'.'+k,has=!!GD_SCENE[key];
+  const L=API.A[c.i]||[],k=Math.min(GS.uk,L.length-1),[nm,line]=L[k]||['',''],tw=(API.TWIST[c.i]||[]).includes(k)&&API.TWE[c.i]?.[k];if(!tw)GS.ut='n';
+  const W=GS.ut=='w',ef=W?API.TWE[c.i][k]:API.EFX[c.i]?.[k]||line,key=(W?'w':'u')+c.i+'.'+k,has=!!GD_SCENE[key];
   return`<div class="gdw gdcom">
   <div class="gdtop"><button class="gdbk" onclick="GUIDE.open('chars')" aria-label="뒤로">◀</button><img class="gdface" src="${c.f}" alt=""><b>${gdEsc(c.n)}</b><span>${k+1} / ${L.length}</span></div>
   <div class="gdchips" id="gdchips">${L.map(([n],j)=>`<button class="${j==k?'on':''}" onclick="GUIDE.uk(${j})">${gdEsc(n)}</button>`).join('')}</div>
-  <div class="gdmain"><div class="gdstage">${has?gdBoardHtml():'<div class="gdb gdnone"><span>?</span></div><p class="gdcap">효과 없음</p>'}</div>
-  <div class="gdtalk"><img class="gdmg" src="ui/guide_g.webp" alt="마스터G"><div class="gdsay"><em style="--gc:#2f86e8">${gdEsc(c.n)}</em><b>${gdEsc(nm)}</b><p>${gdEsc(ef)}</p></div></div></div>
+  <div class="gdmain"><div class="gdstage ${W?'gdtw':''}">${tw?`<div class="gdtier"><button class="tn ${W?'':'on'}" onclick="GUIDE.ut('n')">일반</button><button class="tw ${W?'on':''}" onclick="GUIDE.ut('w')">뒤틀린</button></div>`:''}${has?gdBoardHtml():'<div class="gdb gdnone"><span>?</span></div><p class="gdcap">효과 없음</p>'}</div>
+  <div class="gdtalk"><img class="gdmg" src="ui/guide_g.webp" alt="마스터G"><div class="gdsay"><em style="--gc:${W?'#7a3cff':'#2f86e8'}">${gdEsc(c.n)}${W?' · 뒤틀린':''}</em><b>${gdEsc(W?'뒤틀린 '+nm:nm)}</b><p>${gdEsc(ef)}</p></div></div></div>
   <div class="gdnav"><button ${k<=0?'disabled':''} onclick="GUIDE.uk(${k-1})">‹ 이전</button><button ${k>=L.length-1?'disabled':''} onclick="GUIDE.uk(${k+1})">다음 ›</button></div></div>`}
 function view(api){API=api;return GS.page=='common'?gdCommon():GS.page=='chars'?gdChars():GS.page=='char'?gdChar():gdHome()}
 // 화면이 새로 그려진 뒤: 시연 시작 (같은 판이면 그대로 둠)
 function paint(){const b=document.getElementById('gdb');if(!b||b.dataset.on==String(GS.run))return;let k2;
-  if(GS.page=='char')k2='u'+GS.ch+'.'+GS.uk;else{const L=gdList(),cur=L[GS.k]||L[0],key=cur.k+GS.tier;k2=GD_SCENE[key]?key:cur.k+'n'}const run=++GS.run;b.dataset.on=run;gdPlay(k2,run);
+  if(GS.page=='char')k2=(GS.ut=='w'?'w':'u')+GS.ch+'.'+GS.uk;else{const L=gdList(),cur=L[GS.k]||L[0],key=cur.k+GS.tier;k2=GD_SCENE[key]?key:cur.k+'n'}const run=++GS.run;b.dataset.on=run;gdPlay(k2,run);
   const ch=document.querySelector('#gdchips .on');if(ch)ch.scrollIntoView({block:'nearest',inline:'center'})}
 const redraw=()=>{GS.run++;API.draw()};
 window.GUIDE={view,paint,
@@ -271,7 +359,8 @@ window.GUIDE={view,paint,
   pick(k){GS.k=k;GS.tier='n';redraw()},
   tier(t){GS.tier=t;redraw()},
   step(d){const L=gdList().filter(x=>GS.tab=='all'||x.c==GS.tab),i=L.findIndex(x=>x.k==GS.k),n=L[i+d];if(n){GS.k=n.k;GS.tier='n';redraw()}},
-  ch(i){GS.ch=i;GS.uk=0;GS.page='char';redraw()},
-  uk(j){GS.uk=Math.max(0,j);redraw()},
+  ch(i){GS.ch=i;GS.uk=0;GS.ut='n';GS.page='char';redraw()},
+  uk(j){GS.uk=Math.max(0,j);GS.ut='n';redraw()},
+  ut(t){GS.ut=t;redraw()},
   stop(){GS.run++}};
 })(); // 설명서 방 끝

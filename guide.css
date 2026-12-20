@@ -140,3 +140,7 @@
 .gdf.gq-icefx{background:radial-gradient(circle,#fff,#9fe0ff 40%,transparent 70%);animation:gdboom .7s ease-out forwards}
 .gdf.gq-suckfx{background:radial-gradient(circle,#7a3cff,transparent 70%);animation:gdboom .7s ease-in forwards}
 .gdf.gq-smoke{background:radial-gradient(circle,#ddd,#8888 50%,transparent 70%);animation:gdboom .8s ease-out forwards}
+.gdtier button.tw.on{background:linear-gradient(#c9a8ff,#7a3cff 60%,#3a1670);color:#fff;box-shadow:0 0 12px #9b4dff}
+.gdstage.gdtw{box-shadow:0 4px 0 #c9a8f5,inset 0 0 0 3px #9b4dff}
+.gdstage.gdtw .gdb{box-shadow:0 0 0 3px #5a2a9a,0 0 16px #9b4dff88}
+.gdstage.gdtw .gdcells{filter:hue-rotate(200deg) saturate(.8) brightness(.9)}
