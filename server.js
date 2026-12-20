@@ -193,6 +193,7 @@ for(let k=0;k<cnt;k++){const method=b.readUInt16LE(p+10),size=b.readUInt32LE(p+2
 if(pick){const L=pick.off,start=L+30+b.readUInt16LE(L+26)+b.readUInt16LE(L+28),raw=b.subarray(start,start+pick.size);return bgmBuf=pick.method==8?require('zlib').inflateRawSync(raw):Buffer.from(raw)}}}catch(e){console.error('브금 파일',e.message)}return null}
 const RG_BGM=['dungeon.mp3','rg_jester.mp3','rg_hero.mp3','rg_sniper.mp3','rg_queen.mp3','rg_zenon.mp3','rg_death.mp3'],rgBgmBuf={};function dungeonFile(n){if(rgBgmBuf[n])return rgBgmBuf[n];try{return rgBgmBuf[n]=fs.readFileSync(path.join(__dirname,n))}catch{return null}} // 던전 브금 (일반·보스별)
 const server=http.createServer((q,s)=>{
+  if(q.url=='/ping'){s.writeHead(200,{'content-type':'text/plain','cache-control':'no-store'});return s.end('ok')} // 깨우기 전용: cron-job.org가 10분마다 두드림 (가벼운 응답)
   if(q.method=='POST'&&q.url=='/api'){
     let body='';
     q.on('data',d=>{body+=d;if(body.length>30000)q.destroy()});
