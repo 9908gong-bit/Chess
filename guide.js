@@ -164,7 +164,31 @@ Object.assign(GD_SCENE,{
  'u21.2':{p:'wK e1,bK e8,bN d5,bP:c5 e5 d6 d4',s:[['tile',['d5','c5','e5','d6','d4'],'aim'],['cnt','d5',['3','2','1']],['boom','d5'],['del',['d5','c5','e5','d6','d4'],'boom'],['cap','십자 구역에 미사일! 상대 기물 전부 제거 (1회)']]},
  'u21.3':{p:'wK e1,wQ d4,bP:c5 e5,bB a7,bK e8',s:[['to','d4','wV'],['cap','퀸이 EVE 기체로'],['mv','d4','d5'],['par',['mv','c5','b6'],['mv','e5','f6']],['cap','1칸씩 움직이며 주변 상대 폰을 밀어내요']]},
  'u21.4':{p:'wK e1,wQ d4,wR h4,bB a7,bR h8,bK e8',s:[['mv','a7','d4'],['mv','h8','h4'],['cnt','e4',['10']],['put',['d1','h1'],'wQ','ghost'],['cap','10번째 차례 뒤, 잡힌 기물 중 가장 강한 2개가 부활']]},
- 'u23.0':{p:'wK e1,wN d4,bB e6,bP:d6 f6,bK h8',s:[['mv','d4','e6'],['del',['d6','f6'],'fire'],['cap','잡은 칸 좌우의 상대 폰도 불타 제거돼요']]},
+ 'p0':{p:'wK e1,wN b1,bK e8',s:[['mv','b1','c3'],['big','7'],['mv','c3','d5'],['cap','움직인 뒤 7% 확률로 1번 더 움직여요']]},
+'p1':{p:'wK e1,wR a1,bB e5,bK e8',s:[['shield','a1'],['bump','e5','a1'],['cap','내 룩은 처음 1번 잡힐 때 버텨요']]},
+'p2':{p:'wK e1,bR a5,bK h8',s:[['mv','a5','e5'],['mv','e1','f2'],['cap','처음 체크를 당하면 킹이 옆 빈칸으로 피해요']]},
+'p3':{p:'wK e1,wP d4,bN f5,bK e8',s:[['mv','f5','d4'],['put','c4','wP','ghost'],['cap','내 폰이 잡히면 10% 확률로 옆 빈칸에 폰이 생겨요']]},
+'p4':{p:'wK e1,bK e8',s:[['big','🔄'],['cap','공통 증강 카드를 1번 공짜로 바꿀 수 있어요']]},
+'p5':{p:'wK e1,wP:a2 c3 f2,bK e8',s:[['cnt','e5',['15']],['mv','c3','c4'],['cap','15수마다 내 폰 1개가 1칸 앞으로 자라요']]},
+'p6':{p:'wK e1,wQ d5,bR d8,bK h8',s:[['mv','d8','d5'],['put','d1','wQ','ghost'],['cap','내 퀸이 잡히면 5% 확률로 처음 자리로 돌아가요']]},
+'p7':{p:'wK e1,bK e8',s:[['big','⏰'],['cap','시간 제한이 내 쪽만 30초 더 길어요']]},
+'p8':{p:'wK e1,wN b1,bK e8',s:[['mv','b1','c3'],['hide','c3'],['cap','나이트가 움직이면 10% 확률로 상대 화면에서 사라져요']]},
+'p9':{p:'wK e1,wP d4,bB a7,bK h8',s:[['mv','a7','d4'],['mark','d4','ϟ'],['cap','내 기물을 잡은 기물이 3% 확률로 1턴 동안 못 움직여요']]},
+'p10':{p:'wK e4,bK h8',s:[['mark','e4','★'],['big','✦'],['cap','내 킹 주위에 별빛이 반짝여요']]},
+'p11':{p:'wK e1,bK e8',s:[['big','🃏'],['cap','처음 고유 증강을 고를 때 카드가 1장 더 나와요']]},
+'p12':{p:'wK e1,wP:c3 f2,bK e8',s:[['cnt','e5',['10']],['mv','c3','c5'],['cap','10수마다 내 폰 1개가 다음 이동 때 1칸 더 가요']]},
+'p13':{p:'wK e1,bN c6,bK e8',s:[['hide','c6'],['show','c6'],['cap','상대가 숨긴 것 1개를 볼 수 있어요']]},
+'p14':{p:'wK e1,wR a1,bK e8',s:[['big','☂'],['cap','내가 부른 날씨가 내 기물에는 걸리지 않아요']]},
+'p15':{p:'wK e1,wN c3,bK e8',s:[['hide','c3'],['big','🌙'],['cap','상대가 드러내는 효과를 써도 땅속 기물은 그대로 숨어 있어요']]},
+'p16':{p:'wK e1,bK e8',s:[['big','🎖'],['cap','군인이 있으면 양쪽 모두 도둑 증강이 효과가 없어요']]},
+'p17':{p:'wK e1,wB d4,bR d8,bK h8',s:[['mv','d8','d4'],['put','g5','wB','ghost'],['cap','잡히면 10% 확률로 사라졌다가 다음 차례에 빈칸에서 다시 나타나요']]},
+'p18':{p:'wK e1,wP c3,bN f6,bK e8',s:[['to','f6','bF'],['mv','c3','c5'],['cap','상대 개구리 1개마다 내 폰 이동 거리가 1칸씩 늘어나요']]},
+'p19':{p:'wK e1,wN d4,bR d8,bK h8',s:[['hl',['d4']],['cap','일반: 상대가 잡을 수 있는 곳을 표시'],['big','🃏'],['cap','10수마다 일반과 광기 모습이 바뀌어요']]},
+'p20':{p:'wK e1,bK e8',s:[['big','☣'],['cap','유일한 면역자']]},
+'p21':{p:'wK e1,bK e8',s:[['big','⚙'],['cap','분석']]},
+'p22':{p:'wDK e1,bQ e3,bK h8',s:[['mv','e3','e2'],['shield','e1'],['mv','e2','e5'],['cap','게임에서 1번, 체크메이트 순간 검기로 상대를 최대 3칸 밀어내요']]},
+'p23':{p:'wK e1,wN c3,bK e8',s:[['mark','e4','符'],['mv','c3','e4'],['shield','e4'],['cap','내 차례 4번마다 부적이 떨어지고, 주우면 공격 1번을 버텨요']]},
+'u23.0':{p:'wK e1,wN d4,bB e6,bP:d6 f6,bK h8',s:[['mv','d4','e6'],['del',['d6','f6'],'fire'],['cap','잡은 칸 좌우의 상대 폰도 불타 제거돼요']]},
 'u23.1':{p:'wK e1,wN d4,wB c1,wR a1,bR d8,bK h8',s:[['par',['mark','d4','✧'],['mark','c1','✧'],['mark','a1','✧']],['mv','d8','d4'],['put','e5','wN','ghost'],['cap','처음 제거될 때 근처 빈칸으로 튕겨 나가 살아남아요']]},
 'u23.2':{p:'wK e1,wQ d1,bP:a7 b7 c7 d7 e7 f7,bK h8',s:[['del',['a7','b7','c7','d7','e7','f7'],'slash'],['cnt','e5',['6']],['put','c4','wR','ghost'],['cap','상대 기물 6개가 제거될 때마다 죽었던 내 기물 1개가 빈칸에서 되살아나요']]},
 'u23.3':{p:'wK e1,wN c3,bN e3,bK h8',s:[['big','🔔'],['hl',['c3']],['mv','e3','e4'],['cap','내 차례 3번마다 나쁜 효과를 지우고, 킹과 가장 가까운 상대 기물을 1칸 밀어내요']]},
@@ -326,7 +350,7 @@ function gdHome(){return`<div class="gdw gdhome">
   <div class="gdtop"><button class="gdbk" onclick="GUIDE.back()" aria-label="뒤로">◀</button><b>설명서</b><span></span></div>
   <div class="gdhero"><img class="gdmg" src="ui/guide_g.webp" alt="마스터G"><div class="gdsay"><b>마스터G</b><p>어서 와요! 이 보드의 증강은 제가 알려 드릴게요.<br>궁금한 쪽을 골라 보세요.</p></div></div>
   <div class="gdpick"><button onclick="GUIDE.open('common')"><b>공용 증강</b><small>5·10·15번째 턴에 나오는 증강 ${API.C.length}개</small></button>
-  <button onclick="GUIDE.open('chars')"><b>캐릭터 고유 증강</b><small>캐릭터마다 다른 고유 증강 5개</small></button></div>
+  <button onclick="GUIDE.open('chars')"><b>캐릭터 고유 증강</b><small>캐릭터마다 다른 패시브와 고유 증강</small></button></div>
   <p class="gdnote">증강 체스에서는 킹만 남으면 패배해요.</p></div>`}
 function gdCommon(){const L=gdList(),{CAT}=API,show=L.filter(x=>GS.tab=='all'||x.c==GS.tab),cur=L[GS.k]||L[0],tiers=gdTiersOf(cur.k);
   if(!tiers.some(([t])=>t==GS.tier))GS.tier='n';
@@ -346,18 +370,18 @@ function gdChars(){const L=API.chars();return`<div class="gdw gdcom">
   <div class="gdtalk gdtalk2"><img class="gdmg" src="ui/guide_g.webp" alt="마스터G"><div class="gdsay"><b>마스터G</b><p>누구의 증강이 궁금해요?<br>캐릭터를 눌러 보세요.</p></div></div>
   <div class="gdcg">${L.map(c=>`<button class="${c.lim?'lim':''}" onclick="GUIDE.ch(${c.i})"><img src="${c.f}" alt=""><b>${gdEsc(c.n)}</b>${c.lim?'<small>한정판</small>':''}</button>`).join('')}</div></div>`}
 function gdChar(){const c=API.chars().find(x=>x.i==GS.ch);if(!c){GS.page='chars';return gdChars()}
-  const L=API.A[c.i]||[],k=Math.min(GS.uk,L.length-1),[nm,line]=L[k]||['',''],tw=(API.TWIST[c.i]||[]).includes(k)&&API.TWE[c.i]?.[k];if(!tw)GS.ut='n';
-  const W=GS.ut=='w',ef=W?API.TWE[c.i][k]:API.EFX[c.i]?.[k]||line,key=(W?'w':'u')+c.i+'.'+k,has=!!GD_SCENE[key];
+  const L=API.A[c.i]||[],k=Math.min(GS.uk,L.length-1),PV=k<0,ps=API.PASSIVE?.[c.i]||['패시브',''],[nm,line]=PV?ps:L[k]||['',''],tw=!PV&&(API.TWIST[c.i]||[]).includes(k)&&API.TWE[c.i]?.[k];if(!tw)GS.ut='n';
+  const W=GS.ut=='w',ef=PV?ps[1]:W?API.TWE[c.i][k]:API.EFX[c.i]?.[k]||line,key=PV?'p'+c.i:(W?'w':'u')+c.i+'.'+k,has=!!GD_SCENE[key];
   return`<div class="gdw gdcom">
-  <div class="gdtop"><button class="gdbk" onclick="GUIDE.open('chars')" aria-label="뒤로">◀</button><img class="gdface" src="${c.f}" alt=""><b>${gdEsc(c.n)}</b><span>${k+1} / ${L.length}</span></div>
-  <div class="gdchips" id="gdchips">${L.map(([n],j)=>`<button class="${j==k?'on':''}" onclick="GUIDE.uk(${j})">${gdEsc(n)}</button>`).join('')}</div>
+  <div class="gdtop"><button class="gdbk" onclick="GUIDE.open('chars')" aria-label="뒤로">◀</button><img class="gdface" src="${c.f}" alt=""><b>${gdEsc(c.n)}</b><span>${k+2} / ${L.length+1}</span></div>
+  <div class="gdchips" id="gdchips"><button class="gq-psv ${PV?'on':''}" onclick="GUIDE.uk(-1)">패시브</button>${L.map(([n],j)=>`<button class="${j==k?'on':''}" onclick="GUIDE.uk(${j})">${gdEsc(n)}</button>`).join('')}</div>
   <div class="gdmain"><div class="gdstage ${W?'gdtw':''}">${tw?`<div class="gdtier"><button class="tn ${W?'':'on'}" onclick="GUIDE.ut('n')">일반</button><button class="tw ${W?'on':''}" onclick="GUIDE.ut('w')">뒤틀린</button></div>`:''}${has?gdBoardHtml():'<div class="gdb gdnone"><span>?</span></div><p class="gdcap">효과 없음</p>'}</div>
-  <div class="gdtalk"><img class="gdmg" src="ui/guide_g.webp" alt="마스터G"><div class="gdsay"><em style="--gc:${W?'#7a3cff':'#2f86e8'}">${gdEsc(c.n)}${W?' · 뒤틀린':''}</em><b>${gdEsc(W?'뒤틀린 '+nm:nm)}</b><p>${gdEsc(ef)}</p></div></div></div>
-  <div class="gdnav"><button ${k<=0?'disabled':''} onclick="GUIDE.uk(${k-1})">‹ 이전</button><button ${k>=L.length-1?'disabled':''} onclick="GUIDE.uk(${k+1})">다음 ›</button></div></div>`}
+  <div class="gdtalk"><img class="gdmg" src="ui/guide_g.webp" alt="마스터G"><div class="gdsay"><em style="--gc:${PV?'#d8902a':W?'#7a3cff':'#2f86e8'}">${gdEsc(c.n)}${PV?' · 패시브':W?' · 뒤틀린':''}</em><b>${gdEsc(W?'뒤틀린 '+nm:nm)}</b><p>${gdEsc(ef)}</p></div></div></div>
+  <div class="gdnav"><button ${k<=-1?'disabled':''} onclick="GUIDE.uk(${k-1})">‹ 이전</button><button ${k>=L.length-1?'disabled':''} onclick="GUIDE.uk(${k+1})">다음 ›</button></div></div>`}
 function view(api){API=api;return GS.page=='common'?gdCommon():GS.page=='chars'?gdChars():GS.page=='char'?gdChar():gdHome()}
 // 화면이 새로 그려진 뒤: 시연 시작 (같은 판이면 그대로 둠)
 function paint(){const b=document.getElementById('gdb');if(!b||b.dataset.on==String(GS.run))return;let k2;
-  if(GS.page=='char')k2=(GS.ut=='w'?'w':'u')+GS.ch+'.'+GS.uk;else{const L=gdList(),cur=L[GS.k]||L[0],key=cur.k+GS.tier;k2=GD_SCENE[key]?key:cur.k+'n'}const run=++GS.run;b.dataset.on=run;gdPlay(k2,run);
+  if(GS.page=='char')k2=GS.uk<0?'p'+GS.ch:(GS.ut=='w'?'w':'u')+GS.ch+'.'+GS.uk;else{const L=gdList(),cur=L[GS.k]||L[0],key=cur.k+GS.tier;k2=GD_SCENE[key]?key:cur.k+'n'}const run=++GS.run;b.dataset.on=run;gdPlay(k2,run);
   const ch=document.querySelector('#gdchips .on');if(ch)ch.scrollIntoView({block:'nearest',inline:'center'})}
 const redraw=()=>{GS.run++;API.draw()};
 window.GUIDE={view,paint,
@@ -367,8 +391,8 @@ window.GUIDE={view,paint,
   pick(k){GS.k=k;GS.tier='n';redraw()},
   tier(t){GS.tier=t;redraw()},
   step(d){const L=gdList().filter(x=>GS.tab=='all'||x.c==GS.tab),i=L.findIndex(x=>x.k==GS.k),n=L[i+d];if(n){GS.k=n.k;GS.tier='n';redraw()}},
-  ch(i){GS.ch=i;GS.uk=0;GS.ut='n';GS.page='char';redraw()},
-  uk(j){GS.uk=Math.max(0,j);GS.ut='n';redraw()},
+  ch(i){GS.ch=i;GS.uk=-1;GS.ut='n';GS.page='char';redraw()},
+  uk(j){GS.uk=Math.max(-1,j);GS.ut='n';redraw()},
   ut(t){GS.ut=t;redraw()},
   stop(){GS.run++}};
 })(); // 설명서 방 끝
