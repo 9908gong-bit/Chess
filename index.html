@@ -3154,7 +3154,7 @@ function shamRevive(S,c){const d=S.jdead?.[c];if(!d?.length)return;const k=rnd(d
 function shamMove(S,p,f,q){const at=S.b.indexOf(p);if(at<0)return;const c=p.c;
  if(q&&q.c!=c&&!S.b.includes(q)&&has(S,c,'u230')){const y=at>>3,hit=[];for(const d of[-1,1]){const x=at%8+d;if(x<0||x>7)continue;const j=y*8+x,e=S.b[j];if(e&&e.c!=c&&e.t=='P'&&!(e.g>S.ply))hit.push([j,e.c,e.t])}
   if(hit.length){S.log+='불꽃 부적! ';shamAdd(S,{k:'sham_fire',c,i:at,hit});hit.forEach(([j])=>snKill(S,j))}}
- const k=S.jofu?S.jofu.findIndex(o=>o.i==at&&o.c==c):-1;if(k>=0&&p.t!='K'&&!p.vest&&S.b[at]==p){S.jofu.splice(k,1);p.vest=3;S.log+='부적 획득! ';shamAdd(S,{k:'sham_pick',c,i:at})}}
+ const both=pch(S,'w')==23&&pch(S,'b')==23,k=S.jofu?S.jofu.findIndex(o=>o.i==at&&(o.c==c||both)):-1;if(k>=0&&p.t!='K'&&!p.vest&&S.b[at]==p){S.jofu.splice(k,1);p.vest=3;S.log+='부적 획득! ';shamAdd(S,{k:'sham_pick',c,i:at})}}
 /* 정화의 방울: 내 기물 나쁜 효과 제거 + 킹과 가장 가까운 상대 기물 1칸 밀어내기 */
 function shamBell(S,c){const clean=[];S.b.forEach((p,i)=>{if(!p||p.c!=c)return;let d=0;for(const k of['psn','rotAt','gas','tired','heat','pr'])if(p[k]){delete p[k];d=1}if(p.ice>S.ply||p.st>S.ply){if(p.g===p.ice)delete p.g;delete p.ice;delete p.st;d=1}if(d)clean.push(i)});
  const K=S.b.findIndex(p=>p&&p.c==c&&p.t=='K');let push=null;
