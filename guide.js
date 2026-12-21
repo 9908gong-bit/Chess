@@ -366,6 +366,7 @@ function gdCommon(){const L=gdList(),{CAT}=API,show=L.filter(x=>GS.tab=='all'||x
   <div class="gdtabs2">${[['all','전체'],...Object.entries(CAT).map(([k,[n]])=>[k,n])].map(([k,n])=>`<button class="${GS.tab==k?'on':''}" style="${k!='all'?'--gc:'+CAT[k][1]:''}" onclick="GUIDE.tab('${k}')">${n}</button>`).join('')}</div>
   <div class="gdchips" id="gdchips">${show.map(x=>`<button class="${x.k==cur.k?'on':''}" style="--gc:${CAT[x.c][1]}" onclick="GUIDE.pick(${x.k})"><i>${gdIcon(x.n)}</i>${gdEsc(x.n)}</button>`).join('')}</div>
   <div class="gdmain"><div class="gdstage">
+    <div class="gdrib" style="--gc:${col}"><i>${gdIcon(cur.n)}</i><b>${gdEsc(nm)}</b><span class="gdlive"><i></i>시연 중</span></div>
     <div class="gdtier">${tiers.map(([t,l])=>`<button class="t${t} ${GS.tier==t?'on':''}" onclick="GUIDE.tier('${t}')">${l}</button>`).join('')}</div>
     ${hide?'<div class="gdb gdnone"><span>?</span></div><p class="gdcap"></p>':gdBoardHtml()}</div>
   <div class="gdtalk"><img class="gdmg" src="ui/guide_g.webp" alt="마스터G"><div class="gdsay"><em style="--gc:${col}">${cn}</em><b>${gdEsc(nm)}</b><p>${gdEsc(txt)}</p></div></div></div>
@@ -381,10 +382,12 @@ function gdChar(){const c=API.chars().find(x=>x.i==GS.ch);if(!c){GS.page='chars'
   return`<div class="gdw gdcom">
   <div class="gdtop"><button class="gdbk" onclick="GUIDE.open('chars')" aria-label="뒤로">◀</button><img class="gdface" src="${c.f}" alt=""><b>${gdEsc(c.n)}</b><span>${k+2} / ${L.length+1}</span></div>
   <div class="gdchips" id="gdchips"><button class="gq-psv ${PV?'on':''}" onclick="GUIDE.uk(-1)">패시브</button>${L.map(([n],j)=>`<button class="${j==k?'on':''}" onclick="GUIDE.uk(${j})">${gdEsc(n)}</button>`).join('')}</div>
-  <div class="gdmain"><div class="gdstage ${W?'gdtw':''}">${tw?`<div class="gdtier"><button class="tn ${W?'':'on'}" onclick="GUIDE.ut('n')">일반</button><button class="tw ${W?'on':''}" onclick="GUIDE.ut('w')">뒤틀린</button></div>`:''}${has?gdBoardHtml():'<div class="gdb gdnone"><span>?</span></div><p class="gdcap">효과 없음</p>'}</div>
+  <div class="gdmain"><div class="gdstage ${W?'gdtw':''}"><div class="gdrib" style="--gc:${PV?'#d8902a':W?'#7a3cff':'#2f86e8'}"><i class="gdribt">${PV?'★':W?'✧':'✦'}</i><b>${gdEsc(nm)}</b><span class="gdlive"><i></i>시연 중</span></div>${tw?`<div class="gdtier"><button class="tn ${W?'':'on'}" onclick="GUIDE.ut('n')">일반</button><button class="tw ${W?'on':''}" onclick="GUIDE.ut('w')">뒤틀린</button></div>`:''}${has?gdBoardHtml():'<div class="gdb gdnone"><span>?</span></div><p class="gdcap">효과 없음</p>'}</div>
   <div class="gdtalk"><img class="gdmg" src="ui/guide_g.webp" alt="마스터G"><div class="gdsay"><em style="--gc:${PV?'#d8902a':W?'#7a3cff':'#2f86e8'}">${gdEsc(c.n)}${PV?' · 패시브':W?' · 뒤틀린':''}</em><b>${gdEsc(W?'뒤틀린 '+nm:nm)}</b><p>${gdEsc(ef)}</p></div></div></div>
   <div class="gdnav"><button ${k<=-1?'disabled':''} onclick="GUIDE.uk(${k-1})">‹ 이전</button><button ${k>=L.length-1?'disabled':''} onclick="GUIDE.uk(${k+1})">다음 ›</button></div></div>`}
-function view(api){API=api;return GS.page=='common'?gdCommon():GS.page=='chars'?gdChars():GS.page=='char'?gdChar():gdHome()}
+// 설명서 방 배경: 꿈속 같은 하늘 + 체스판 바닥 + 떠다니는 기물 (화면 전체)
+const GD_SKY=(()=>{const g='♜♞♝♛♚♟♞♜♝♟',f=[...g].map((c,k)=>`<b class="gdfloat" style="left:${(k*9.7+3)%94}%;top:${(k*23+6)%62}%;--d:${(k*.7).toFixed(1)}s;--t:${7+k%4*2}s;--s:${(1+k%3*.45).toFixed(2)}">${c}</b>`).join(''),st=[...Array(16)].map((_,k)=>`<i class="gdstar" style="left:${(k*13.3+5)%97}%;top:${(k*17+4)%70}%;--d:${(k*.37).toFixed(2)}s"></i>`).join('');return`<div class="gdsky" aria-hidden="true"><i class="gdsun"></i><i class="gdcloud a"></i><i class="gdcloud b"></i><i class="gdcloud c"></i>${st}${f}<i class="gdfloor"></i></div>`})();
+function view(api){API=api;return GD_SKY+(GS.page=='common'?gdCommon():GS.page=='chars'?gdChars():GS.page=='char'?gdChar():gdHome())}
 // 화면이 새로 그려진 뒤: 시연 시작 (같은 판이면 그대로 둠)
 function paint(){const b=document.getElementById('gdb');if(!b||b.dataset.on==String(GS.run))return;let k2;
   if(GS.page=='char')k2=GS.uk<0?'p'+GS.ch:(GS.ut=='w'?'w':'u')+GS.ch+'.'+GS.uk;else{const L=gdList(),cur=L[GS.k]||L[0],key=cur.k+GS.tier;k2=GD_SCENE[key]?key:cur.k+'n'}const run=++GS.run;b.dataset.on=run;gdPlay(k2,run);
