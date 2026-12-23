@@ -215,7 +215,8 @@ function rgDo(S,q,a){
   else{const o=rgAt(S,a.tx,a.ty);ev.target=o.id;ev.rng='near';ev.res=rgHit(S,o,1,{from:q,far:false});if(o.flag&&o.dead&&rgKey(S)&&!S.znope){S.zflag=true;ev.flag=1}
     if(o.chest&&o.dead){ev.chest=rgChest(S,o.chest==2);S.u=S.u.filter(u=>u!==o)}
     if(ev.res=='counter'||ev.res=='counterk'){if(!q.dead&&(a.to[0]!=a.tx||a.to[1]!=a.ty))[q.x,q.y]=a.to} // 반격당한 쪽: 칸을 차지하지 못함
-    else[q.x,q.y]=a.to;ev.to=[q.x,q.y]}
+    else[q.x,q.y]=a.to;ev.to=[q.x,q.y];
+    for(const g of S.u)if(g!==q&&g.guard&&!g.dead&&g.x==q.x&&g.y==q.y){const c=[];for(let y=0;y<8;y++)for(let x=0;x<8;x++)if(!rgAt(S,x,y))c.push([x,y]);c.sort((m,n)=>Math.hypot(m[0]-g.x,m[1]-g.y)-Math.hypot(n[0]-g.x,n[1]-g.y));if(c.length)[g.x,g.y]=c[0]}} // 막 나타난 간수와 겹치면 간수가 옆 칸으로
   return ev;
 }
 
@@ -262,7 +263,7 @@ function rgClear(S){if(S.death&&!S.death.done){S.death.done=1;S.death.blk=[];S.d
   S.u=S.u.filter(q=>!(q.side=='m'&&q.dead));S.aim=null;S.zaim=null;
   // 쓰러진 모험가: 그 자리에서 하트 1로 부활 (자리가 막혔으면 가장 가까운 빈칸)
   for(const p of S.u.filter(q=>q.side=='p'&&q.dead)){p.dead=false;p.hp=1;p.inv=false;
-    if(rgAt(S,p.x,p.y)&&rgAt(S,p.x,p.y)!==p){let b=null,bd=99;for(let y=0;y<8;y++)for(let x=0;x<8;x++){const d=Math.max(Math.abs(x-p.x),Math.abs(y-p.y));if(!rgAt(S,x,y)&&d<bd){bd=d;b=[x,y]}}if(b)[p.x,p.y]=b}}
+    if(S.u.some(q=>q!==p&&!q.dead&&q.x==p.x&&q.y==p.y)){let b=null,bd=99;for(let y=0;y<8;y++)for(let x=0;x<8;x++){const d=Math.max(Math.abs(x-p.x),Math.abs(y-p.y));if(!rgAt(S,x,y)&&d<bd){bd=d;b=[x,y]}}if(b)[p.x,p.y]=b}}
   S.explore=true;S.phase='play';S.exitNo=false;S.drop=null;S.bolt=bolt;
   // 보물 상자: 가운데 4칸(D4·E4·D5·E5) 중 빈칸 (모두 막혔으면 가운데에서 가장 가까운 빈칸)
   let c=[[3,3],[4,3],[3,4],[4,4]].filter(([x,y])=>!rgAt(S,x,y));
@@ -529,7 +530,7 @@ const rgSnd=()=>`<button class="rgsnd" onclick="rgBgmToggle()" aria-label="브�
 /* ===== 로그라이크 모드 화면 ===== */
 let RGS={view:'hub',pick:[null,null],sel:0,S:null,mine:[0,1],lock:false,snap:null,fx:[],code:null,ver:0,host:true,n:0,key:'',ticket:null,paid:null,solo:false,note:''};
 const RG_FLN=S=>{const F=S.prison?{b:5}:RG.FL[S.fl];return F.b?RG.BOSS[F.b].n:F.q?'정예 · 퀸':'전투'};
-function rgOpen(){Object.assign(RGS,{view:'hub',pick:[null,null],sel:0,S:null,mine:[0,1],lock:false,code:null,fx:[],note:'',paid:null,solo:false});scr='rg';msg='';draw()}
+function rgOpen(){Object.assign(RGS,{view:'hub',pick:[null,null],sel:0,S:null,mine:[0,1],lock:false,code:null,fx:[],note:'',paid:null,solo:false});scr='rg';msg='';draw();window.scrollTo?.(0,0)}
 function rgHearts(q){return`<span class="rghp">${'<i class="h"></i>'.repeat(Math.max(0,q.hp))}${'<i class="h e"></i>'.repeat(Math.max(0,(q.mhp||0)-q.hp))}${q.sh?'<i class="s"></i>'.repeat(q.sh):''}</span>`}
 function rgCard(k){const c=RG.CH[k],mv={diag:`비숍처럼 대각선, 최대 ${c.rng}칸`,line:`룩처럼 직선, 최대 ${c.rng}칸`,jump:'나이트처럼 이동',zen:`대각선 최대 ${c.rng}칸 · 직선 최대 ${c.rng2}칸`}[c.mv],atk=c.mv=='zen'?'대각선은 제자리 원거리 공격, 직선은 기사처럼 공격':{stay:'항상 제자리에서 공격',push2:'쓰러뜨리면 그 칸으로, 못 쓰러뜨리면 최대 2칸 밀려남',land:'공격 후 적 바로 옆 칸에 착지'}[c.atk];
   const room=RGS.view=='room',taken=room&&RGS.pick[RGS.host?1:0]==k,mine=room?RGS.pick[RGS.host?0:1]==k:RGS.pick.includes(k);
@@ -669,7 +670,7 @@ function rgView(){
   else if(S.explore&&S.phase=='play'&&shown){const D=S.drop,I=D&&RG.ITEM[D.id];
     if(I&&!D.done){let pick;
       if(local)pick=`<div class="row">${btn('거절','rgGiveGo(-1)',RGS.lock)}${btn('1 · '+nm(0),'rgGiveGo(0)',RGS.lock)}${btn('2 · '+nm(1),'rgGiveGo(1)',RGS.lock)}</div>`;
-      else pick=RGS.vote?.fl===S.fl?`<p>${RGS.vote.v=='take'?'줍기':'거절'}를 골랐어요. 동료를 기다리는 중…</p>`:`<div class="row">${btn('거절',"rgVoteGo('no')")}${btn('줍기',"rgVoteGo('take')")}</div>`;
+      else pick=RGS.vote?.fl===S.fl?`<p>${RGS.vote.v=='take'?'줍기를':'거절을'} 골랐어요. 동료를 기다리는 중…</p>`:`<div class="row">${btn('거절',"rgVoteGo('no')")}${btn('줍기',"rgVoteGo('take')")}</div>`;
       ov=`<div class="rgov"><h2>${S.bolt?'번개 상자':'보물 상자'}</h2><div class="rgitem r${I.r}"><i>${rgIc(D.id)}</i><div><b>${I.n}</b> <em>${I.r}</em><p>${I.d}</p>${I.fl?`<p class="rgfl">${I.fl}</p>`:''}</div></div>${pick}</div>`}
     else if(rgOnExit(S)&&RGS.exitNo!==S.fl+':'+S.ply){const kind=rgExitKind(S),wait=RGS.upWait===S.fl;
       const go=(lab,ch)=>btn(lab,`rgNextGo('${ch}')`,RGS.lock||wait),no=btn('아니오',`RGS.exitNo='${S.fl}:${S.ply}';draw()`,RGS.lock||wait);
@@ -719,6 +720,8 @@ function rgEvFx(S,ev){if(!ev)return;
   if(ev.ult||ev.kind=='rose')for(const f of ev.fx){const q=S.u.find(u=>u.id==f.id);if(q)RGS.fx.push({t:f.t=='fail'?'dmg':'heal',x:q.x,y:q.y,txt:{heal:'+1',rise:'부활',push:'밀려남',fail:'부활 실패'}[f.t]})}
   if(ev.ult&&!ev.fx.length){const q=S.u.find(u=>u.id==ev.who);if(q)RGS.fx.push({t:'heal',x:q.x,y:q.y,txt:RG.CH[ev.ult].un})}
 }
+/* 이전 모험의 재생·투표 흔적을 지움 */
+function rgWipe(){RGS.ptk=(RGS.ptk||0)+1;Object.assign(RGS,{snap:null,lock:false,vote:null,upWait:null,upDone:null,reqDone:null,shop:0,shWait:0,swWait:0,exitNo:null,hs:null})}
 const rgClone=S=>JSON.parse(JSON.stringify(S));
 // 몬스터 턴: 한 마리씩 보여 주기 (건너뛸 수 없음)
 function rgMonSnaps(S){const snaps=[],T=rgClone(S);rgMonTurn(T,ev=>snaps.push({S:rgClone(T),ev}));return{snaps,final:T}}
@@ -730,7 +733,7 @@ async function rgTap(x,y){const S=RGS.S;if(RGS.lock||!S)return;const nq=rgAt(S,x
 async function rgUltGo(i){const S=RGS.S;if(RGS.lock||!S)return;const ev=rgUlt(S,i);if(!ev)return;rgEvFx(S,ev);draw();rgPaint();rgPush({ev})}
 async function rgWaitGo(i){const S=RGS.S;if(RGS.lock||!S)return;if(!rgWait(S,i))return;await rgAdvance()}
 async function rgAdvance(ev){const S=RGS.S;draw();rgPaint();
-  if(S.turn==2&&S.phase=='play'){RGS.lock=true;await sleep(250);const{snaps,final}=rgMonSnaps(S);rgPush({snaps,final});await rgPlay(snaps,final)}
+  if(S.turn==2&&S.phase=='play'){RGS.lock=true;const tk0=RGS.ptk||0;await sleep(250);if(RGS.S!==S||(RGS.ptk||0)!=tk0)return;const{snaps,final}=rgMonSnaps(S);rgPush({snaps,final});await rgPlay(snaps,final)}
   else{rgPush(ev?{ev}:{});rgAfterView()}}
 function rgGiveGo(to){const S=RGS.S;if(!S||!S.explore||RGS.lock)return;rgGive(S,to);rgPush({});draw()}
 function rgVoteGo(v){const S=RGS.S;if(!S||!RGS.code)return;RGS.vote={fl:S.fl,v};rgSend({u:{[RGS.host?'pw':'pb']:S.fl+':'+v}});draw()}
@@ -743,14 +746,14 @@ function rgAfterView(){const S=RGS.S;if(S&&(S.phase=='over'||S.phase=='win'))rgF
 async function rgFinish(){if(RGS.paid||RGS.paying)return;const S=RGS.S;if(user.beta){if(!RGS.dexed){RGS.dexed=1;rgDexLocal(S.dex)}return}RGS.paying=1;
   try{const r=await api({a:'rogueend',ticket:RGS.ticket,cleared:S.cleared,zenon:S.zwin?1:0,death:S.dwin?1:0,dex:S.dex});RGS.paid=r.reward||{gold:0};if(r.user)user=r.user}catch{RGS.paid={gold:0}}draw();rgPaint()}
 async function rgTicket(){if(user.beta)return;try{const r=await api({a:'roguestart'});RGS.ticket=r.ticket||null}catch{RGS.ticket=null}}
-async function rgStart(){if(!RGS.pick[0]||!RGS.pick[1])return;RGS.S=rgNew(RGS.pick,rgRunePair());RGS.rp=null;RGS.dexed=0;RGS.mine=[0,1];RGS.view='battle';RGS.code=null;RGS.paid=null;RGS.paying=0;for(const k in RGPOS)delete RGPOS[k];rgTicket();draw();rgPaint();window.scrollTo?.(0,0)}
+async function rgStart(){if(!RGS.pick[0]||!RGS.pick[1])return;rgWipe();RGS.S=rgNew(RGS.pick,rgRunePair());RGS.rp=null;RGS.dexed=0;RGS.mine=[0,1];RGS.view='battle';RGS.code=null;RGS.paid=null;RGS.paying=0;for(const k in RGPOS)delete RGPOS[k];rgTicket();draw();rgPaint();window.scrollTo?.(0,0)}
 function rgStartAt(f){if(!user.beta)return;rgStart();const S=RGS.S;if(!S)return;if(f=='d'){S.fl=4;S.cleared=5;S.dmet=1;rgDeathFloor(S,0);draw();rgPaint();return}if(f=='z'){S.fl=4;S.cleared=5;S.prison=true}else{S.fl=f-1;S.cleared=f-1}rgFloor(S);draw();rgPaint()} // 베타 전용: 보스 층으로 바로
 // 이미 고른 모험가를 다시 누르면 취소 (그 원이 선택됨)
 function rgPick(k){if(!rgOwn(k))return;RGS.rp=null;
   if(RGS.view=='room'){const i=RGS.host?0:1;if(RGS.pick[1-i]==k)return;RGS.pick[i]=RGS.pick[i]==k?null:k;rgSendPick();draw();return}
   const at=RGS.pick.indexOf(k);if(at>=0){RGS.pick[at]=null;RGS.sel=at;draw();return}
   RGS.pick[RGS.sel]=k;if(!RGS.pick[1-RGS.sel])RGS.sel=1-RGS.sel;draw()}
-function rgQuit(){const S=RGS.S;if(!S||S.phase!='play'){rgLeave();return}if(!confirm('모험을 포기할까요? 지금까지 깬 층의 보상을 받아요.'))return;S.phase='over';rgPush({});draw();rgPaint();rgFinish()}
+function rgQuit(){const S=RGS.S;if(!S||S.phase!='play'){rgLeave();return}if(!confirm('모험을 포기할까요? 지금까지 깬 층의 보상을 받아요.'))return;RGS.ptk=(RGS.ptk||0)+1;RGS.snap=null;RGS.lock=false;S.phase='over';rgPush({});draw();rgPaint();rgFinish()}
 
 /* ---- 사설방 (2명) ---- */
 async function rgRoom(a){const key=String(RGS.key||'').trim();if(!key){RGS.note='비밀번호를 입력해 주세요.';return draw()}busy=1;draw();
@@ -766,11 +769,11 @@ function rgOnRoom(r){if(!RGS.code)return;if(r.gone){RGS.code=null;if(RGS.view=='
   if(RGS.view=='battle'&&RGS.host&&!RGS.solo&&RGS.S?.explore&&typeof r.pb=='string'&&r.pb.startsWith('up:'+RGS.S.fl+':')&&RGS.upDone!==r.pb&&!RGS.lock){RGS.upDone=r.pb;rgNextGo(r.pb.split(':')[2])}
   if(RGS.view=='battle'&&RGS.host&&!RGS.solo&&RGS.S?.explore&&RGS.S.drop&&!RGS.S.drop.done&&!RGS.lock){const S=RGS.S,v=[r.pw,r.pb].map(x=>typeof x=='string'&&x.startsWith(S.fl+':')?x.split(':')[1]:null);if(v[0]&&v[1]){rgGive(S,rgVote(S,v));rgPush({})}}
   if(r.g){const g=JSON.parse(r.g);if(g.n>RGS.n){RGS.n=g.n;
-    if(RGS.view=='room'){RGS.view='battle';RGS.mine=[RGS.host?0:1];RGS.paid=null;RGS.paying=0;RGS.dexed=0;RGS.rp=null;for(const k in RGPOS)delete RGPOS[k];rgTicket();window.scrollTo?.(0,0)}
+    if(RGS.view=='room'){rgWipe();RGS.view='battle';RGS.mine=[RGS.host?0:1];RGS.paid=null;RGS.paying=0;RGS.dexed=0;RGS.rp=null;for(const k in RGPOS)delete RGPOS[k];rgTicket();window.scrollTo?.(0,0)}
     if(g.snaps){rgPlay(g.snaps,g.final)}else if(g.S){if(RGS.snap||RGS.lock&&RGS.ptk){RGS.ptk++;RGS.snap=null;RGS.lock=false}RGS.shWait=0;RGS.swWait=0;if(RGS.S&&(g.S.fl!=RGS.S.fl||g.S.prison!=RGS.S.prison||!!g.S.death!=!!RGS.S.death)){for(const k in RGPOS)delete RGPOS[k];RGS.note='';RGS.upWait=null;RGS.shop=0}RGS.S=g.S;rgHatchFx(g.S);if(g.ev)rgEvFx(g.S,g.ev);draw();rgPaint();rgAfterView()}}}
   draw();rgPaint()}
-function rgStartMulti(){if(!RGS.host||!RGS.pick[0]||!RGS.pick[1]||RGS.pick[0]==RGS.pick[1])return;RGS.S=rgNew(RGS.pick,RGS.prunes||[[],[]]);RGS.view='battle';RGS.mine=[0];RGS.rp=null;RGS.dexed=0;RGS.paid=null;RGS.paying=0;for(const k in RGPOS)delete RGPOS[k];rgTicket();rgPush({});draw();rgPaint();window.scrollTo?.(0,0)}
-async function rgLeave(){const c=RGS.code;RGS.code=null;if(c)try{await api({a:'leave',code:c})}catch{}RGS.view='hub';RGS.S=null;RGS.snap=null;RGS.lock=false;RGS.solo=false;if(user&&!user.beta)refresh();draw()}
+function rgStartMulti(){if(!RGS.host||!RGS.pick[0]||!RGS.pick[1]||RGS.pick[0]==RGS.pick[1])return;rgWipe();RGS.S=rgNew(RGS.pick,RGS.prunes||[[],[]]);RGS.view='battle';RGS.mine=[0];RGS.rp=null;RGS.dexed=0;RGS.paid=null;RGS.paying=0;for(const k in RGPOS)delete RGPOS[k];rgTicket();rgPush({});draw();rgPaint();window.scrollTo?.(0,0)}
+async function rgLeave(){const c=RGS.code;RGS.code=null;if(c)try{await api({a:'leave',code:c})}catch{}rgWipe();RGS.view='hub';RGS.S=null;RGS.snap=null;RGS.lock=false;RGS.solo=false;if(user&&!user.beta)refresh();draw()}
 (async()=>{for(;;){const c=RGS.code;if(!c){await sleep(300);continue}try{const r=await api({a:'wait',code:c,since:RGS.ver});if(c==RGS.code)rgOnRoom(r)}catch{await sleep(1000)}}})();
 // 밖으로 여는 문: 체스 본체가 부르는 것(rgOpen·rgView·rgPaint·rgBgm) + 던전 버튼이 부르는 것 + 상태(RGS)
 Object.assign(window,{RGS,rgShopOpen,rgBuyGo,rgSwapGo,rgOpen,rgView,rgPaint,rgBgm,rgBgmToggle,rgGiveGo,rgLeave,rgNextGo,rgPick,rgQuit,rgRoom,rgRuneBuy,rgRuneTog,rgStart,rgStartAt,rgStartMulti,rgTap,rgUltGo,rgVoteGo,rgWaitGo,rgXtalBuy});

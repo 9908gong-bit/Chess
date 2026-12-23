@@ -1,6 +1,9 @@
+/* 마지막 안전장치: 예상 못 한 오류 하나로 서버가 꺼지지 않게 기록만 남김 */
+process.on('uncaughtException',e=>console.error('[서버 오류]',e&&e.stack||e));process.on('unhandledRejection',e=>console.error('[서버 오류]',e&&e.stack||e));
 const http=require('http'),fs=require('fs'),path=require('path'),crypto=require('crypto');
 const auth=require('./auth');
 const rooms=new Map(),waits=new Map();
+const gameOf=g=>{try{const S=JSON.parse(g);return S&&typeof S=='object'?S:null}catch{return null}},gameOk=g=>typeof g=='string'&&typeof gameOf(g)?.n=='number';
 // 온라인 보상: 일반·증강 매칭은 승300/패30, 비밀번호 방은 승패 모두 50
 function settle(r){
   if(r.paid||!r.g||!r.u)return;
@@ -35,7 +38,7 @@ function kick(uid){ // 정지된 계정은 진행 중인 방에서 패배 처리
   for(const r of rooms.values()){
     if(r.h!=uid&&r.u!=uid)continue;
     if(!r.u){rooms.delete(r.code);continue}
-    if(!r.left&&!(r.g&&JSON.parse(r.g).phase=='end')){r.left=(r.h==uid)==(r.col=='w')?'w':'b';r.v++;wake(r.code);settle(r)}
+    if(!r.left&&!(r.g&&gameOf(r.g)?.phase=='end')){r.left=(r.h==uid)==(r.col=='w')?'w':'b';r.v++;wake(r.code);settle(r)}
   }
 }
 const tiers=r=>r.rank?{[r.col]:r.rk?.[r.h]?.label||'',[r.col=='w'?'b':'w']:r.u&&r.rk?.[r.u]?.label||''}:undefined;
@@ -46,7 +49,7 @@ const levels=r=>({[r.col]:r.lv?.[r.h]||0,[r.col=='w'?'b':'w']:r.u&&r.lv?.[r.u]||
 const botLv=nick=>{let h=0;for(const ch of String(nick))h=(h*31+ch.charCodeAt(0))>>>0;return 3+h%58}; // 봇 레벨: 닉네임마다 고정
 // 사용자 설정 방(대기실): 비밀번호로 모이고 최대 10명, 테이블 5개. 요청이 3분 없으면 나간 것으로 처리 (폰 백그라운드 대비). 테이블마다 2명이 앉아 둘 다 준비하면 게임 시작
 const lobbies=new Map(),LOBBY_MAX=10,TABLES=5,LOBBY_IDLE=180000,PLAY=['chess','omok','janggi','baduk','othello','c4','checkers','alkkagi','calk']; // 놀이방 게임
-const roomLive=r=>!!r&&!r.left&&!r.closed&&!(r.g&&JSON.parse(r.g).phase=='end');
+const roomLive=r=>!!r&&!r.left&&!r.closed&&!(r.g&&gameOf(r.g)?.phase=='end');
 function lobbyTouch(pid,now){for(const L of lobbies.values()){const x=L.mem.find(m=>m.pid==pid);if(x)x.at=now}}
 function lobbyClean(L,now){
   for(const t of L.tables)if(t.code&&!roomLive(rooms.get(t.code))){t.code=null;t.r=[0,0];L.v++}
@@ -176,11 +179,12 @@ function api(m){
     return{bot:r.bot};
   }
   const over=()=>!!r.g&&JSON.parse(r.g).phase=='end';
+  if(a!='leave'&&r.auto&&r.u&&!r.g&&(r.left||r.closed||now-r.seen[host?r.u:r.h]>15000))return{gone:true}; // 매칭됐는데 시작 전에 상대가 나감
   if(a=='leave'){if(!r.u)rooms.delete(r.code);else{r.closed=true;if(!r.left&&!over())r.left=c;r.v++;settle(r)}wake(r.code);return{}}
   const before=r.v;
   const foe=host?r.u:r.h;
   if(!r.left&&r.g&&foe&&now-r.seen[foe]>(r.game=='rogue'?600000:30000)&&!over()){r.left=c=='w'?'b':'w';r.v++}
-  if(m.u&&!r.left)for(const k of['g','p'+c,'d'+c,...(host?['pw','pb']:[])])if(k in m.u){if(k=='g'&&r.g&&!(JSON.parse(m.u.g).n>JSON.parse(r.g).n))continue;r[k]=m.u[k];r.v++}
+  if(m.u&&!r.left)for(const k of['g','p'+c,'d'+c,...(host?['pw','pb']:[])])if(k in m.u){if(k=='g'&&!gameOk(m.u.g))continue;if(k=='g'&&r.g&&!(JSON.parse(m.u.g).n>JSON.parse(r.g).n))continue;r[k]=m.u[k];r.v++}
   if(typeof m.chat=='string'&&m.chat&&!r.rank){r['m'+c]=[...r['m'+c],{t:now,s:m.chat.slice(0,80)}].slice(-30);r.v++}
   if(m.u&&m.u.g&&r.g===m.u.g)r.gAt=now;
   if(r.g&&!r.start)r.start=now;
@@ -200,15 +204,15 @@ const RG_BGM=['dungeon.mp3','rg_jester.mp3','rg_hero.mp3','rg_sniper.mp3','rg_qu
 const server=http.createServer((q,s)=>{
   if(q.url=='/ping'){s.writeHead(200,{'content-type':'text/plain','cache-control':'no-store'});return s.end('ok')} // 깨우기 전용: cron-job.org가 10분마다 두드림 (가벼운 응답)
   if(q.method=='POST'&&q.url=='/api'){
-    let body='';
+    let body='';q.setEncoding('utf8');
     q.on('data',d=>{body+=d;if(body.length>30000)q.destroy()});
-    q.on('end',async()=>{
+    q.on('end',async()=>{try{
       const run=m=>{if(s.destroyed)return;let out;try{out=api(m)}catch{out={err:'잘못된 요청이에요.'}}s.writeHead(200,{'content-type':'application/json','cache-control':'no-store'});s.end(JSON.stringify(out))};
       let m;try{m=JSON.parse(body)||{}}catch{m={}}
       if(m.a=='clienterr'){ // 집 안전장치: 유저 화면 오류 기록 (IP당 1분에 20개까지)
         const ip=String(q.headers['x-forwarded-for']||q.socket.remoteAddress||'').split(',')[0],now=Date.now(),c=errRate.get(ip);
         if(!c||now-c.at>60000)errRate.set(ip,{at:now,n:1});else c.n++;
-        if((errRate.get(ip).n)<=20){const f=x=>String(x||'').replace(/[\r\n]+/g,' ').slice(0,500);console.error('[화면 오류]',f(m.where),'| 화면',f(m.scr),f(m.rg),'|',f(m.msg),'|',f(m.st))}
+        if((errRate.get(ip).n)<=20){const f=x=>(typeof x=='string'||typeof x=='number'?String(x):'').replace(/[\r\n]+/g,' ').slice(0,500);console.error('[화면 오류]',f(m.where),'| 화면',f(m.scr),f(m.rg),'|',f(m.msg),'|',f(m.st))}
         if(errRate.size>2000)errRate.clear();
         s.writeHead(200,{'content-type':'application/json','cache-control':'no-store'});return s.end('{}');
       }
@@ -226,6 +230,7 @@ const server=http.createServer((q,s)=>{
         }
       }
       run(m);
+    }catch(e){console.error('[요청 오류]',e&&e.message);if(!s.destroyed&&!s.headersSent){s.writeHead(200,{'content-type':'application/json','cache-control':'no-store'});s.end(JSON.stringify({err:'잘못된 요청이에요.'}))}}
     });
   }else if(q.method=='GET'&&/^\/ui\/[a-z0-9_]{1,12}\.webp$/.test(q.url.split('?')[0])){ // 화면 이미지
     fs.readFile(path.join(__dirname,q.url.split('?')[0]),(e,b)=>{if(e){s.writeHead(404);return s.end()}s.writeHead(200,{'content-type':'image/webp','cache-control':'public, max-age=604800','content-length':b.length});s.end(b)});
@@ -240,5 +245,6 @@ const server=http.createServer((q,s)=>{
       s.writeHead(200,{'content-type':f.endsWith('.js')?'text/javascript; charset=utf-8':'text/css; charset=utf-8','cache-control':'no-cache',etag:tag});fs.createReadStream(p).pipe(s)})
   }else{s.writeHead(200,{'content-type':'text/html; charset=utf-8','cache-control':'no-cache'});fs.createReadStream(path.join(__dirname,'index.html')).pipe(s)}
 }).listen(process.env.PORT||3000,()=>console.log('체스 서버 실행'));
+server.on('error',e=>{console.error('[서버 시작 실패]',e&&e.message);process.exit(1)}); // 문을 못 열면 바로 꺼져서 다시 시작되게
 server.keepAliveTimeout=120000;
 server.headersTimeout=125000;

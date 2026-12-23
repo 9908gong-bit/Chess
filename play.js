@@ -92,7 +92,7 @@ const JGM={W:9,H:10,
   V:{K:0,A:3,E:3,H:5,C:7,R:13,P:2},
   score:(b,c)=>b.reduce((s,q)=>s+(q&&q.c==c?JGM.V[q.t]:0),0)+(c=='w'?1.5:0),
   play(S,mv){if(S.phase!='play')return false;const[f,t]=mv;if(!JGM.moves(S).some(m=>m[0]==f&&m[1]==t))return false;S.cap=S.b[t]||null;S.b[t]=S.b[f];S.b[f]=null;S.last=mv;S.ply++;const o=MGO[S.turn];
-    if(!JGM.movesFor(S.b,o).length)mgEnd(S,S.turn,'외통수');else if(S.ply>=200){const a=JGM.score(S.b,'b'),w=JGM.score(S.b,'w');mgEnd(S,a>w?'b':'w','점수 '+a+' : '+w)}else{S.turn=o;S.chk=JGM.attacked(S.b,o)}return true},
+    if(!JGM.movesFor(S.b,o).length)mgEnd(S,S.turn,JGM.attacked(S.b,o)?'외통수':'상대가 둘 곳 없음');else if(S.ply>=200){const a=JGM.score(S.b,'b'),w=JGM.score(S.b,'w');mgEnd(S,a>w?'b':'w','점수 '+a+' : '+w)}else{S.turn=o;S.chk=JGM.attacked(S.b,o)}return true},
   ai(S,lv){const me=S.turn,depth=lv>=4?4:lv>=2?3:2;
     const ev=(b,p)=>JGM.score(b,p)-JGM.score(b,MGO[p]);
     const neg=(b,p,d,al,be)=>{if(!d)return ev(b,p);let best=-1e9,any=false;for(let i=0;i<90;i++){const q=b[i];if(!q||q.c!=p)continue;for(const t of JGM.pseudo(b,i)){any=true;const cap=b[t];if(cap&&cap.t=='K')return 1000+d;const n=b.slice();n[t]=q;n[i]=null;const v=-neg(n,MGO[p],d-1,-be,-al);if(v>best)best=v;if(v>al)al=v;if(al>=be)return best}}return any?best:-1000};
@@ -156,7 +156,7 @@ const AK={E:9.75,R:.45,VMAX:22,MU:6,DT:1/120,D0:{pow:1,mass:1,acc:1,grip:1,lift:
     S.prev=S.s;S.last={id:p.id,vx,vy,seed};S.s=r.s.filter(q=>!q.out).map(q=>({id:q.id,c:q.c,x:q.x,y:q.y}));S.ply++;
     const gone=S.prev.filter(q=>!S.s.some(t=>t.id==q.id));S.fell=gone.map(q=>q.id);const oF=gone.filter(q=>q.c==op).length,stay=S.s.some(q=>q.id==p.id);
     const nm=S.s.filter(q=>q.c==me).length,no=S.s.filter(q=>q.c==op).length;S.extra=0;
-    if(!nm&&!no)mgEnd(S,null,'둘 다 0알');else if(!no)mgEnd(S,me,'상대 알 전멸');else if(!nm)mgEnd(S,op,'내 알 전멸');
+    if(!nm&&!no)mgEnd(S,null,'둘 다 0알');else if(!no)mgEnd(S,me,'상대 알 전멸');else if(!nm)mgEnd(S,op,'상대 알 전멸');
     else S.turn=op;return true},
   ai(S,lv){const me=S.turn,op=MGO[me],mine=S.s.filter(q=>q.c==me),foes=S.s.filter(q=>q.c==op);let best=null,top=-1e9;
     const PW=S.st?.[me]?.pow||1,pw=[12*PW,17*PW,22*PW],ang=[-.04,0,.04];
@@ -268,7 +268,7 @@ function mgBoard(){const S=MG,g=S.game,fl=mgFlip(),P=(x,y,W,H)=>fl?[W-1-x,H-1-y]
   if(g=='checkers'){const ms=S.turn==me&&mode!='watch'?MGE.checkers.moves(S):[],from=new Set(ms.map(m=>m[0])),dest=mgSel!=null?ms.filter(m=>m[0]==mgSel).map(m=>m[m.length-1]):[],last=new Set(S.last||[]);let h='';
     for(let n=0;n<64;n++){const i=fl?63-n:n,x=i%8,y=i>>3,p=S.b[i];h+=`<div onclick="PLAY.tap(${i})" class="${(x+y)%2?'d':''} ${last.has(i)?'lm':''} ${i==mgSel?'sel':''}">${p?`<i class="ckp ${p.c} ${p.k?'king':''} ${from.has(i)&&mgSel==null?'can':''}"></i>`:''}${dest.includes(i)?'<i class="hint"></i>':''}</div>`}return`<div class="mgc ckb">${h}</div>`}
   return''}
-function mgRest(){if(!MG||MG.phase!='play')return null;const k=MG.n+':'+MG.turn;if(k!=mgActKey){mgActKey=k;mgActAt=Date.now()}return Math.max(0,60000-(Date.now()-mgActAt))}
+function mgRest(){if(!MG||MG.phase!='play')return null;const k=(MG.id||code||'')+':'+MG.n+':'+MG.turn;if(k!=mgActKey){mgActKey=k;mgActAt=Date.now()}return Math.max(0,60000-(Date.now()-mgActAt))}
 function mgView(){const S=MG,g=S.game,nm=MG_NAMES[g],rest=mgRest(),mine=c=>mode!='watch'&&c==me;
   const pl=c=>`<div class="mgp ${S.phase=='play'&&S.turn==c?'on':''}"><i class="chip ${g} ${c}"></i><span>${nm[c]} · ${attr(R?.nm?.[c]||(mine(c)?'나':'상대'))}${mine(c)?' (나)':''}</span>${g=='baduk'?`<small>따낸 돌 ${S.cap?.[c]||0}</small>`:g=='othello'?`<small>${S.b.filter(v=>v==c).length}개</small>`:AKG(g)?`<small>${g=='calk'?attr(cfull(S.ch[c]))+' · ':''}${S.s.filter(q=>q.c==c).length}알</small>`:''}${S.phase=='play'&&S.turn==c?'<b class="mgt" id="mgt"></b>':''}</div>`;
   const status=S.phase=='end'?`<b class="mgwin">${attr(S.win)}</b>`:S.passed?`${nm[S.passed]}이 둘 곳이 없어 한 번 쉬어요`:g=='janggi'&&S.chk?'<b class="mgchk">장군!</b>':g=='baduk'&&S.last=='pass'?`${nm[MGO[S.turn]]}이 패스했어요`:AKG(g)?(S.turn==me&&mode!='watch'?(S.extra?'<b class="akx">상대 알을 떨어뜨렸어요! 한 번 더</b>':'내 차례예요 · 내 알을 뒤로 끌었다 놓으세요'):S.extra?'상대가 한 번 더 쳐요':'상대 차례예요'):S.turn==me&&mode!='watch'?'내 차례예요':'상대 차례예요';
@@ -280,7 +280,7 @@ setInterval(()=>{if(scr!='mg'||!MG)return;const r=mgRest(),e=$('#mgt');if(e&&r!=
 async function mgBotTurn(B){const r=B.room,g0=r.g,S=JSON.parse(g0),c=MGO[r.col],key='mg'+S.n;if(B.key===key||S.phase!='play'||S.turn!=c)return;B.key=key;
   await sleep(600+rnd(1400)+(AKG(S.game)?3200:0));if(BOT!==B||r.g!==g0)return;const mv=MGE[S.game].ai(S,B.lv);const T=JSON.parse(g0);if(mv==null||!MGE[S.game].play(T,mv)){T.phase='end';T.wc=MGO[c];T.win=MG_NAMES[S.game][MGO[c]]+' 승리 (기권)'}T.n=S.n+1;r.g=JSON.stringify(T);r.v++;botEnd();saveBot()}
 // 밖으로 여는 문: 체스 본체가 부르는 것 + 놀이방 버튼이 부르는 것
-window.PLAY={view:playView,mgView,room:mgRoom,bot:mgBotTurn,games:PLAY_GAMES,title:MG_TITLE,on:()=>!!MG,reset(){MG=null;mgSel=null},
+window.PLAY={view:playView,mgView,room:mgRoom,bot:mgBotTurn,games:PLAY_GAMES,title:MG_TITLE,on:()=>!!MG,reset(){MG=null;mgSel=null;mgActKey=''},
   tap:mgTap,click:mgClick,play:mgPlay,go:playGo,resign:mgResignTap};
 window.PLAYX={MGE,get MG(){return MG}}; // 시험용 (안쪽 보기)
 })(); // 놀이방 방 끝
