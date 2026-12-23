@@ -208,3 +208,5 @@ body.gdroom #v{background:none}
 .gdvn #gdnow{margin:0;min-height:2.7em;font-size:15px;line-height:1.35;font-weight:700;color:#2a1c5a;text-align:center;word-break:keep-all;display:flex;align-items:center;justify-content:center}.gdvn #gdnow.gq-pop{animation:gdcap .25s ease-out}
 .gdvn .gdcap{margin:6px auto 0}.gdvn .gdcap::before{display:none}
 @media (prefers-reduced-motion:reduce){.gdb.gq-shk{animation:none}}
+
+.gdaugp{float:right;width:74px;height:74px;margin:0 0 4px 8px;border-radius:10px;object-fit:cover;box-shadow:0 0 0 2px #0003}
