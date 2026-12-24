@@ -181,7 +181,7 @@ body.gdroom #v{background:none}
 .gdtalk .gdsay{box-shadow:0 4px 0 #b9d6f5,0 10px 20px #4a6aa822}
 .gdnav button{border-radius:16px}
 /* ── 시연 영상: 화살표·표적·원인 글자·조절 단추 ── */
-.gdc5x{position:absolute;inset:0;z-index:5;pointer-events:none}.gdc5x .mini{position:absolute;inset:0}
+.gdc5x{position:absolute;inset:0;z-index:5;pointer-events:none}.gdc5x .mini{position:absolute;inset:0;width:100%}
 .gdb .gdfx{z-index:8}.gdb .gdp{transition-duration:calc(.5s*var(--gv,1))}
 .gdb.gq-halt *{animation-play-state:paused!important}
 .gdb.gq-shk{animation:gdshk .32s linear}@keyframes gdshk{25%{translate:-3px 2px}50%{translate:3px -2px}75%{translate:-2px -1px}}
