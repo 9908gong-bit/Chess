@@ -494,8 +494,9 @@ function gdHome(){return`<div class="gdw gdhome">
   <div class="gdtop"><button class="gdbk" onclick="GUIDE.back()" aria-label="뒤로">◀</button><b>설명서</b><span></span></div>
   <div class="gdhero"><img class="gdmg" src="ui/guide_g.webp" alt="마스터G"><div class="gdsay"><b>마스터G</b><p>어서 와요! 이 보드의 증강은 제가 알려 드릴게요.<br>궁금한 쪽을 골라 보세요.</p></div></div>
   <div class="gdpick"><button onclick="GUIDE.open('common')"><b>공용 증강</b><small>5·10·15번째 턴에 나오는 증강 ${API.C.length}개</small></button>
-  <button onclick="GUIDE.open('chars')"><b>캐릭터 고유 증강</b><small>캐릭터마다 다른 패시브와 고유 증강</small></button></div>
-  <p class="gdnote">증강 체스에서는 킹만 남으면 패배해요.</p></div>`}
+  <button onclick="GUIDE.open('chars')"><b>캐릭터 고유 증강</b><small>캐릭터마다 다른 패시브와 고유 증강</small></button>
+  <button onclick="tutOpen(0,'guide')"><b>튜토리얼</b><small>마스터G와 직접 두면서 배우기</small></button></div>
+  <p class="gdnote">증강전에서는 킹만 남으면 패배해요.</p></div>`}
 function gdCommon(){const L=gdList(),{CAT}=API,show=L.filter(x=>GS.tab=='all'||x.c==GS.tab),cur=L[GS.k]||L[0],tiers=gdTiersOf(cur.k);
   if(!tiers.some(([t])=>t==GS.tier))GS.tier='n';
   const[nm,txt]=gdText(cur.k,GS.tier),i=show.indexOf(cur),hide=GD_HIDE.includes(cur.k),[cn,col]=CAT[cur.c];

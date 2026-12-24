@@ -82,6 +82,11 @@ async function setup(){
   await q('ALTER TABLE users ADD COLUMN IF NOT EXISTS nick_pick boolean NOT NULL DEFAULT false');
   await q('ALTER TABLE users ADD COLUMN IF NOT EXISTS nick_free boolean NOT NULL DEFAULT true');
   await q('ALTER TABLE users ADD COLUMN IF NOT EXISTS nick_tix integer NOT NULL DEFAULT 0');
+  // 튜토리얼: 끝낸 단계(비트), 4단계를 끝낸 시각, 보상을 받았는지 / 캐릭터 개방권 장수
+  await q('ALTER TABLE users ADD COLUMN IF NOT EXISTS tut integer NOT NULL DEFAULT 0');
+  await q('ALTER TABLE users ADD COLUMN IF NOT EXISTS tut_at bigint NOT NULL DEFAULT 0');
+  await q('ALTER TABLE users ADD COLUMN IF NOT EXISTS tut_got boolean NOT NULL DEFAULT false');
+  await q('ALTER TABLE users ADD COLUMN IF NOT EXISTS ch_tix integer NOT NULL DEFAULT 0');
   await q('DROP INDEX IF EXISTS users_nick');
   await q('DROP INDEX IF EXISTS users_nick_pick'); // 고유번호(#1234)가 생겨 닉네임 중복 허용
   await q('ALTER TABLE users ADD COLUMN IF NOT EXISTS tag integer');
@@ -200,7 +205,7 @@ function dlyToday(u){const d=dlyLoad(u),t=dayKey();if(d.d!==t){d.d=t;d.rr=0;d.bo
 const dlyBadge=u=>{const d=dlyLoad(u),t=dayKey();if(d.d!==t||!d.att||d.att.last!==t)return true;return d.m.some(m=>!m.c&&m.n>=MISSION[m.k].goal)||!d.bonus&&d.m.every(m=>m.c)};
 async function dlyPut(uid,d){await q('UPDATE users SET dly=$2 WHERE id=$1',[uid,JSON.stringify(d)]);for(const[k,c]of cache)if(c.u.id==uid)cache.delete(k)}
 const dlyView=d=>({day:d.d,rr:d.rr,bonus:d.bonus,bonusGold:DAILY_BONUS,m:d.m.map(m=>({...m,goal:MISSION[m.k].goal,gold:MISSION[m.k].gold,tier:MISSION[m.k].tier})),att:{n:d.att.n,today:d.att.last===dayKey(),next:ATTEND[d.att.n%7],list:ATTEND}});
-// 판 결과 → 미션 진행. e: {com:증강체스 여부, game:놀이방 여부, won, ch, rnd:무작위 캐릭터로 들어갔는지}
+// 판 결과 → 미션 진행. e: {com:증강전 여부, game:놀이방 여부, won, ch, rnd:무작위 캐릭터로 들어갔는지}
 exports.dailyEvent=(uid,e)=>rkLock('d'+uid,async()=>{const[u]=await q('SELECT * FROM users WHERE id=$1',[uid]);if(!u||u.role=='bot')return;const d=dlyToday(u);let ch=false;
   for(const m of d.m){if(m.c)continue;const g=MISSION[m.k].goal,inc=m.k=='e_aug'||m.k=='h_aug4'?e.com:m.k=='e_play'?e.game:m.k=='n_aug'?e.com&&e.won:m.k=='n_play'?e.game&&e.won:m.k=='n_char'?e.com&&e.won&&e.ch===m.ch:m.k=='h_rnd'?e.com&&e.won&&e.rnd:false;
     if(inc&&m.n<g){m.n++;ch=true}}
@@ -266,7 +271,8 @@ const rgDexMerge=(old,d)=>{const o={seen:{},kill:{},got:{},...old},ok=k=>/^[a-zA
   for(const[k,v]of Object.entries(d.seen||{}).slice(0,40))if(ok(k)){const f=Math.max(1,Math.min(20,Math.floor(+v||1)));o.seen[k]=o.seen[k]?Math.min(o.seen[k],f):f}
   for(const[k,v]of Object.entries(d.kill||{}).slice(0,40))if(ok(k))o.kill[k]=(o.kill[k]||0)+Math.max(0,Math.min(300,Math.floor(+v||0)));
   for(const k of Object.keys(d.got||{}).slice(0,40))if(ok(k))o.got[k]=1;return o};
-const pub=u=>({id:u.id,xtal:u.xtal||0,xtalDia:XTAL_DIA,rgRunes:jsonL(u.rgrunes),rgRunePrice:RG_RUNE_PRICE,rgDex:jsonO(u.rgdex),runes:runeList(u),rune:u.rune||'',runePrice:RUNE_PRICE,tag:u.tag||null,daily:dlyBadge(u),nick:u.nick||'',nfree:u.nick_free!==false,ntix:u.nick_tix||0,role:u.role,coins:u.coins,chars:list(u),all:BETA||u.role=='gm',price:PRICE,streak:u.streak||0,eligible:!!u.shadow,over:Date.now()>=LIMIT_END,open9:Date.now()>=OPEN9,open10:Date.now()>=OPEN10,over10:Date.now()>=END10,over9:Date.now()>=END9,bn:u.bolt_n||0,ba:u.bolt_a||0,bnok:!!u.bolt_nok,baok:!!u.bolt_aok,banned:u.banned,reason:u.reason,keys:u.keys||0,bossOver:Date.now()>=BOSS_END,rel:relMs,dia:u.dia||0,diaRate:[DIA_BUY,DIA_SELL],skins:jsonL(u.skins),skinOn:jsonO(u.skinon),skinPrice:Object.fromEntries(Object.entries(SKINS).map(([k,v])=>[k,v.price])),...profOf(u,true)});
+const TIX_NO=[7,8,9,10,22]; // 개방권으로 못 여는 캐릭터: 무료(라라)·한정판·용사
+const pub=u=>({id:u.id,ctix:u.ch_tix||0,tixNo:TIX_NO,tut:u.tut||0,tutGot:!!u.tut_got,xtal:u.xtal||0,xtalDia:XTAL_DIA,rgRunes:jsonL(u.rgrunes),rgRunePrice:RG_RUNE_PRICE,rgDex:jsonO(u.rgdex),runes:runeList(u),rune:u.rune||'',runePrice:RUNE_PRICE,tag:u.tag||null,daily:dlyBadge(u),nick:u.nick||'',nfree:u.nick_free!==false,ntix:u.nick_tix||0,role:u.role,coins:u.coins,chars:list(u),all:BETA||u.role=='gm',price:PRICE,streak:u.streak||0,eligible:!!u.shadow,over:Date.now()>=LIMIT_END,open9:Date.now()>=OPEN9,open10:Date.now()>=OPEN10,over10:Date.now()>=END10,over9:Date.now()>=END9,bn:u.bolt_n||0,ba:u.bolt_a||0,bnok:!!u.bolt_nok,baok:!!u.bolt_aok,banned:u.banned,reason:u.reason,keys:u.keys||0,bossOver:Date.now()>=BOSS_END,rel:relMs,dia:u.dia||0,diaRate:[DIA_BUY,DIA_SELL],skins:jsonL(u.skins),skinOn:jsonO(u.skinon),skinPrice:Object.fromEntries(Object.entries(SKINS).map(([k,v])=>[k,v.price])),...profOf(u,true)});
 // 프로필 (친구에게 보여 주는 정보 포함). mine=true면 내 경험치 숫자까지
 function profOf(u,mine){const r=rkLoad(u),s=seasonNow(),tier=r.s===s&&placed(r)?{label:divLabel(r.div),lp:r.lp||0}:r.s===s?{label:'',place:r.pn||0}:{label:''},L=lvInfo(u.xp);
   return{lv:L.lv,...(mine?{xpCur:L.cur,xpNeed:L.need}:{}),xpPct:L.need?Math.floor(L.cur/L.need*100):100,bio:String(u.bio||''),avatar:String(u.avatar||''),showcase:jsonL(u.showcase).filter(i=>Number.isInteger(i)).slice(0,5),tier}}
@@ -412,6 +418,17 @@ exports.handle=async function(m,req,kick){
     for(const[k,x]of cache)if(x.u.id==c.u.id)cache.delete(k);
     return{user:pub((await q('SELECT * FROM users WHERE id=$1',[c.u.id]))[0])};
   }
+  if(a=='tut'){ // 튜토리얼 단계 기록. 5단계를 끝내면 캐릭터 개방권 1장 (계정당 1번)
+    const k=Number(m.k),id=c.u.id;if(!Number.isInteger(k)||k<1||k>5)return{err:'잘못된 단계예요.'};
+    if(limited('tut'+id,60))return{err:'시도가 너무 많아요. 5분 뒤에 다시 해 주세요.'};
+    let got=0;
+    if(k==5){const[u]=await q('SELECT tut,tut_at,tut_got FROM users WHERE id=$1',[id]);
+      if(!u.tut_got&&!(u.tut&8))return{err:'4단계(증강)를 먼저 마쳐 주세요.'};if(!u.tut_got&&Date.now()-Number(u.tut_at)<10000)return{err:'잠시 후 다시 눌러 주세요.'};
+      got=(await q('UPDATE users SET tut=tut|16,tut_got=true,ch_tix=ch_tix+1 WHERE id=$1 AND NOT tut_got RETURNING id',[id])).length}
+    else await q('UPDATE users SET tut_at=CASE WHEN $2=8 AND (tut&8)=0 THEN $3::bigint ELSE tut_at END,tut=tut|$2::int WHERE id=$1',[id,1<<k-1,Date.now()]);
+    for(const[x,y]of cache)if(y.u.id==id)cache.delete(x);
+    return{got,user:pub((await q('SELECT * FROM users WHERE id=$1',[id]))[0])};
+  }
   if(a=='buy'){
     const i=Number(m.item),id=c.u.id;
     if(!Number.isInteger(i)||!(PRICE[i]>0))return{err:'살 수 없는 캐릭터예요.'};
@@ -421,12 +438,17 @@ exports.handle=async function(m,req,kick){
     try{
       const find=async()=>(await q('SELECT * FROM users WHERE id=$1',[id]))[0],u=await find();
       if(owns(u,i))return{err:'이미 보유한 캐릭터예요.'};
+      if(m.tix){if(TIX_NO.includes(i))return{err:'개방권으로 얻을 수 없는 캐릭터예요.'};
+        const ok=await q('UPDATE users SET ch_tix=ch_tix-1,chars=$2 WHERE id=$1 AND ch_tix>=1 RETURNING id',[id,[...list(u),i].join(',')]);
+        if(!ok.length)return{err:'캐릭터 개방권이 없어요.'};
+        for(const[k,x]of cache)if(x.u.id==id)cache.delete(k);
+        return{user:pub(await find())}}
       if(i==LIMITED&&Date.now()>=LIMIT_END)return{err:'획득불가'};
       if(i==9&&Date.now()<OPEN9)return{err:'아직 구매할 수 없어요.'};
       if(i==10&&(Date.now()<OPEN10||Date.now()>=END10))return{err:'획득불가'};
       if(i==9&&Date.now()>=END9)return{err:'획득불가'};
-      if(i==9&&!(u.bolt_nok&&u.bolt_aok))return{err:'일반체스 2연승과 증강체스 3연승을 달성해야 해요.'};
-      if(i==LIMITED&&!u.shadow)return{err:'증강체스 5연승 후 구매할 수 있어요.'};
+      if(i==9&&!(u.bolt_nok&&u.bolt_aok))return{err:'일반전 2연승과 증강전 3연승을 달성해야 해요.'};
+      if(i==LIMITED&&!u.shadow)return{err:'증강전 5연승 후 구매할 수 있어요.'};
       const done=await q('UPDATE users SET coins=coins-$2,chars=$3 WHERE id=$1 AND coins>=$2 RETURNING id',[id,PRICE[i],[...list(u),i].join(',')]);
       if(!done.length)return{err:'골드가 부족해요.'};
       for(const[k,x]of cache)if(x.u.id==id)cache.delete(k);
