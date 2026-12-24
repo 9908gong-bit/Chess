@@ -202,6 +202,21 @@ for(const z of list.filter(n=>/\.zip$/i.test(n))){const b=fs.readFileSync(path.j
 for(let k=0;k<cnt;k++){const method=b.readUInt16LE(p+10),size=b.readUInt32LE(p+20),nl=b.readUInt16LE(p+28),xl=b.readUInt16LE(p+30),cl=b.readUInt16LE(p+32),off=b.readUInt32LE(p+42),name=b.toString('utf8',p+46,p+46+nl);if(/\.mp3$/i.test(name)&&(!pick||/astrorum/i.test(name)))pick={method,size,off};p+=46+nl+xl+cl}
 if(pick){const L=pick.off,start=L+30+b.readUInt16LE(L+26)+b.readUInt16LE(L+28),raw=b.subarray(start,start+pick.size);return bgmBuf=pick.method==8?require('zlib').inflateRawSync(raw):Buffer.from(raw)}}}catch(e){console.error('브금 파일',e.message)}return null}
 const RG_BGM=['dungeon.mp3','rg_jester.mp3','rg_hero.mp3','rg_sniper.mp3','rg_queen.mp3','rg_zenon.mp3','rg_death.mp3'],rgBgmBuf={};function dungeonFile(n){if(rgBgmBuf[n])return rgBgmBuf[n];try{return rgBgmBuf[n]=fs.readFileSync(path.join(__dirname,n))}catch{return null}} // 던전 브금 (일반·보스별)
+// 화면 파일 보내기: 내용으로 만든 표식(etag)이 같으면 본문 없이 304만 보내 데이터를 아낀다 (배포해도 안 바뀐 파일은 그대로)
+const pageTags=new Map();
+function sendPage(q,s,f,type){
+  const p=path.join(__dirname,f);
+  fs.stat(p,(e,st)=>{if(e){s.writeHead(404,{'content-type':'text/plain'});return s.end()}
+    const old=pageTags.get(f),out=tag=>{
+      const h={'content-type':type,'cache-control':'no-cache',etag:tag};
+      if(String(q.headers['if-none-match']||'').split(',').some(t=>t.trim().replace(/^W\//,'')==tag.slice(2))){s.writeHead(304,{etag:tag,'cache-control':'no-cache'});return s.end()}
+      s.writeHead(200,h);if(q.method=='HEAD')return s.end();
+      fs.createReadStream(p).on('error',()=>s.destroy()).pipe(s)};
+    if(old&&old.k==st.size+'-'+st.mtimeMs)return out(old.tag);
+    fs.readFile(p,(e,b)=>{if(e){s.writeHead(404);return s.end()}
+      const tag='W/"'+require('crypto').createHash('sha1').update(b).digest('hex').slice(0,20)+'"';
+      pageTags.set(f,{k:st.size+'-'+st.mtimeMs,tag});out(tag)})});
+}
 const server=http.createServer((q,s)=>{
   if(q.url=='/ping'){s.writeHead(200,{'content-type':'text/plain','cache-control':'no-store'});return s.end('ok')} // 깨우기 전용: cron-job.org가 10분마다 두드림 (가벼운 응답)
   if(q.method=='POST'&&q.url=='/api'){
@@ -241,10 +256,9 @@ const server=http.createServer((q,s)=>{
     if(m){const a=m[1]?+m[1]:0,b=m[2]?Math.min(+m[2],n-1):n-1;if(a>b||a>=n){s.writeHead(416,{'content-range':'bytes */'+n});return s.end()}s.writeHead(206,{...h,'content-range':`bytes ${a}-${b}/${n}`,'content-length':b-a+1});s.end(buf.subarray(a,b+1))}
     else{s.writeHead(200,{...h,'content-length':n});s.end(buf)}
   }else if(q.method=='GET'&&/^\/(rogue|play|guide|tut|pull|shop|pulltab)\.(js|css)$/.test(q.url.split('?')[0])){ // 던전·놀이방 코드·스타일 (바뀌면 바로 반영되게 매번 확인)
-    const f=q.url.split('?')[0].slice(1),p=path.join(__dirname,f);fs.stat(p,(e,st)=>{if(e){s.writeHead(404);return s.end()}const tag='"'+st.size+'-'+st.mtimeMs+'"';
-      if(q.headers['if-none-match']==tag){s.writeHead(304,{etag:tag});return s.end()}
-      s.writeHead(200,{'content-type':f.endsWith('.js')?'text/javascript; charset=utf-8':'text/css; charset=utf-8','cache-control':'no-cache',etag:tag});fs.createReadStream(p).pipe(s)})
-  }else{s.writeHead(200,{'content-type':'text/html; charset=utf-8','cache-control':'no-cache'});fs.createReadStream(path.join(__dirname,'index.html')).pipe(s)}
+    const f=q.url.split('?')[0].slice(1);sendPage(q,s,f,f.endsWith('.js')?'text/javascript; charset=utf-8':'text/css; charset=utf-8');
+  }else if((q.method=='GET'||q.method=='HEAD')&&/^\/(index\.html)?$/.test(q.url.split('?')[0]))sendPage(q,s,'index.html','text/html; charset=utf-8');
+  else{s.writeHead(404,{'content-type':'text/plain; charset=utf-8','cache-control':'public, max-age=86400'});s.end('없는 주소예요.')} // 없는 주소·탭 아이콘 요청에 첫 화면(수 MB)을 보내지 않는다
 }).listen(process.env.PORT||3000,()=>console.log('증강 체스 서버 실행'));
 server.on('error',e=>{console.error('[서버 시작 실패]',e&&e.message);process.exit(1)}); // 문을 못 열면 바로 꺼져서 다시 시작되게
 server.keepAliveTimeout=120000;
