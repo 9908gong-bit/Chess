@@ -547,7 +547,7 @@ function gdCommon(){const L=gdList(),{CAT}=API,show=L.filter(x=>GS.tab=='all'||x
 function gdChars(){const L=API.chars();return`<div class="gdw gdcom">
   <div class="gdtop"><button class="gdbk" onclick="GUIDE.open('home')" aria-label="뒤로">◀</button><b>캐릭터 고유 증강</b><span>${L.length}명</span></div>
   <div class="gdtalk gdtalk2"><img class="gdmg" src="ui/guide_g.webp" alt="마스터G"><div class="gdsay"><b>마스터G</b><p>누구의 증강이 궁금해요?<br>캐릭터를 눌러 보세요.</p></div></div>
-  <div class="gdcg">${L.map(c=>`<button class="${c.lim?'lim':''}" onclick="GUIDE.ch(${c.i})"><img src="${c.f}" alt=""><b>${gdEsc(c.n)}</b>${c.lim?'<small>한정판</small>':''}</button>`).join('')}</div></div>`}
+  <div class="gdcg">${L.map(c=>`<button class="${c.lim?'lim':''}" onclick="GUIDE.ch(${c.i})"><img src="${c.f}" alt=""><b>${gdEsc(c.n)}</b></button>`).join('')}</div></div>`}
 function gdChar(){const c=API.chars().find(x=>x.i==GS.ch);if(!c){GS.page='chars';return gdChars()}
   const L=API.A[c.i]||[],k=Math.min(GS.uk,L.length-1),PV=k<0,ps=API.PASSIVE?.[c.i]||['패시브',''],[nm,line]=PV?ps:L[k]||['',''],tw=!PV&&(API.TWIST[c.i]||[]).includes(k)&&API.TWE[c.i]?.[k];if(!tw)GS.ut='n';
   const W=GS.ut=='w',ef=PV?ps[1]:W?API.TWE[c.i][k]:API.EFX[c.i]?.[k]||line,key=PV?'p'+c.i:(W?'w':'u')+c.i+'.'+k,has=!!GD_SCENE[key];
