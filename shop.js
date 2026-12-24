@@ -25,7 +25,11 @@ function sxMilePg(){const M=T.MSHOP,B=T.now(Date.now()),mi=user.mile||0,cap=k=>T
   return`<div class="shxw">${sxTop('마일리지 상점')}<p class="shxs">뽑기에서 이미 가진 캐릭터가 나오면 쌓여요. (1성 ${T.MILE[1]} · 2성 ${T.MILE[2]} · 3성 ${T.MILE[3]})</p>
   <h2>캐릭터 직접 고르기</h2><div class="shxg">${sxCard(`<span class="shxq s1">★</span>`,'1성 고르기',left(1)?`${left(1)}명 중에서`:'모두 보유 중',left(1)?`${sxMile}${M.c1}`:'완성!',left(1)?'SHOP.star(1)':'')}${sxCard(`<span class="shxq s2">★★</span>`,'2성 고르기',left(2)?`${left(2)}명 중에서`:'모두 보유 중',left(2)?`${sxMile}${M.c2}`:'완성!',left(2)?'SHOP.star(2)':'')}${sxCard(`<img class="shxf" src="${CH[lim].i}" alt="">`,cfull(lim),'이번 한정 캐릭터',sxHave(lim)?'보유 중':`${sxMile}${M.c3}`,sxHave(lim)?'':`SHOP.take(${lim})`,mi<M.c3)}</div>
   <h2>뽑기권</h2><div class="shxg">${it('tks',sxTk('s'),'상시 뽑기권','1장')}${it('tkp',sxTk('p'),'픽업 뽑기권','1장')}${it('tkl',sxTk('l'),'한정 뽑기권','1장')}</div>
-  <h2>그 밖에</h2><div class="shxg">${it('key',KEY_SVG,'별의 열쇠','1개')}${it('nick','<span class="shxnk">✎</span>','닉네임 변경권','1장')}</div></div>`}
+  <h2>그 밖에</h2><div class="shxg">${it('key',KEY_SVG,'별의 열쇠','1개')}${it('nick','<span class="shxnk">✎</span>','닉네임 변경권','1장')}</div>
+  <h2>테두리</h2><p class="shxs">마일리지로만 얻을 수 있어요. <button class="shxlk" onclick="go('cos')">갈아 끼우기</button></p><div class="shxg">${sxCos('fr')}</div><h2>칭호</h2><div class="shxg">${sxCos('ti')}</div></div>`}
+const sxOwnC=k=>user.cos?.own?.includes(k)||user.role=='gm',sxCosPic=(ty,k)=>ty=='ti'?coti(k):`<span class="pfav cof"><img src="${user.beta?chFace(mc):avSrc(user.avatar)}" alt="">${cofr(k)}</span>`;
+const sxCos=ty=>Object.entries(T.COS[ty]).map(([k,[n,p]])=>sxCard(sxCosPic(ty,k),ty=='ti'?'':n,'',sxOwnC(k)?'보유 중':`${sxMile}${p}`,sxOwnC(k)?'':`SHOP.cos('${ty}','${k}')`,(user.mile||0)<p,'co_'+ty)).join('');
+function sxCosBuy(ty,k){const[n,p]=T.COS[ty][k];sxAsk(sxCosPic(ty,k),n,`마일리지 <em>${p}</em>을 쓸까요? 사면 바로 달아 줘요.`,()=>sxDo({a:'cosbuy',ty,id:k},()=>{const e=sxLack(user.mile,p,'마일리지');if(e)return e;user.mile-=p;user.cos={...user.cos,own:[...(user.cos?.own||[]),k],[ty]:k}},`${ty=='ti'?'칭호':'테두리'} "${n}"${jsE(n)} 얻었어요!`))}
 function sxPick(){const s=SX.star,p=T.MSHOP['c'+s],l=s==1?T.S1:T.S2;return`<div class="shxw"><div class="plxtop"><button class="plxbk" onclick="SHOP.star(0)" aria-label="뒤로">‹</button><b>${s}성 고르기</b><span class="shxmy">${sxMile}${sxN(user.mile)}</span></div><p class="shxs">마일리지 ${p}으로 1명을 얻어요.${(user.mile||0)<p?` ${p-(user.mile||0)}이 더 필요해요.`:''}</p><div class="shxg">${l.map(i=>sxCard(`<img class="shxf" src="${CH[i].i}" alt="">`,cfull(i),CH[i].n!=cfull(i)?CH[i].n:'&nbsp;',sxHave(i)?'보유 중':`${sxMile}${p}`,sxHave(i)?'':`SHOP.take(${i})`,(user.mile||0)<p)).join('')}</div></div>`}
 function sxView(){return({home:sxHome,gold:sxGoldPg,dia:sxDiaPg,mile:sxMilePg}[SX.page]||sxHome)()}
 /* 사기 */
@@ -38,5 +42,5 @@ function sxRune(id){const r=RUNES.find(x=>x.id==id),p=user.runePrice?.[id]||0;sx
 function sxKey(n,p){sxAsk(KEY_SVG,`별의 열쇠 ${n}개`,`골드 <em>${sxN(p)}</em>으로 살까요?`,()=>sxDo({a:'buykey',n},()=>'',`별의 열쇠 ${n}개를 샀어요.`))}
 function sxNick(){sxAsk('<span class="shxnk">✎</span>','닉네임 변경권','골드 <em>5,000</em>으로 살까요?',()=>sxDo({a:'buynick'},()=>'','닉네임 변경권을 샀어요.'))}
 window.SHOP={view:sxView,page:p=>{SX.page=p;SX.star=0;msg='';draw();window.scrollTo?.(0,0)},star:s=>{SX.star=s;msg='';draw();window.scrollTo?.(0,0)},open:(p,back)=>{SX.page=p||'home';SX.star=0;SX.back=back||(scr=='shop'?SX.back:scr=='pull'?'pull':'menu');go('shop')},out:()=>go(SX.back||'menu'),home:b=>{SX.page='home';SX.star=0;SX.back=b||'menu'},
-  tk:sxTkBuy,g2d:sxG2d,mile:sxMile1,take:sxTake,rune:sxRune,key:sxKey,nick:sxNick,yes:()=>{const f=sxYes;sxYes=null;sxBoxOff();f&&f()},no:sxBoxOff,_s:SX};
+  tk:sxTkBuy,g2d:sxG2d,mile:sxMile1,cos:sxCosBuy,take:sxTake,rune:sxRune,key:sxKey,nick:sxNick,yes:()=>{const f=sxYes;sxYes=null;sxBoxOff();f&&f()},no:sxBoxOff,_s:SX};
 })();

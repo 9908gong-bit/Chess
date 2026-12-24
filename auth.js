@@ -227,7 +227,7 @@ async function friendApi(me,m){const op=String(m.op||''),tag=parseInt(String(m.t
   if(op=='list'){const ok=await q("SELECT u.* FROM friends f JOIN users u ON u.id=f.b WHERE f.a=$1 AND f.st='ok' ORDER BY f.at DESC",[me.id]);
     const inc=await q("SELECT u.* FROM friends f JOIN users u ON u.id=f.a WHERE f.b=$1 AND f.st='req' ORDER BY f.at DESC LIMIT 50",[me.id]);
     const out=await q("SELECT u.* FROM friends f JOIN users u ON u.id=f.b WHERE f.a=$1 AND f.st='req' ORDER BY f.at DESC LIMIT 50",[me.id]);
-    return{friends:ok.map(fCard).map(x=>({tag:x.tag,nick:x.nick,lv:x.lv,avatar:x.avatar,tier:x.tier})),inc:inc.map(x=>({tag:x.tag,nick:x.nick||''})),out:out.map(x=>({tag:x.tag,nick:x.nick||''})),max:FRIEND_MAX}}
+    return{friends:ok.map(fCard).map(x=>({tag:x.tag,nick:x.nick,lv:x.lv,avatar:x.avatar,tier:x.tier,fr:x.fr,ti:x.ti})),inc:inc.map(x=>({tag:x.tag,nick:x.nick||''})),out:out.map(x=>({tag:x.tag,nick:x.nick||''})),max:FRIEND_MAX}}
   const x=await other();if(!x)return{err:'그 번호의 유저를 찾지 못했어요.'};if(x.id==me.id)return{err:'나 자신은 친구로 추가할 수 없어요.'};
   const rel=async(a,b)=>(await q('SELECT st FROM friends WHERE a=$1 AND b=$2',[a,b]))[0]?.st;
   if(op=='add'){if(limited('fr'+me.id,30))return{err:'요청이 너무 많아요. 잠시 후 다시 해 주세요.'};
@@ -274,7 +274,7 @@ const TIX_NO=[7,8,9,10,22]; // 개방권으로 못 여는 캐릭터: 무료(라�
 const pub=u=>({id:u.id,ctix:u.ch_tix||0,tixNo:TIX_NO,tut:u.tut||0,tutGot:!!u.tut_got,xtal:u.xtal||0,xtalDia:XTAL_DIA,rgRunes:jsonL(u.rgrunes),rgRunePrice:RG_RUNE_PRICE,rgDex:jsonO(u.rgdex),runes:runeList(u),rune:u.rune||'',runePrice:RUNE_PRICE,tag:u.tag||null,daily:dlyBadge(u),nick:u.nick||'',nfree:u.nick_free!==false,ntix:u.nick_tix||0,role:u.role,coins:u.coins,chars:list(u),all:BETA||u.role=='gm',streak:u.streak||0,...pullsv.view(u),banned:u.banned,reason:u.reason,keys:u.keys||0,rel:relMs,dia:u.dia||0,skins:jsonL(u.skins),skinOn:jsonO(u.skinon),skinPrice:Object.fromEntries(Object.entries(SKINS).map(([k,v])=>[k,v.price])),...profOf(u,true)});
 // 프로필 (친구에게 보여 주는 정보 포함). mine=true면 내 경험치 숫자까지
 function profOf(u,mine){const r=rkLoad(u),s=seasonNow(),tier=r.s===s&&placed(r)?{label:divLabel(r.div),lp:r.lp||0}:r.s===s?{label:'',place:r.pn||0}:{label:''},L=lvInfo(u.xp);
-  return{lv:L.lv,...(mine?{xpCur:L.cur,xpNeed:L.need}:{}),xpPct:L.need?Math.floor(L.cur/L.need*100):100,bio:String(u.bio||''),avatar:String(u.avatar||''),showcase:jsonL(u.showcase).filter(i=>Number.isInteger(i)).slice(0,5),tier}}
+  return{lv:L.lv,...(mine?{xpCur:L.cur,xpNeed:L.need}:{}),xpPct:L.need?Math.floor(L.cur/L.need*100):100,bio:String(u.bio||''),avatar:String(u.avatar||''),showcase:jsonL(u.showcase).filter(i=>Number.isInteger(i)).slice(0,5),tier,fr:pullsv.cosOf(u).fr,ti:pullsv.cosOf(u).ti}}
 const jsonL=t=>{try{const v=JSON.parse(t||'[]');return Array.isArray(v)?v:[]}catch{return[]}},jsonO=t=>{try{const v=JSON.parse(t||'{}');return v&&typeof v=='object'&&!Array.isArray(v)?v:{}}catch{return{}}};exports.skinOn=u=>jsonO(u.skinon);
 const owns=(u,ch)=>BETA||u.role=='gm'||ch==7||list(u).includes(ch);
 function limited(key,max){const now=Date.now();let t=tries.get(key);if(!t||t.until<now)tries.set(key,t={n:0,until:now+300000});return ++t.n>max}
@@ -522,7 +522,7 @@ exports.handle=async function(m,req,kick){
     if(!u||!await verify(String(m.pw||''),u.pass))return{err:'지금 비밀번호가 맞지 않아요.'};
     if(np.length<8||np.length>64)return{err:'새 비밀번호는 8~64자예요.'};
     await q('UPDATE users SET pass=$2 WHERE id=$1',[c.u.id,await hash(np)]);return{ok:true}}
-  if(['pull','pulllog','tkbuy','g2d','milebuy'].includes(a)){ // 뽑기 방 (pullsv.js)
+  if(['pull','pulllog','tkbuy','g2d','milebuy','cosbuy','coset'].includes(a)){ // 뽑기 방 (pullsv.js)
     if(limited('pl'+c.u.id,240))return{err:'요청이 너무 많아요. 5분 뒤에 다시 해 주세요.'};
     return pullsv.api({q,list,owns,pub,N:PRICE.length,fresh:id=>{for(const[k,x]of cache)if(x.u.id==id)cache.delete(k)}},c.u.id,m)}
   if(a=='skinbuy'){const id=String(m.id||''),sk=SKINS[id];if(!sk)return{err:'없는 스킨이에요.'};if(!relOK('skin',id)&&c.u.role!='gm')return{err:'아직 출시 전인 스킨이에요.'};
@@ -558,7 +558,7 @@ exports.handle=async function(m,req,kick){
   if(['dattend','dclaim','dreroll'].includes(a))return dailyApi(c.u,m);
   if(a=='match'&&m.rank){const pk=await rankPeek(c.u.id);if(pk.mg<RANK_MIN&&c.u.role!='gm')return{err:'랭킹전은 매칭 '+RANK_MIN+'판 이상 하면 열려요. (지금 '+pk.mg+'판)'};m.com=true;m.rkdiv=pk.div;m.rklabel=pk.label}
   if(a=='gm')return c.u.role=='gm'?gm(c.u,m,kick):{err:'권한이 없어요.'};
-  m.pid=c.u.id;m.nick=c.u.nick||'';m.lv=lvOf(c.u.xp);m.rune=c.u.rune||'';m.sk=jsonO(c.u.skinon);delete m.token;
+  m.pid=c.u.id;m.nick=c.u.nick||'';m.lv=lvOf(c.u.xp);m.rune=c.u.rune||'';m.sk=jsonO(c.u.skinon);{const o=pullsv.cosOf(c.u);m.co=[o.fr,o.ti]}delete m.token;
   if((['match','create','join'].includes(a)||a=='lobby'&&['sit','ready','join'].includes(m.op))&&!owns(c.u,Number(m.ch)))return{err:'보유하지 않은 캐릭터예요.'};
   return null;
 };

@@ -12,6 +12,7 @@ const T={
  SOFT:70,HARD:90,                              // 70번째부터 확률 업, 90번째 확정
  MILE:{1:5,2:10,3:20},                         // 중복일 때 마일리지
  MSHOP:{c1:50,c2:100,c3:500,tks:15,tkp:25,tkl:20,key:40,nick:60},MCAP:{tkl:10,key:2}, // 마일리지 상점 가격 / 한 달 제한
+ COS:{fr:{wall:['은빛 성벽',80],rose:['장미 무대',150],star:['별의 왕관',300]},ti:{god:['뽑기의 신',60],dup:['중복 수집가',60],more:['한 번만 더',60],sky:['천장의 친구',60],lala:['라라의 단짝',60]}}, // 마일리지 전용 꾸미기: 테두리 / 칭호
  GOLD2DIA:{gold:1000,dia:10},GIFT:10};         // 골드 상점 다이아(하루 1번) / 가입 선물 상시 뽑기권
 T.star=i=>T.S3.includes(i)?3:T.S2.includes(i)?2:T.S1.includes(i)?1:0;
 T.week=now=>Math.max(0,Math.floor((now-T.START)/T.WEEK));
