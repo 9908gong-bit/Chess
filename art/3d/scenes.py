@@ -251,7 +251,7 @@ def clone(t):
 def rifle(s,c,ang,b,m,k=1):
   a=math.radians(ang);d=lambda u,v:(c[0]+(math.cos(a)*u-math.sin(a)*v)*k,c[1]+(math.sin(a)*u+math.cos(a)*v)*k,c[2])
   s.cap(b,d(.2,.03),d(1.25,.03),.028*k);s.box(b,d(.12,.02),(.26*k,.065*k,.05*k),.02,r=(0,0,ang));s.box(m,d(-.30,-.05),(.22*k,.075*k,.045*k),.03,r=(0,0,ang+8));s.box(b,d(.12,-.13),(.045*k,.10*k,.035*k),.01,r=(0,0,ang));s.cap(b,d(-.05,.16),d(.30,.16),.045*k);s.cap(s.trim,d(.30,.16),d(.33,.16),.055*k);s.cap(b,d(1.22,.03),d(1.33,.03),.042*k)
-@aug('18n','18d')
+@aug('18n')
 def sniper(t):
   s=S('green' if t=='n' else 'dia',t,vh=2.9,cy=.88);tier_bg(s);s.sun(1.5,.45);s.pc('K',-.50,.2,1.0);rifle(s,(-.42,.95,.62),14,s.dark if t=='n' else s.trim,s.woodm if t=='n' else s.wh,.98);s.pc('Q',1.02,-1.0,.72,col=1)
   if t=='d':s.pc('R',-1.15,-.7,.72)
@@ -260,6 +260,24 @@ def sniper(t):
     for a,b in((1,0),(-1,0),(0,1),(0,-1)):cv2.line(m,(X+int(a*r*.6),Y+int(b*r*.6)),(X+int(a*r*1.3),Y+int(b*r*1.3)),1.,2,cv2.LINE_AA)
     k=np.clip(m+cv2.GaussianBlur(m,(0,0),3)*.7,0,1)[...,None];return 1-(1-im*(1-k*.6))*(1-k*np.array((1,.15,.12)))
   s.G.append(('x',(1.02,.75,-1.0),f));e=(-.42+math.cos(.244)*1.33,.95+math.sin(.244)*1.33,.62);return s
+@aug('18d')
+def lastbullet(t):
+  s=S('dia',t,vh=2.75,cy=.86,el=20);tier_bg(s);s.sun(1.35,.45);s.pc('K',-.62,-.05,1.04)
+  A=8;c,sn=math.cos(math.radians(A)),math.sin(math.radians(A));o=(-.30,.80,.62);P=lambda x,y,z=0:(o[0]+x*c-y*sn,o[1]+x*sn+y*c,o[2]+z)
+  st=s.mat((.52,.60,.68),me=.95,sp=3);dk=s.mat((.05,.07,.10),me=.6,sp=2.4);w=s.mat((.50,.20,.07),(.28,.10,.03),pat=2,sp=1.6);br=s.mat((1,.62,.16),me=1,sp=2.8);sh=s.mat((.70,.03,.03),sp=1.8)
+  for z in(-.052,.052):s.cap(st,P(.02,.06,z),P(1.12,.06,z),.052)
+  for z in(-.052,.052):s.cyl(dk,P(1.165,.06,z),.034,.012,.004,r=(0,0,90+A))
+  s.box(dk,P(.55,.10,0),(.52,.012,.02),.006,r=(0,0,A));s.ell(br,P(1.10,.135,0),(.022,.022,.022));s.box(w,P(.48,-.03,0),(.24,.050,.095),.03,r=(0,0,A));s.box(st,P(-.10,.03,0),(.16,.088,.095),.03,r=(0,0,A));s.box(br,P(-.10,.03,.09),(.09,.045,.012),.01,r=(0,0,A))
+  s.cap(w,P(-.22,.0,0),P(-.72,-.19,0),.075,.115);s.box(dk,P(-.74,-.20,0),(.018,.13,.085),.01,r=(0,0,A+20));s.tor(dk,P(-.06,-.11,0),.062,.013,r=(90,0,0))
+  # 총알 9발: 앞에 세운 8발 + 크게 떠 있는 마지막 한 발
+  for i in range(8):
+    x=-1.02+i*.27;z=1.05+.05*math.sin(i*2.1);s.cyl(sh,(x,.155,z),.068,.095,.012);s.cyl(br,(x,.040,z),.076,.040,.010)
+  s.pc('P',1.24,-.95,.72,rz=-34,y=.16,col=1).pc('N',.72,-1.35,.70,rz=-16,y=.05,col=1)
+  m=P(1.24,.06);glow(s,m,.62,(1,.72,.28),1.5);glow(s,m,.26,(1,.97,.82),1.9)
+  R=random.Random(4)
+  for k in range(26):
+    a=math.radians(A+R.uniform(-27,27));q=R.uniform(.30,.95);b=q*R.uniform(.45,.75);s.G.append(('l',m,(math.cos(a)*b,math.sin(a)*b),(math.cos(a)*q,math.sin(a)*q),(1,.86,.45) if k%3 else (1,1,.92),2))
+  s.lamp(m[0],m[1],1.0,(1,.65,.3),.9);smoke(s,(1.05,1.15,.3),.40,(.85,.9,.97),.26,8);return s
 @aug('19n','19g')
 def wall(t):
   s=S('grey',t,vh=2.8,cy=.70);tier_bg(s);b=s.mat((.46,.36,.28),(.30,.23,.18),pat=3,sp=.5) if t=='n' else s.mat((.42,.44,.50),(.26,.28,.33),pat=3,me=.75,sp=2.4)
