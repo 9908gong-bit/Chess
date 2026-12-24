@@ -2,8 +2,9 @@
 (function(root,make){const T=make();if(typeof module!='undefined'&&module.exports)module.exports=T;else root.PULLTAB=T})(typeof window!='undefined'?window:this,()=>{
 const T={
  S1:[7,1,4,0,2,5,3,11,6],                      // 1성: 라라 루카 제로 세븐 레온왕 메리 바렛 마스터G 셀레나
- S2:[24,25,23,21,20,19,18,17,16,15,14,13,12],     // 2성 = 픽업 주인공 순서: 카논 루시안 주술사 EVE 세나 카시엘 리비 라일라 하운드 그레이브 스카이 레이븐 진
- S3:[8,26,9,10],                                  // 3성 = 한정 순서: 녹스 호연 제논 아스테리아 (새 한정판은 끝에 추가)
+ S2:[24,25,23,21,20,19,18,17,16,15,14,13,12],     // 2성 = 첫 바퀴 픽업 순서: 카논 루시안 주술사 EVE 세나 카시엘 리비 라일라 하운드 그레이브 스카이 레이븐 진
+ S3:[8,26,9,10],                                  // 3성 = 첫 바퀴 한정 순서: 녹스 호연 제논 아스테리아
+ NEW:[],                                         // 새 캐릭터는 S2·S3 끝에 넣고 여기에 [번호,'출시 날짜'] 추가: 그때의 이번·다음 주인공 바로 다음 차례로 나옴. 예) [27,'2027-02-03']
  START:Date.parse('2026-12-28T00:00:00+09:00'),WEEK:7*864e5,LWEEK:2, // 월요일 0시 기준, 픽업 1주 / 한정 2주
  B:{s:{n:'상시',tk:'상시 뽑기권',dia:10},p:{n:'픽업',tk:'픽업 뽑기권',dia:15},l:{n:'한정',tk:'한정 뽑기권',dia:10}},
  STD:{1:60,2:40},                              // 상시: 별 등급 확률(%)
@@ -16,7 +17,13 @@ const T={
  GOLD2DIA:{gold:1000,dia:10},GIFT:10};         // 골드 상점 다이아(하루 1번) / 가입 선물 상시 뽑기권
 T.star=i=>T.S3.includes(i)?3:T.S2.includes(i)?2:T.S1.includes(i)?1:0;
 T.week=now=>Math.max(0,Math.floor((now-T.START)/T.WEEK));
-T.now=now=>{const w=T.week(now),k=Math.floor(w/T.LWEEK);return{pick:T.S2[w%T.S2.length],pickEnd:T.START+(w+1)*T.WEEK,lim:T.S3[k%T.S3.length],limEnd:T.START+(k+1)*T.LWEEK*T.WEEK,pickNext:T.S2[(w+1)%T.S2.length],limNext:T.S3[(k+1)%T.S3.length]}};
+// n번째 차례의 주인공: 새 캐릭터 차례 → 첫 바퀴(정해진 순서) → 그 뒤로는 바로 전 주인공을 빼고, 주인공이 된 횟수가 제일 적은 캐릭터 중 무작위.
+// 새 캐릭터는 다른 캐릭터의 제일 적은 횟수에 맞춰서 들어옴 (cn = 고를 때 쓰는 횟수)
+// 무작위도 차례 번호로 정해져서 서버와 폰이 같고, 새 캐릭터를 넣어도 이번·다음 주인공은 안 바뀜
+T.dice=(n,k)=>{let h=(n*2654435761^(k+2361)*1597334677)>>>0;h=Math.imul(h^h>>>15,h|1);h^=h+Math.imul(h^h>>>7,h|61);return((h^h>>>14)>>>0)/4294967296};
+T.line=(S,len,n)=>{const deb={};let last=-1;for(const[c,d]of T.NEW)if(S.includes(c)){last=Math.max(Math.floor(T.week(Date.parse(d+'T00:00:00+09:00'))/len)+2,last+1);deb[last]=c}
+  const nw=Object.values(deb),q=S.filter(c=>!nw.includes(c)),pool=q.slice(),out=[],cn={};for(const c of pool)cn[c]=0;for(let i=0;i<=n;i++){let c;if(deb[i]!=null){c=deb[i];cn[c]=Math.min(...pool.map(x=>cn[x]));pool.push(c)}else if(q.length)c=q.shift();else{const o=pool.filter(x=>x!=out[i-1]),m=Math.min(...o.map(x=>cn[x])),l=o.filter(x=>cn[x]==m);c=l[Math.floor(T.dice(i,len)*l.length)]}cn[c]++;out.push(c)}return out};
+T.now=now=>{const w=T.week(now),k=Math.floor(w/T.LWEEK),p=T.line(T.S2,1,w+1),l=T.line(T.S3,T.LWEEK,k+1),cnt=(a,n)=>a.slice(0,n+1).filter(c=>c==a[n]).length;return{pickN:cnt(p,w),limN:cnt(l,k),pick:p[w],pickEnd:T.START+(w+1)*T.WEEK,lim:l[k],limEnd:T.START+(k+1)*T.LWEEK*T.WEEK,pickNext:p[w+1],limNext:l[k+1]}};
 // 한정 3성 확률: n = 이번이 (지난 3성 뒤로) 몇 번째 뽑기인지
 T.p3=n=>{const b=T.LIM[3]/100;return n>=T.HARD?1:n<T.SOFT?b:b+(1-b)*(n-T.SOFT+1)/(T.HARD-T.SOFT+1)};
 const one=(l,r)=>l[Math.min(l.length-1,Math.floor(r()*l.length))];
