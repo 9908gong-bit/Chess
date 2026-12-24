@@ -210,3 +210,6 @@ body.gdroom #v{background:none}
 @media (prefers-reduced-motion:reduce){.gdb.gq-shk{animation:none}}
 
 .gdaugp{float:right;width:74px;height:74px;margin:0 0 4px 8px;border-radius:10px;object-fit:cover;box-shadow:0 0 0 2px #0003}
+
+.gq-shpawn{content:url(ui/p3_wps.webp)}
+.gq-t-gate,.gq-t-gateg{background:url(ui/gate_n.webp) center/100% no-repeat!important;box-shadow:none!important;border:0!important}.gq-t-gateg{background-image:url(ui/gate_g.webp)!important}.gq-t-gate::before,.gq-t-gateg::before{content:'';position:absolute;inset:20%;border-radius:50%;background:conic-gradient(#2a0a5a,#a45cff 18%,#3a1278 34%,#d9a6ff 52%,#2a0a5a 68%,#8a4aff 84%,#2a0a5a);animation:gdgate 2.6s linear infinite}.gq-t-gateg::before{background:conic-gradient(#6a3a00,#ffc83a 18%,#8a4a00 34%,#fff0a8 52%,#6a3a00 68%,#ffb020 84%,#6a3a00)}@keyframes gdgate{to{transform:rotate(-360deg)}}
