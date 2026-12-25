@@ -6249,7 +6249,7 @@ let gdLoading=0;
 function guideLoad(){if(window.GUIDE||gdLoading)return;gdLoading=1;const l=document.createElement('link');l.rel='stylesheet';l.href='guide.css';document.head.appendChild(l);
   const s=document.createElement('script');s.src='guide.js';s.onload=()=>{gdLoading=0;draw()};s.onerror=e=>{gdLoading=0;errReport('설명서를 불러오지 못함','설명서');msg='설명서를 불러오지 못했어요. 잠시 후 다시 눌러 주세요.';draw()};document.head.appendChild(s)}
 // 캐릭터 선택 화면과 같은 순서·같은 숨김 규칙 (한정판·출시 전 캐릭터)
-const charShowList=()=>[7,...[...CH.keys()].filter(i=>i!=7&&!LIM(i)),...[...CH.keys()].filter(LIM)].filter(i=>relShow('char',i)||owned(i));
+const charShowList=()=>[7,...[...CH.keys()].filter(i=>i!=7&&!LIM(i)).sort((x,y)=>(PULLTAB.star(x)!=1)-(PULLTAB.star(y)!=1)),...[...CH.keys()].filter(LIM)].filter(i=>relShow('char',i)||owned(i));
 const gdApi=()=>({PASSIVE,C,GOLD,DIA,IM:CFG.px?PXIM:P3GD,OF:GD_OF,CAT:GD_CAT,IC:GD_IC,NODIA:GD_NODIA,A,EFX,TWE,TWIST,chars:()=>charShowList().map(i=>({i,n:CNM[i]||CH[i].n,f:chFace(i),lim:LIM(i)})),draw,back:()=>go(retTo||'start')});
 const list=l=>l.map(([n,d])=>`<div class="aug"><b>${n}</b><br>${d}</div>`).join(''),prev=s=>btn('뒤로',`go('${s}')`);
 function choose(i){if(i==-1){rndCh=true;save('ch',-1)}else{rndCh=false;mc=i;save('ch',i)}go('menu')}
