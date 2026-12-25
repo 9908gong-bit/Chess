@@ -10,7 +10,7 @@ const SKINS={s0_ny:{ch:0,price:500},s12_vd:{ch:12,price:500},s8_fr:{ch:8,price:5
 const relMs=Object.fromEntries(Object.entries(REL).map(([k,o])=>[k,Object.fromEntries(Object.entries(o).map(([i,d])=>[i,Date.parse(d+'T00:00:00+09:00')]))]));
 const relOK=(k,i)=>!(relMs[k]?.[i]>Date.now());exports.relOK=relOK;
 exports.botChar=()=>{const r=Math.random();return r<.07?8:r<.1?9:r<.11?10:r<.12&&relOK('char',26)?26:r<.135?27+Math.floor(Math.random()*3):(l=>l[Math.floor(Math.random()*l.length)])([0,1,2,3,4,5,6,7,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25].filter(i=>relOK('char',i)))};
-const BOSS_DIA=50,KEY_PRICE={1:12000,5:49000,10:89000},bossGames=new Map(); // 보스전(별의 창조자): 기간 없음, 이기면 다이아
+const KEY_PRICE={1:12000,5:49000,10:89000},bossPaid=new Map(); // 보스전(별의 창조자): 기간 없음. 보상은 pulltab.js의 BOSS
 const buying=new Set();
 const ID=/^[a-z0-9]{4,16}$/;
 // 닉네임: 한글·영문·숫자 2~10자, 대소문자 무시하고 중복 불가
@@ -75,6 +75,7 @@ async function setup(){
   for(const k of['bolt_n','bolt_a']){await q('ALTER TABLE users ADD COLUMN IF NOT EXISTS '+k+' integer NOT NULL DEFAULT 0');await q('ALTER TABLE users ADD COLUMN IF NOT EXISTS '+k+'ok boolean NOT NULL DEFAULT false')}
   await q('ALTER TABLE users ADD COLUMN IF NOT EXISTS shadow boolean NOT NULL DEFAULT false');
   await q('ALTER TABLE users ADD COLUMN IF NOT EXISTS keys integer NOT NULL DEFAULT 0');
+  await q("ALTER TABLE users ADD COLUMN IF NOT EXISTS boss_tk text NOT NULL DEFAULT ''"); // 지금 하는 보스전 표|시작 시각 (서버가 다시 켜져도 남음)
   // 닉네임: 처음엔 무작위(중복 가능), 직접 정한 닉네임(nick_pick)끼리만 중복 불가. 첫 변경 무료, 이후 변경권
   await q('ALTER TABLE users ADD COLUMN IF NOT EXISTS nick text');
   await q('ALTER TABLE users ADD COLUMN IF NOT EXISTS nick_pick boolean NOT NULL DEFAULT false');
@@ -460,18 +461,19 @@ exports.handle=async function(m,req,kick){
     const gm=c.u.role=='gm',u=(await q('SELECT * FROM users WHERE id=$1',[c.u.id]))[0];
     if(!gm&&!(await q('UPDATE users SET keys=keys-1 WHERE id=$1 AND keys>=1 RETURNING id',[c.u.id])).length)return{err:'별의 열쇠가 부족해요.'};
     for(const[k,x]of cache)if(x.u.id==c.u.id)cache.delete(k);
-    const ticket=crypto.randomBytes(12).toString('hex');bossGames.set(c.u.id,{ticket,at:Date.now()});
+    const ticket=crypto.randomBytes(12).toString('hex');await q('UPDATE users SET boss_tk=$2 WHERE id=$1',[c.u.id,ticket+'|'+Date.now()]);
     return{ticket,user:pub((await q('SELECT * FROM users WHERE id=$1',[c.u.id]))[0])};
   }
-  if(a=='bossend'){ // 이기면 다이아 50개
-    const g=bossGames.get(c.u.id);
-    if(!g||g.ticket!==m.ticket)return{dia:0};
-    bossGames.delete(c.u.id);
-    if(['win','lose'].includes(m.result)&&Date.now()-(g.at||0)>=MIN_SEC*1000)await exports.giveXp(c.u.id,XP.boss[m.result=='win'?0:1]); // 경험치
-    if(m.result!='win')return{dia:0};
-    await q('UPDATE users SET dia=COALESCE(dia,0)+$2 WHERE id=$1',[c.u.id,BOSS_DIA]);
-    for(const[k,x]of cache)if(x.u.id==c.u.id)cache.delete(k);
-    return{dia:BOSS_DIA,user:pub((await q('SELECT * FROM users WHERE id=$1',[c.u.id]))[0])};
+  if(a=='bossend'){ // 결과: win·lose·draw·flee(기권). mv: 1수라도 뒀는지. 같은 표로 다시 물으면 처음 결과를 그대로 알려 줌
+    const t=String(m.ticket||''),res=['win','lose','draw','flee'].includes(m.result)?m.result:'',key=c.u.id+'|'+t;
+    let p=bossPaid.get(key);
+    if(!p){const x=res&&await pullsv.bossPay(q,c.u.id,t,res,!!m.mv);
+      if(!x)p=bossPaid.get(key);
+      else{const{at,...pay}=x;p=pay;bossPaid.set(key,p);if(bossPaid.size>300)bossPaid.delete(bossPaid.keys().next().value);
+        if(res!='flee'&&Date.now()-at>=MIN_SEC*1000)await exports.giveXp(c.u.id,XP.boss[res=='win'?0:1])} // 경험치
+      for(const[k,z]of cache)if(z.u.id==c.u.id)cache.delete(k)}
+    if(!p)return{dia:0,none:1};
+    return{...p,user:pub((await q('SELECT * FROM users WHERE id=$1',[c.u.id]))[0])};
   }
   if(a=='botend'){ // 매칭 대기 봇전: 매칭전과 같은 보상(승 300, 패 30)과 연승
     const g=botGames.get(c.u.id);

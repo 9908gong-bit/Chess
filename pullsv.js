@@ -16,6 +16,12 @@ exports.init=async q=>{
   await q('CREATE TABLE IF NOT EXISTS pulls(rid text PRIMARY KEY,uid text NOT NULL,at bigint NOT NULL,b text NOT NULL,res text NOT NULL)');
   await q('CREATE INDEX IF NOT EXISTS pulls_uid ON pulls(uid,at DESC)')};
 // 로그인 정보에 함께 보내는 값
+// 보스전 결과 지급: 표(boss_tk)를 지우는 것과 보상을 한 번에 처리해서 두 번 받을 수 없음. 칭호는 처음 한 번만
+exports.bossPay=async(q,uid,ticket,res,mv)=>{const B=T.BOSS;for(let n=0;n<5;n++){const u=(await q('SELECT * FROM users WHERE id=$1',[uid]))[0];if(!u||!ticket||(u.boss_tk||'').split('|')[0]!==ticket)return null;
+  const win=res=='win',lose=!win&&res!='flee'&&mv,out={dia:win?B.win:lose?B.lose:0,tks:win?B.tks:0,tkl:win?T.bossTkl(rand()):0,ti:''},k=win?'bswin':lose?'bslose':res=='flee'?'bsflee':'',o=cosOf(u),old=u.cos||'';
+  if(k&&!o.own.includes(k)){o.own.push(k);out.ti=k}
+  if((await q("UPDATE users SET boss_tk='',dia=COALESCE(dia,0)+$3,tk_s=tk_s+$4,tk_l=tk_l+$5,cos=$6 WHERE id=$1 AND boss_tk=$2 AND COALESCE(cos,'')=$7 RETURNING id",[uid,u.boss_tk,out.dia,out.tks,out.tkl,out.ti?JSON.stringify(o):old,old])).length)return{...out,at:+u.boss_tk.split('|')[1]||0}}
+  throw new Error('boss pay busy')};
 exports.view=u=>{const m=mcap(u);return{tk:{s:u.tk_s||0,p:u.tk_p||0,l:u.tk_l||0},mile:u.mile||0,pity:u.pity||0,mcap:{tkl:m.tkl||0,key:m.key||0},g2d:u.g2d_day===dayOf(),cos:cosOf(u)}};
 exports.dayOf=dayOf;
 /* X: auth.js가 넘겨주는 도구 {q,list,owns,pub,fresh(uid)=>캐시 지우고 새 정보} */
@@ -43,7 +49,7 @@ async function run(X,uid,m){const{q}=X,get=async()=>(await q('SELECT * FROM user
     if(!(await q("UPDATE users SET coins=coins-$2,dia=COALESCE(dia,0)+$3,g2d_day=$4 WHERE id=$1 AND coins>=$2 AND COALESCE(g2d_day,'')<>$4 RETURNING id",[uid,g.gold,g.dia,d])).length)return{err:'골드가 부족해요.'};return done()}
   if(m.a=='cosbuy'||m.a=='coset'){const k=String(m.id||''),ty=m.ty=='ti'?'ti':'fr',tb=T.COS[ty],hasK=Object.hasOwn(tb,k),u=await get(),o=cosOf(u),old=u.cos||'';
     if(m.a=='coset'){if(k&&(!hasK||!o.own.includes(k)&&u.role!='gm'))return{err:'가지고 있지 않은 꾸미기예요.'};o[ty]=k;await q("UPDATE users SET cos=$2 WHERE id=$1 AND COALESCE(cos,'')=$3",[uid,JSON.stringify(o),old]);return done()}
-    if(!hasK)return{err:'없는 상품이에요.'};if(o.own.includes(k))return{err:'이미 가진 꾸미기예요.'};const p=tb[k][1];o.own.push(k);o[ty]=k; // 사면 바로 달아 줌
+    if(!hasK||!(tb[k][1]>0))return{err:'없는 상품이에요.'};if(o.own.includes(k))return{err:'이미 가진 꾸미기예요.'};const p=tb[k][1];o.own.push(k);o[ty]=k; // 사면 바로 달아 줌
     if(!(await q("UPDATE users SET mile=mile-$2,cos=$3 WHERE id=$1 AND mile>=$2 AND COALESCE(cos,'')=$4 RETURNING id",[uid,p,JSON.stringify(o),old])).length)return{err:'마일리지가 부족해요.'};return done()}
   if(m.a=='milebuy'){const it=String(m.it||''),p=T.MSHOP[it];if(!p)return{err:'없는 상품이에요.'};const u=await get();if((u.mile||0)<p)return{err:'마일리지가 부족해요. '+(p-(u.mile||0))+'이 더 필요해요.'};
     if(it[0]=='c'){const i=Number(m.c),s=+it[1];if(!Number.isInteger(i)||T.star(i)!==s||s==3&&i!==T.now(Date.now()).lim)return{err:'지금은 고를 수 없는 캐릭터예요.'};if(X.owns(u,i))return{err:'이미 가진 캐릭터예요.'};

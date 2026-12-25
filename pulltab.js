@@ -13,7 +13,9 @@ const T={
  SOFT:70,HARD:90,                              // 70번째부터 확률 업, 90번째 확정
  MILE:{1:5,2:10,3:20},                         // 중복일 때 마일리지
  MSHOP:{c1:50,c2:100,c3:500,tks:15,tkp:25,tkl:20,key:40,nick:60},MCAP:{tkl:10,key:2}, // 마일리지 상점 가격 / 한 달 제한
- COS:{fr:{wall:['은빛 성벽',80],rose:['장미 무대',150],star:['별의 왕관',300]},ti:{god:['뽑기의 신',60],dup:['중복 수집가',60],more:['한 번만 더',60],sky:['천장의 친구',60],lala:['라라의 단짝',60]}}, // 마일리지 전용 꾸미기: 테두리 / 칭호
+ COS:{fr:{wall:['은빛 성벽',80],rose:['장미 무대',150],star:['별의 왕관',300]},ti:{god:['뽑기의 신',60],dup:['중복 수집가',60],more:['한 번만 더',60],sky:['천장의 친구',60],lala:['라라의 단짝',60],bswin:['신을 이긴 자',0,'보스전에서 이기면 획득'],bslose:['신을 웃게 한 자',0,'보스전에서 지면 획득'],bsflee:['신에게서 도망친 자',0,'보스전에서 기권하면 획득']}}, // 가격 0 = 상점에서 안 팜 (세 번째 글: 얻는 방법)
+ BOSS:{min:10,win:150,lose:50,tks:3,tkl:[[1,50],[2,30],[3,15],[10,5]]}, // 보스전: 시간(분) / 이기면·지면 다이아 / 이기면 상시권 / 한정권 [장수,확률%]
+ // 마일리지 전용 꾸미기: 테두리 / 칭호
  GOLD2DIA:{gold:1000,dia:10},GIFT:10};         // 골드 상점 다이아(하루 1번) / 가입 선물 상시 뽑기권
 T.star=i=>T.S3.includes(i)?3:T.S2.includes(i)?2:T.S1.includes(i)?1:0;
 T.week=now=>Math.max(0,Math.floor((now-T.START)/T.WEEK));
@@ -39,5 +41,6 @@ T.run=(b,k,have,pity,B,r)=>{const h=new Set(have),res=[];let mile=0,coins=0,tks=
     else{pity++;if(x.g)coins+=x.g;else tks++}res.push(x)}
   return{res,mile,coins,tks,pity,have:[...h]}};
 // 결제: 뽑기권 먼저, 모자란 만큼 다이아
+T.bossTkl=x=>{let p=x*100;for(const[n,w]of T.BOSS.tkl)if((p-=w)<0)return n;return T.BOSS.tkl[0][0]}; // x: 0~1 무작위
 T.cost=(b,k,tk)=>{const t=Math.min(k,tk||0);return{t,dia:(k-t)*T.B[b].dia}};
 return T});
