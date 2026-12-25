@@ -119,7 +119,8 @@ async function setup(){
 const TIERS=[['아이언',4],['브론즈',4],['실버',4],['골드',4],['플래티넘',4],['다이아',3],['마스터',3]],DIVS=[];
 TIERS.forEach(([n,k],t)=>{for(let d=k;d>=1;d--)DIVS.push({n,d,t})});
 const TOPDIV=DIVS.length-1,MASTER0=DIVS.findIndex(x=>x.n=='마스터'),SEASON0=2026*12+11; // 2026년 12월 = 시즌 1
-const RANK_MIN=Number(process.env.RANK_MIN??10),REWARD={아이언:300,브론즈:600,실버:1000,골드:1500,플래티넘:2500,다이아:4000,마스터:6000,챔피언:10000};
+const RANK_CH=2,rankChN=u=>new Set([7,...list(u).filter(i=>i<1000)]).size, // 랭킹전 조건: 캐릭터 2명 이상 (기본으로 주는 라라 포함)
+ REWARD={아이언:300,브론즈:600,실버:1000,골드:1500,플래티넘:2500,다이아:4000,마스터:6000,챔피언:10000};
 const seasonNow=()=>{const d=new Date(Date.now()+9*3600e3);return d.getUTCFullYear()*12+d.getUTCMonth()}; // 한국 시간 기준 매달 1일에 새 시즌
 const rkLoad=u=>{try{return JSON.parse(u.rk||'{}')||{}}catch{return{}}};
 const rkFresh=(r,s)=>({s,pn:0,pw:0,g:0,w:0,mg:r.mg||0,last:r.last||''});
@@ -186,8 +187,8 @@ exports.ladderPick=div=>{if(!ladder.length)return null;const target=div==null?80
   const x=pool.map(y=>[Math.abs(scoreOf(y.r)-target)+Math.random()*120,y]).sort((p,q)=>p[0]-q[0])[0][1];return{id:x.id,nick:x.nick,div:x.r.div,label:divLabel(x.r.div)}};
 exports.ladderResult=(id,won,oppDiv)=>rkLock(id,async()=>{const x=ladder.find(y=>y.id==id);if(!x)return;const g=await rkGet(id);if(!g)return;x.r=g.r;rkApply(x.r,won,oppDiv,false);await rkPut(id,x.r)});
 // 랭킹 화면 정보
-async function rankInfo(uid){const x=await rkGet(uid),r=x.r,all=await rkAll(),ch=champs(all),pos=all.findIndex(y=>y.id==uid);
-  return{season:seasonNow()-SEASON0+1,label:rkLabel(r,ch.has(uid)),tier:placed(r)?(ch.has(uid)?'챔피언':DIVS[r.div].n):'',lp:placed(r)?r.lp:null,ser:r.ser||null,pn:r.pn||0,pw:r.pw||0,g:r.g||0,w:r.w||0,mg:r.mg||0,need:RANK_MIN,last:r.last||'',pos:pos>=0?pos+1:null,
+async function rankInfo(uid,cn){const x=await rkGet(uid),r=x.r,all=await rkAll(),ch=champs(all),pos=all.findIndex(y=>y.id==uid);
+  return{season:seasonNow()-SEASON0+1,label:rkLabel(r,ch.has(uid)),tier:placed(r)?(ch.has(uid)?'챔피언':DIVS[r.div].n):'',lp:placed(r)?r.lp:null,ser:r.ser||null,pn:r.pn||0,pw:r.pw||0,g:r.g||0,w:r.w||0,mg:cn,need:RANK_CH,last:r.last||'',pos:pos>=0?pos+1:null,
     top:all.slice(0,10).map(y=>({nick:y.nick,label:rkLabel(y.r,ch.has(y.id)),lp:y.r.lp,g:y.r.g||0,w:y.r.w||0}))}}
 async function rankPeek(uid){const x=await rkGet(uid),all=await rkAll();return{div:placed(x.r)?x.r.div:null,label:rkLabel(x.r,champs(all).has(uid)),mg:x.r.mg||0}}
 // ===== 일일 미션 · 출석 =====
@@ -554,7 +555,7 @@ exports.handle=async function(m,req,kick){
     for(const[k,x]of cache)if(x.u.id==c.u.id)cache.delete(k);return{user:pub((await q('SELECT * FROM users WHERE id=$1',[c.u.id]))[0])}}
   if(a=='runeset'){const id=m.id?String(m.id):'';const[u]=await q('SELECT * FROM users WHERE id=$1',[c.u.id]);if(id&&!runeList(u).includes(id)&&u.role!='gm')return{err:'가지고 있지 않은 룬이에요.'};
     await q('UPDATE users SET rune=$2 WHERE id=$1',[c.u.id,id||null]);for(const[k,x]of cache)if(x.u.id==c.u.id)cache.delete(k);return{user:pub((await q('SELECT * FROM users WHERE id=$1',[c.u.id]))[0])}}
-  if(a=='rank')return{rank:await rankInfo(c.u.id)};
+  if(a=='rank')return{rank:await rankInfo(c.u.id,rankChN((await q('SELECT * FROM users WHERE id=$1',[c.u.id]))[0]||c.u))};
   if(a=='prof'){ // 자기소개·얼굴 액자·대표 캐릭터 저장
     const[u]=await q('SELECT * FROM users WHERE id=$1',[c.u.id]);if(!u)return{err:'계정을 찾지 못했어요.'};const set=[],val=[c.u.id];
     if(m.bio!=null){const b=String(m.bio).replace(/[\r\n\t]+/g,' ').replace(/\s+/g,' ').trim().slice(0,60);if(NICK_BAN.some(w=>b.toLowerCase().includes(w)))return{err:'쓸 수 없는 말이 들어 있어요.'};val.push(b);set.push('bio=$'+val.length)}
@@ -565,7 +566,7 @@ exports.handle=async function(m,req,kick){
   if(a=='friend')return friendApi(c.u,m);
   if(a=='daily')return rkLock('d'+c.u.id,async()=>{const[x]=await q('SELECT * FROM users WHERE id=$1',[c.u.id]),old=dlyLoad(x).d,d=dlyToday(x);if(old!==d.d)await dlyPut(c.u.id,d);return{daily:dlyView(d)}});
   if(['dattend','dclaim','dreroll'].includes(a))return dailyApi(c.u,m);
-  if(a=='match'&&m.rank){const pk=await rankPeek(c.u.id);if(pk.mg<RANK_MIN&&c.u.role!='gm')return{err:'랭킹전은 매칭 '+RANK_MIN+'판 이상 하면 열려요. (지금 '+pk.mg+'판)'};m.com=true;m.rkdiv=pk.div;m.rklabel=pk.label}
+  if(a=='match'&&m.rank){const pk=await rankPeek(c.u.id);const cn=rankChN((await q('SELECT * FROM users WHERE id=$1',[c.u.id]))[0]||c.u);if(cn<RANK_CH&&c.u.role!='gm')return{err:'랭킹전은 캐릭터가 '+RANK_CH+'명 이상이면 열려요. (지금 '+cn+'명)'};m.com=true;m.rkdiv=pk.div;m.rklabel=pk.label}
   if(a=='gm')return c.u.role=='gm'?gm(c.u,m,kick):{err:'권한이 없어요.'};
   m.pid=c.u.id;m.nick=c.u.nick||'';m.lv=lvOf(c.u.xp);m.rune=c.u.rune||'';m.sk=jsonO(c.u.skinon);{const o=pullsv.cosOf(c.u);m.co=[o.fr,o.ti]}delete m.token;
   if((['match','create','join'].includes(a)||a=='lobby'&&['sit','ready','join'].includes(m.op))&&!owns(c.u,Number(m.ch)))return{err:'보유하지 않은 캐릭터예요.'};

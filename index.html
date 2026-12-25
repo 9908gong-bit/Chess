@@ -6099,7 +6099,7 @@ function rankView(){const x=RKI;if(!x)return'<h1>랭킹전</h1><p class="c">불�
 const me=x.lp==null?`${dots(5,k=>`<i class="${k<x.pn?'on':''}"></i>`)}<small>배치고사 ${x.pn}/5 · ${x.pw}승 ${x.pn-x.pw}패</small>`:x.ser?`${dots(5,k=>`<i class="${k<x.ser.w?'w':k<x.ser.w+x.ser.l?'l':''}"></i>`)}<small>승급전 ${x.ser.w}승 ${x.ser.l}패 (3선승)</small>`:`<div class="rkbar"><i style="width:${Math.min(100,x.lp)}%"></i></div><small>${x.lp}점${x.tier=='마스터'||x.tier=='챔피언'?'':' / 100'}</small>`;
 return`<h1>🏆 랭킹전</h1><p class="c">시즌 ${x.season} · 증강모드${x.last?`<br><small>지난 시즌: ${attr(x.last)}</small>`:''}</p>
 <div class="rkme" style="--tc:${TCOL[x.tier]||'#9aa3ad'}"><b class="rkt">${attr(x.label)}</b>${me}<small>${x.g}전 ${x.w}승${x.g?` · 승률 ${Math.round(x.w/x.g*100)}%`:''}${x.pos?` · ${x.pos}위`:''}</small></div>
-${big2([open?btn('랭킹전 시작',user.beta?'betaRankGo()':"enter('match',{com:true,rank:true})",busy):btn(`매칭 ${x.mg}/${x.need}판 후 열려요`,'',true)])}
+${big2([open?btn('랭킹전 시작',user.beta?'betaRankGo()':"enter('match',{com:true,rank:true})",busy):btn(`캐릭터 ${x.need}명부터 할 수 있어요 (지금 ${x.mg}명)`,'',true)])}
 <p class="c"><small>한 수에 40초 · 넘기면 기권 · 채팅 없음</small></p>
 <h2>순위</h2><div class="rktop">${x.top.length?x.top.map((y,k)=>`<div><b>${k+1}</b><span>${attr(y.nick)}</span>${tbadge(y.label)}<em>${y.lp}점 · ${y.g?Math.round(y.w/y.g*100):0}%</em></div>`).join(''):'<p class="c">아직 순위가 없어요</p>'}</div>${big2([btn('새로고침','rankLoad()'),btn('뒤로',"go('start')")])}`}
 const mvRest=()=>{if(!G||G.phase!='play'||!R?.rank)return null;const k=G.id+':'+G.ply+':'+G.phase+':'+G.turn;return k!=actKey?40000:Math.max(0,40000-(Date.now()-actAt))};
