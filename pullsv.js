@@ -8,7 +8,7 @@ exports.T=T;
 const cosOf=u=>{let o={};try{o=JSON.parse(u.cos||'{}')||{}}catch{}const own=(Array.isArray(o.own)?o.own:[]).filter(k=>T.COS.fr[k]||T.COS.ti[k]);const can=k=>own.includes(k)||u.role=='gm';return{own,fr:T.COS.fr[o.fr]&&can(o.fr)?o.fr:'',ti:T.COS.ti[o.ti]&&can(o.ti)?o.ti:''}};
 exports.cosOf=cosOf;
 exports.init=async q=>{
-  for(const k of['tk_s','tk_p','tk_l','mile','pity'])await q('ALTER TABLE users ADD COLUMN IF NOT EXISTS '+k+' integer NOT NULL DEFAULT 0');
+  for(const k of['tk_s','tk_p','tk_l','mile','pity','plose','tix3'])await q('ALTER TABLE users ADD COLUMN IF NOT EXISTS '+k+' integer NOT NULL DEFAULT 0');
   await q('ALTER TABLE users ADD COLUMN IF NOT EXISTS mile_m text');      // 마일리지 상점 이번 달 산 개수
   await q('ALTER TABLE users ADD COLUMN IF NOT EXISTS g2d_day text');     // 골드로 다이아를 산 날
   await q('ALTER TABLE users ADD COLUMN IF NOT EXISTS rgdia_day text');   // 던전에서 다이아를 받은 날
@@ -22,7 +22,7 @@ exports.bossPay=async(q,uid,ticket,res,mv)=>{const B=T.BOSS;for(let n=0;n<5;n++)
   if(k&&!o.own.includes(k)){o.own.push(k);out.ti=k}
   if((await q("UPDATE users SET boss_tk='',dia=COALESCE(dia,0)+$3,tk_s=tk_s+$4,tk_l=tk_l+$5,cos=$6 WHERE id=$1 AND boss_tk=$2 AND COALESCE(cos,'')=$7 RETURNING id",[uid,u.boss_tk,out.dia,out.tks,out.tkl,out.ti?JSON.stringify(o):old,old])).length)return{...out,at:+u.boss_tk.split('|')[1]||0}}
   throw new Error('boss pay busy')};
-exports.view=u=>{const m=mcap(u);return{tk:{s:u.tk_s||0,p:u.tk_p||0,l:u.tk_l||0},mile:u.mile||0,pity:u.pity||0,mcap:{tkl:m.tkl||0,key:m.key||0},g2d:u.g2d_day===dayOf(),cos:cosOf(u)}};
+exports.view=u=>{const m=mcap(u);return{tk:{s:u.tk_s||0,p:u.tk_p||0,l:u.tk_l||0},mile:u.mile||0,pity:u.pity||0,t3:u.tix3||0,mcap:{tkl:m.tkl||0,key:m.key||0},g2d:u.g2d_day===dayOf(),cos:cosOf(u)}};
 exports.dayOf=dayOf;
 /* X: auth.js가 넘겨주는 도구 {q,list,owns,pub,fresh(uid)=>캐시 지우고 새 정보} */
 const locks=new Map(),lock=(id,f)=>{const p=(locks.get(id)||Promise.resolve()).then(f,f);locks.set(id,p.catch(()=>{}));return p};
@@ -34,15 +34,15 @@ async function run(X,uid,m){const{q}=X,get=async()=>(await q('SELECT * FROM user
     const B=T.now(Date.now());if(b=='p'&&m.see!=null&&+m.see!==B.pick||b=='l'&&m.see!=null&&+m.see!==B.lim)return{err:'뽑기 기간이 바뀌었어요. 화면을 새로 고쳤으니 다시 확인해 주세요.',turn:1};
     for(let t=0;t<4;t++){const u=await get(),c=T.cost(b,k,u[TK[b]]);if((u.dia||0)<c.dia)return{err:'다이아가 부족해요. '+(c.dia-(u.dia||0))+'개가 더 필요해요.'};
       const own=[];for(let i=0;i<X.N;i++)if(X.owns(u,i))own.push(i);
-      const r=T.run(b,k,own,u.pity||0,B,rand),add=r.res.filter(x=>x.n).map(x=>x.c),chars=[...new Set([...X.list(u),...add])].join(',');
+      const r=T.run(b,k,own,u.pity||0,B,rand,u.plose||0),add=r.res.filter(x=>x.n).map(x=>x.c),chars=[...new Set([...X.list(u),...add])].join(',');
       // 값 치르기와 결과 저장을 한 문장으로: 둘 다 되거나 둘 다 안 됨
-      const ok=await q(`WITH x AS (UPDATE users SET dia=COALESCE(dia,0)-$2,${TK[b]}=${TK[b]}-$3,coins=coins+$4,mile=mile+$5${r.tks?`,tk_s=tk_s+${Number(r.tks)}`:''},pity=$6,chars=$7 WHERE id=$1 AND COALESCE(dia,0)>=$2 AND ${TK[b]}>=$3 AND pity=$8 AND COALESCE(chars,'')=$9 RETURNING id) INSERT INTO pulls(rid,uid,at,b,res) SELECT $10::text,id,$11::bigint,$12::text,$13::text FROM x RETURNING rid`,
+      const ok=await q(`WITH x AS (UPDATE users SET dia=COALESCE(dia,0)-$2,${TK[b]}=${TK[b]}-$3,coins=coins+$4,mile=mile+$5${r.tks?`,tk_s=tk_s+${Number(r.tks)}`:''},pity=$6,plose=${r.lose?1:0},chars=$7 WHERE id=$1 AND COALESCE(dia,0)>=$2 AND ${TK[b]}>=$3 AND pity=$8 AND plose=${u.plose?1:0} AND COALESCE(chars,'')=$9 RETURNING id) INSERT INTO pulls(rid,uid,at,b,res) SELECT $10::text,id,$11::bigint,$12::text,$13::text FROM x RETURNING rid`,
         [uid,c.dia,c.t,r.coins,r.mile,r.pity,chars,u.pity||0,u.chars||'',rid,Date.now(),b,JSON.stringify(r.res)]);
       if(!ok.length)continue;
-      q('DELETE FROM pulls WHERE uid=$1 AND at<$2',[uid,Date.now()-90*864e5]).catch(()=>{});
+      q("DELETE FROM pulls WHERE uid=$1 AND (at<$2 OR b<>'l' AND at<$3)",[uid,Date.now()-730*864e5,Date.now()-90*864e5]).catch(()=>{});
       return done({res:r.res,b})}
     return{err:'잠시 후 다시 눌러 주세요.'}}
-  if(m.a=='pulllog')return{log:(await q('SELECT at,b,res FROM pulls WHERE uid=$1 ORDER BY at DESC LIMIT 60',[uid])).map(x=>({at:+x.at,b:x.b,res:JSON.parse(x.res)}))};
+  if(m.a=='pulllog')return!TK[m.b]?{err:'잘못된 요청이에요.'}:{log:(await q('SELECT at,b,res FROM pulls WHERE uid=$1 AND b=$2 ORDER BY at DESC LIMIT 300',[uid,m.b])).map(x=>({at:+x.at,b:x.b,res:JSON.parse(x.res)}))};
   if(m.a=='tkbuy'){const b=String(m.b||''),n=Number(m.n);if(!TK[b]||![1,10].includes(n))return{err:'잘못된 상품이에요.'};const p=T.B[b].dia*n;
     if(!(await q(`UPDATE users SET dia=dia-$2,${TK[b]}=${TK[b]}+$3 WHERE id=$1 AND COALESCE(dia,0)>=$2 RETURNING id`,[uid,p,n])).length)return{err:'다이아가 부족해요.'};return done()}
   if(m.a=='g2d'){const g=T.GOLD2DIA,d=dayOf();if((await get()).g2d_day===d)return{err:'오늘은 이미 샀어요. 내일 다시 살 수 있어요.'};
@@ -51,10 +51,13 @@ async function run(X,uid,m){const{q}=X,get=async()=>(await q('SELECT * FROM user
     if(m.a=='coset'){if(k&&(!hasK||!o.own.includes(k)&&u.role!='gm'))return{err:'가지고 있지 않은 꾸미기예요.'};o[ty]=k;await q("UPDATE users SET cos=$2 WHERE id=$1 AND COALESCE(cos,'')=$3",[uid,JSON.stringify(o),old]);return done()}
     if(!hasK||!(tb[k][1]>0))return{err:'없는 상품이에요.'};if(o.own.includes(k))return{err:'이미 가진 꾸미기예요.'};const p=tb[k][1];o.own.push(k);o[ty]=k; // 사면 바로 달아 줌
     if(!(await q("UPDATE users SET mile=mile-$2,cos=$3 WHERE id=$1 AND mile>=$2 AND COALESCE(cos,'')=$4 RETURNING id",[uid,p,JSON.stringify(o),old])).length)return{err:'마일리지가 부족해요.'};return done()}
+  // 3성 확정 티켓 쓰기: 안 가진 3성 1명 (용사는 S3에 없음)
+  if(m.a=='tix3go'){const i=Number(m.c),u=await get();if(!Number.isInteger(i)||T.star(i)!==3||X.relOK&&!X.relOK('char',i))return{err:'고를 수 없는 캐릭터예요.'};if(X.owns(u,i))return{err:'이미 가진 캐릭터예요.'};if(!(u.tix3>0))return{err:'3성 확정 티켓이 없어요.'};
+    if(!(await q("UPDATE users SET tix3=tix3-1,chars=$2 WHERE id=$1 AND tix3>=1 AND COALESCE(chars,'')=$3 RETURNING id",[uid,[...X.list(u),i].join(','),u.chars||''])).length)return{err:'잠시 후 다시 눌러 주세요.'};return done()}
   if(m.a=='milebuy'){const it=String(m.it||''),p=T.MSHOP[it];if(!p)return{err:'없는 상품이에요.'};const u=await get();if((u.mile||0)<p)return{err:'마일리지가 부족해요. '+(p-(u.mile||0))+'이 더 필요해요.'};
     if(it[0]=='c'){const i=Number(m.c),s=+it[1];if(!Number.isInteger(i)||T.star(i)!==s||s==3&&i!==T.now(Date.now()).lim)return{err:'지금은 고를 수 없는 캐릭터예요.'};if(X.owns(u,i))return{err:'이미 가진 캐릭터예요.'};
       if(!(await q("UPDATE users SET mile=mile-$2,chars=$3 WHERE id=$1 AND mile>=$2 AND COALESCE(chars,'')=$4 RETURNING id",[uid,p,[...X.list(u),i].join(','),u.chars||''])).length)return{err:'잠시 후 다시 눌러 주세요.'};return done()}
     const cap=T.MCAP[it],mm=mcap(u);if(cap&&(mm[it]||0)>=cap)return{err:'이번 달에 살 수 있는 만큼 다 샀어요.'};if(cap)mm[it]=(mm[it]||0)+1;
-    const col={tks:'tk_s',tkp:'tk_p',tkl:'tk_l',key:'keys',nick:'nick_tix'}[it];
+    const col={tks:'tk_s',tkp:'tk_p',tkl:'tk_l',key:'keys',nick:'nick_tix',t3:'tix3'}[it];
     if(!(await q(`UPDATE users SET mile=mile-$2,${col}=${col}+1,mile_m=$3 WHERE id=$1 AND mile>=$2 RETURNING id`,[uid,p,JSON.stringify(mm)])).length)return{err:'마일리지가 부족해요.'};return done()}
   return{err:'잘못된 요청이에요.'}}

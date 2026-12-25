@@ -532,9 +532,9 @@ exports.handle=async function(m,req,kick){
     if(!u||!await verify(String(m.pw||''),u.pass))return{err:'지금 비밀번호가 맞지 않아요.'};
     if(np.length<8||np.length>64)return{err:'새 비밀번호는 8~64자예요.'};
     await q('UPDATE users SET pass=$2 WHERE id=$1',[c.u.id,await hash(np)]);return{ok:true}}
-  if(['pull','pulllog','tkbuy','g2d','milebuy','cosbuy','coset'].includes(a)){ // 뽑기 방 (pullsv.js)
+  if(['pull','pulllog','tkbuy','g2d','milebuy','tix3go','cosbuy','coset'].includes(a)){ // 뽑기 방 (pullsv.js)
     if(limited('pl'+c.u.id,240))return{err:'요청이 너무 많아요. 5분 뒤에 다시 해 주세요.'};
-    return pullsv.api({q,list,owns,pub,N:PRICE.length,fresh:id=>{for(const[k,x]of cache)if(x.u.id==id)cache.delete(k)}},c.u.id,m)}
+    return pullsv.api({q,list,owns,relOK,pub,N:PRICE.length,fresh:id=>{for(const[k,x]of cache)if(x.u.id==id)cache.delete(k)}},c.u.id,m)}
   if(a=='skinbuy'){const id=String(m.id||''),sk=SKINS[id];if(!sk)return{err:'없는 스킨이에요.'};if(!relOK('skin',id)&&c.u.role!='gm')return{err:'아직 출시 전인 스킨이에요.'};
     const[u]=await q('SELECT * FROM users WHERE id=$1',[c.u.id]),l=jsonL(u.skins);if(l.includes(id))return{err:'이미 가진 스킨이에요.'};
     const done=await q('UPDATE users SET dia=dia-$2,skins=$3 WHERE id=$1 AND COALESCE(dia,0)>=$2 RETURNING id',[c.u.id,sk.price,JSON.stringify([...l,id])]);if(!done.length)return{err:'다이아가 부족해요.'};
