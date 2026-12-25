@@ -75,6 +75,7 @@ async function setup(){
   for(const k of['bolt_n','bolt_a']){await q('ALTER TABLE users ADD COLUMN IF NOT EXISTS '+k+' integer NOT NULL DEFAULT 0');await q('ALTER TABLE users ADD COLUMN IF NOT EXISTS '+k+'ok boolean NOT NULL DEFAULT false')}
   await q('ALTER TABLE users ADD COLUMN IF NOT EXISTS shadow boolean NOT NULL DEFAULT false');
   await q('ALTER TABLE users ADD COLUMN IF NOT EXISTS keys integer NOT NULL DEFAULT 0');
+  await q('CREATE TABLE IF NOT EXISTS trpg_save(uid text PRIMARY KEY,rev integer NOT NULL,at bigint NOT NULL,s text NOT NULL)'); // TRPG 모험 기록 (사람마다 1개)
   await q("ALTER TABLE users ADD COLUMN IF NOT EXISTS boss_tk text NOT NULL DEFAULT ''"); // 지금 하는 보스전 표|시작 시각 (서버가 다시 켜져도 남음)
   // 닉네임: 처음엔 무작위(중복 가능), 직접 정한 닉네임(nick_pick)끼리만 중복 불가. 첫 변경 무료, 이후 변경권
   await q('ALTER TABLE users ADD COLUMN IF NOT EXISTS nick text');
@@ -456,6 +457,12 @@ exports.handle=async function(m,req,kick){
     if(!done.length)return{err:'골드가 부족해요.'};
     for(const[k,x]of cache)if(x.u.id==c.u.id)cache.delete(k);
     return{user:pub((await q('SELECT * FROM users WHERE id=$1',[c.u.id]))[0])};
+  }
+  if((a=='dqload'||a=='dqsave')&&c.u.role!='gm')return{err:'아직 열리지 않았어요.'}; // TRPG: 만드는 동안 GM만. 모두에게 열 때 이 줄과 index.html의 dqMay를 고침
+  if(a=='dqload')return{s:(await q('SELECT s FROM trpg_save WHERE uid=$1',[c.u.id]))[0]?.s||''};
+  if(a=='dqsave'){ // 다른 기기의 더 최근 기록을 덮지 않게, 새 모험이거나 번호가 더 큰 기록만 저장
+    const t=String(m.s||'');let o=null;try{o=JSON.parse(t)}catch{}if(t.length>28000||!o||o.v!==1||!Number.isSafeInteger(o.rev)||o.rev<1||o.rev>2e9)return{err:'저장할 수 없는 기록이에요.'};
+    const ok=await q('INSERT INTO trpg_save(uid,rev,at,s) VALUES($1,$2,$3,$4) ON CONFLICT(uid) DO UPDATE SET rev=$2,at=$3,s=$4 WHERE trpg_save.rev<$2 RETURNING uid',[c.u.id,o.rev,Date.now(),t]);return{ok:ok.length?1:0};
   }
   if(a=='bossstart'){ // 열쇠 1개 소모 (GM은 무제한, 기간 제한 없음)
     const gm=c.u.role=='gm',u=(await q('SELECT * FROM users WHERE id=$1',[c.u.id]))[0];
