@@ -217,9 +217,10 @@ function sendPage(q,s,f,type){
       const tag='W/"'+require('crypto').createHash('sha1').update(b).digest('hex').slice(0,20)+'"';
       pageTags.set(f,{k:st.size+'-'+st.mtimeMs,tag});out(tag)})});
 }
-const inapp=require('./inapp.js');
+const inapp=require('./inapp.js'),live=require('./live.js');
 const server=http.createServer((q,s)=>{
   if(q.url=='/ping'){s.writeHead(200,{'content-type':'text/plain','cache-control':'no-store'});return s.end('ok')} // 깨우기 전용: cron-job.org가 10분마다 두드림 (가벼운 응답)
+  if(q.method=='GET'&&q.url.split('?')[0]=='/ver'){s.writeHead(200,{'content-type':'application/json','cache-control':'no-store'});return s.end(live.ver(q.url.split('?')[1]))} // 새 버전·새로고침 신호 확인
   if(q.method=='POST'&&q.url=='/api'){
     let body='';q.setEncoding('utf8');
     q.on('data',d=>{body+=d;if(body.length>30000)q.destroy()});

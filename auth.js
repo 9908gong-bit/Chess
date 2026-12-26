@@ -1,5 +1,5 @@
 // 회원가입, 로그인, GM 기능. 비밀번호는 코드에 적지 않고 환경 변수로 받습니다.
-const crypto=require('crypto'),pullsv=require('./pullsv.js'),dmsv=require('./dmsv.js');
+const crypto=require('crypto'),pullsv=require('./pullsv.js'),dmsv=require('./dmsv.js'),live=require('./live.js');
 const BETA=process.env.BETA==='on'; // on이면 모든 캐릭터 무료
 // 캐릭터는 뽑기·마일리지·개방권으로만 얻음 (골드 구매 없음). 아래 숫자는 예전 가격이고 지금은 캐릭터 수를 세는 데만 씀
 const PRICE=[1000,900,1000,1200,999,1000,1500,0,3000,5500,0,1350,1806,1700,1800,1900,2000,2100,2200,2300,2400,2500,0,2300,2400,0,0,0,0,0,0]; // 30 시온 27 단하 28 현묵 29 청람 · 26 호연: 한정판 뽑기 전용 // 25 루시안: 뽑기 전용 // 24 음유시인 2400골드 // 23 주술사 2300골드 // 22 용사: 던전 20층 클리어 보상 (구매 불가) // 13 청부업자 // 10 별의 창조자(가격 미정), 11 게임마스터, 12 바텐더(1806: '칵테일'이 처음 정의된 해) // 9번 전뢰의 죄수
@@ -89,6 +89,7 @@ async function setup(){
   await q('ALTER TABLE users ADD COLUMN IF NOT EXISTS ch_tix integer NOT NULL DEFAULT 0');
   await pullsv.init(q);
   await dmsv.init(q);
+  await live.init(q);
   await q('ALTER TABLE users ADD COLUMN IF NOT EXISTS lid text'); // 로그인할 때 쓰는 아이디. 비어 있으면 id와 같음. 안쪽 구분값 id는 절대 안 바꿈
   await q('CREATE UNIQUE INDEX IF NOT EXISTS users_lid ON users (lid)');
   await q('ALTER TABLE users ADD COLUMN IF NOT EXISTS lid_at bigint NOT NULL DEFAULT 0');
@@ -345,7 +346,8 @@ async function mailTake(uid,id){const[r]=await q("SELECT * FROM mails WHERE id=$
   if(g.rune)await q('UPDATE users SET runes=$2 WHERE id=$1',[uid,JSON.stringify([...new Set([...runeList(u),g.rune])])]);
   return''}
 async function gm(u,m,kick){
-  if(m.op=='logs')return{logs:await q('SELECT * FROM gm_logs ORDER BY at DESC LIMIT 20')};
+  if(m.op=='logs')return{online:live.count(),logs:await q('SELECT * FROM gm_logs ORDER BY at DESC LIMIT 20')};
+  if(m.op=='reload'){if(limited('reload',6))return{err:'너무 자주 눌렀어요. 5분 뒤에 다시 해 주세요.'};await live.force(q);await q('INSERT INTO gm_logs(at,gm,target,act,val) VALUES($1,$2,$3,$4,$5)',[Date.now(),u.id,'전체','reload','']);return{online:live.count(),logs:await q('SELECT * FROM gm_logs ORDER BY at DESC LIMIT 20'),msg:'새로고침 신호를 보냈어요. 게임 중인 사람은 판이 끝나면 바뀌어요.'}}
   if(m.op=='mails')return{mails:await q('SELECT * FROM mails WHERE until>$1 ORDER BY at DESC LIMIT 30',[Date.now()])};
   if(m.op=='maildel'){await q('DELETE FROM mails WHERE id=$1',[String(m.val||'')]);return{mails:await q('SELECT * FROM mails WHERE until>$1 ORDER BY at DESC LIMIT 30',[Date.now()]),msg:'우편을 회수했어요.'}}
   if(m.op=='reports')return{reports:await dmsv.reports(q)};
