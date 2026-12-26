@@ -1,5 +1,5 @@
 // 회원가입, 로그인, GM 기능. 비밀번호는 코드에 적지 않고 환경 변수로 받습니다.
-const crypto=require('crypto'),pullsv=require('./pullsv.js'),dmsv=require('./dmsv.js'),live=require('./live.js');
+const crypto=require('crypto'),pullsv=require('./pullsv.js'),dmsv=require('./dmsv.js'),live=require('./live.js'),pres=require('./pres.js');
 const BETA=process.env.BETA==='on'; // on이면 모든 캐릭터 무료
 // 캐릭터는 뽑기·마일리지·개방권으로만 얻음 (골드 구매 없음). 아래 숫자는 예전 가격이고 지금은 캐릭터 수를 세는 데만 씀
 const PRICE=[1000,900,1000,1200,999,1000,1500,0,3000,5500,0,1350,1806,1700,1800,1900,2000,2100,2200,2300,2400,2500,0,2300,2400,0,0,0,0,0,0]; // 30 시온 27 단하 28 현묵 29 청람 · 26 호연: 한정판 뽑기 전용 // 25 루시안: 뽑기 전용 // 24 음유시인 2400골드 // 23 주술사 2300골드 // 22 용사: 던전 20층 클리어 보상 (구매 불가) // 13 청부업자 // 10 별의 창조자(가격 미정), 11 게임마스터, 12 바텐더(1806: '칵테일'이 처음 정의된 해) // 9번 전뢰의 죄수
@@ -90,6 +90,7 @@ async function setup(){
   await pullsv.init(q);
   await dmsv.init(q);
   await live.init(q);
+  await pres.init(q);
   await q('ALTER TABLE users ADD COLUMN IF NOT EXISTS lid text'); // 로그인할 때 쓰는 아이디. 비어 있으면 id와 같음. 안쪽 구분값 id는 절대 안 바꿈
   await q('CREATE UNIQUE INDEX IF NOT EXISTS users_lid ON users (lid)');
   await q('ALTER TABLE users ADD COLUMN IF NOT EXISTS lid_at bigint NOT NULL DEFAULT 0');
@@ -237,8 +238,8 @@ async function friendApi(me,m){const op=String(m.op||''),tag=parseInt(String(m.t
   if(op=='list'){const ok=await q("SELECT u.* FROM friends f JOIN users u ON u.id=f.b WHERE f.a=$1 AND f.st='ok' ORDER BY f.at DESC",[me.id]);
     const inc=await q("SELECT u.* FROM friends f JOIN users u ON u.id=f.a WHERE f.b=$1 AND f.st='req' ORDER BY f.at DESC LIMIT 50",[me.id]);
     const out=await q("SELECT u.* FROM friends f JOIN users u ON u.id=f.b WHERE f.a=$1 AND f.st='req' ORDER BY f.at DESC LIMIT 50",[me.id]);
-    const un=await dmsv.unread(q,me.id),ls=await dmsv.lasts(q,me.id),uo=Object.fromEntries(ok.map(x=>[x.tag,[un[x.id]||0,ls[x.id]||null]])),rk=x=>uo[x.tag][1]?.[1]||0;ok.sort((a,b)=>!!uo[b.tag][0]-!!uo[a.tag][0]||rk(b)-rk(a)); // 안 읽은 친구 → 최근에 말한 친구 순
-    return{blk:await dmsv.blockList(q,me.id),friends:ok.map(fCard).map(x=>({un:uo[x.tag][0],lm:uo[x.tag][1],tag:x.tag,nick:x.nick,lv:x.lv,avatar:x.avatar,tier:x.tier,fr:x.fr,ti:x.ti})),inc:inc.map(x=>({tag:x.tag,nick:x.nick||''})),out:out.map(x=>({tag:x.tag,nick:x.nick||''})),max:FRIEND_MAX}}
+    const un=await dmsv.unread(q,me.id),ls=await dmsv.lasts(q,me.id),uo=Object.fromEntries(ok.map(x=>[x.tag,[un[x.id]||0,ls[x.id]||null]])),st=Object.fromEntries(ok.map(x=>[x.tag,pres.of(me.id,x.id,x.seen_at)]));pres.keep(me.id,ok.map(x=>[x.id,x.tag]));
+    return{blk:await dmsv.blockList(q,me.id),friends:ok.map(fCard).map(x=>({un:uo[x.tag][0],lm:uo[x.tag][1],st:st[x.tag],tag:x.tag,nick:x.nick,lv:x.lv,avatar:x.avatar,tier:x.tier,fr:x.fr,ti:x.ti})),inc:inc.map(x=>({tag:x.tag,nick:x.nick||''})),out:out.map(x=>({tag:x.tag,nick:x.nick||''})),max:FRIEND_MAX}}
   const x=await other();if(!x)return{err:'그 번호의 유저를 찾지 못했어요.'};if(x.id==me.id)return{err:'나 자신은 친구로 추가할 수 없어요.'};
   const rel=async(a,b)=>(await q('SELECT st FROM friends WHERE a=$1 AND b=$2',[a,b]))[0]?.st;
   if(op=='add'){if(limited('fr'+me.id,30))return{err:'요청이 너무 많아요. 잠시 후 다시 해 주세요.'};
@@ -290,7 +291,7 @@ let lidLock=Promise.resolve();const lidRun=f=>{const p=lidLock.then(f,f);lidLock
 /* 비밀번호·아이디가 바뀌었을 때: keep 말고 다른 로그인은 모두 풀기 */
 const dropSess=async(uid,keep)=>{await q('DELETE FROM sessions WHERE uid=$1 AND token<>$2',[uid,keep||'']);for(const[k,c]of cache)if(c.u.id==uid)cache.delete(k)};
 const LID_MS=30*864e5;
-const pub=u=>({id:lidOf(u),lidAt:+u.lid_at||0,tmp:!!u.tmp_pw,ctix:u.ch_tix||0,tixNo:TIX_NO,tut:u.tut||0,tutGot:!!u.tut_got,xtal:u.xtal||0,xtalDia:XTAL_DIA,rgRunes:jsonL(u.rgrunes),rgRunePrice:RG_RUNE_PRICE,rgDex:jsonO(u.rgdex),runes:runeList(u),rune:u.rune||'',runePrice:RUNE_PRICE,tag:u.tag||null,daily:dlyBadge(u),nick:u.nick||'',nfree:u.nick_free!==false,ntix:u.nick_tix||0,role:u.role,coins:u.coins,chars:list(u),all:BETA||u.role=='gm',streak:u.streak||0,...pullsv.view(u),banned:u.banned,reason:u.reason,keys:u.keys||0,rel:relMs,dia:u.dia||0,skins:jsonL(u.skins),skinOn:jsonO(u.skinon),skinPrice:Object.fromEntries(Object.entries(SKINS).map(([k,v])=>[k,v.price])),...profOf(u,true)});
+const pub=u=>({id:lidOf(u),lidAt:+u.lid_at||0,tmp:!!u.tmp_pw,hideOn:!!u.hide_on,ctix:u.ch_tix||0,tixNo:TIX_NO,tut:u.tut||0,tutGot:!!u.tut_got,xtal:u.xtal||0,xtalDia:XTAL_DIA,rgRunes:jsonL(u.rgrunes),rgRunePrice:RG_RUNE_PRICE,rgDex:jsonO(u.rgdex),runes:runeList(u),rune:u.rune||'',runePrice:RUNE_PRICE,tag:u.tag||null,daily:dlyBadge(u),nick:u.nick||'',nfree:u.nick_free!==false,ntix:u.nick_tix||0,role:u.role,coins:u.coins,chars:list(u),all:BETA||u.role=='gm',streak:u.streak||0,...pullsv.view(u),banned:u.banned,reason:u.reason,keys:u.keys||0,rel:relMs,dia:u.dia||0,skins:jsonL(u.skins),skinOn:jsonO(u.skinon),skinPrice:Object.fromEntries(Object.entries(SKINS).map(([k,v])=>[k,v.price])),...profOf(u,true)});
 // 프로필 (친구에게 보여 주는 정보 포함). mine=true면 내 경험치 숫자까지
 function profOf(u,mine){const r=rkLoad(u),s=seasonNow(),tier=r.s===s&&placed(r)?{label:divLabel(r.div),lp:r.lp||0}:r.s===s?{label:'',place:r.pn||0}:{label:''},L=lvInfo(u.xp);
   return{lv:L.lv,...(mine?{xpCur:L.cur,xpNeed:L.need}:{}),xpPct:L.need?Math.floor(L.cur/L.need*100):100,bio:String(u.bio||''),avatar:String(u.avatar||''),showcase:jsonL(u.showcase).filter(i=>Number.isInteger(i)).slice(0,5),tier,fr:pullsv.cosOf(u).fr,ti:pullsv.cosOf(u).ti}}
@@ -427,14 +428,17 @@ exports.handle=async function(m,req,kick){
     const all=await rkAll(),ch=champs(all),sc=Number(m.score),dv=m.div==null?null:Number(m.div);
     return{top:all.slice(0,10).map(y=>({nick:y.nick,label:rkLabel(y.r,ch.has(y.id)),lp:y.r.lp,g:y.r.g||0,w:y.r.w||0})),pos:Number.isFinite(sc)&&sc>=0?all.filter(y=>scoreOf(y.r)>sc).length+1:null,champMin:(()=>{const l=all.filter(x=>ch.has(x.id));return l.length>=100?scoreOf(l[l.length-1].r):null})(),bot:exports.ladderPick(Number.isFinite(dv)?dv:null),season:seasonNow()-SEASON0+1}}
   const key=sha(String(m.token||''));
-  if(a=='logout'){cache.delete(key);await q('DELETE FROM sessions WHERE token=$1',[key]);return{}}
+  if(a=='logout'){const o=cache.get(key);if(o)pres.off(o.u.id).catch(()=>{});cache.delete(key);await q('DELETE FROM sessions WHERE token=$1',[key]);return{}}
   let c=cache.get(key);
+  if(a=='here'&&c&&c.until>Date.now()-6e5){pres.touch(c.u.id,m);return{ok:1}} // 접속 상태: 최근에 확인한 로그인이면 DB를 안 읽음
   if(!c||c.until<Date.now()||a=='me'||a=='gm'){
     const[s]=await q('SELECT uid FROM sessions WHERE token=$1 AND expires>$2',[key,Date.now()]);
     const u=s&&(await q('SELECT * FROM users WHERE id=$1',[s.uid]))[0];
     if(!u||u.banned){cache.delete(key);return{logout:true,err:u?'정지된 계정이에요. '+u.reason:'다시 로그인해 주세요.'}}
     cache.set(key,c={u,until:Date.now()+30000});
   }
+  if(a=='here'){pres.touch(c.u.id,m);return{ok:1}}
+  if(a=='onhide'){await pres.hide(c.u.id,!!m.v);for(const[k,x]of cache)if(x.u.id==c.u.id)cache.delete(k);return{user:pub((await q('SELECT * FROM users WHERE id=$1',[c.u.id]))[0])}}
   if(a=='me')return{user:{...pub(c.u),mailN:(await mailList(c.u.id).catch(()=>[])).length,frq:await dmsv.requests(q,c.u.id).catch(()=>0),dmN:dmsv.total(await dmsv.unread(q,c.u.id).catch(()=>({})))}};
   if(a=='mail'){const uid=c.u.id;
     if(m.op=='take'||m.op=='all'){const ids=m.op=='all'?(await mailList(uid)).map(x=>x.id):[String(m.id||'')];let err='';for(const id of ids){const e=await mailTake(uid,id);if(e&&m.op=='take')err=e}
