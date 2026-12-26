@@ -217,6 +217,7 @@ function sendPage(q,s,f,type){
       const tag='W/"'+require('crypto').createHash('sha1').update(b).digest('hex').slice(0,20)+'"';
       pageTags.set(f,{k:st.size+'-'+st.mtimeMs,tag});out(tag)})});
 }
+const inapp=require('./inapp.js');
 const server=http.createServer((q,s)=>{
   if(q.url=='/ping'){s.writeHead(200,{'content-type':'text/plain','cache-control':'no-store'});return s.end('ok')} // 깨우기 전용: cron-job.org가 10분마다 두드림 (가벼운 응답)
   if(q.method=='POST'&&q.url=='/api'){
@@ -257,7 +258,11 @@ const server=http.createServer((q,s)=>{
     else{s.writeHead(200,{...h,'content-length':n});s.end(buf)}
   }else if(q.method=='GET'&&/^\/(beast3d|beast_dr|beast_sn|beast_ph|rogue|play|guide|tut|pull|shop|pulltab)\.(js|css)$/.test(q.url.split('?')[0])){ // 던전·놀이방 코드·스타일 (바뀌면 바로 반영되게 매번 확인)
     const f=q.url.split('?')[0].slice(1);sendPage(q,s,f,f.endsWith('.js')?'text/javascript; charset=utf-8':'text/css; charset=utf-8');
-  }else if((q.method=='GET'||q.method=='HEAD')&&/^\/(index\.html)?$/.test(q.url.split('?')[0]))sendPage(q,s,'index.html','text/html; charset=utf-8');
+  }else if((q.method=='GET'||q.method=='HEAD')&&/^\/(index\.html)?$/.test(q.url.split('?')[0])){
+    let small=null;try{small=inapp.page(q.headers['user-agent'],q.headers.host,q.url.split('?')[1])}catch(e){console.error(e.message)} // 카톡 등 앱 안에서 열었으면 기본 브라우저로 넘기는 화면
+    if(small){s.writeHead(200,{'content-type':'text/html; charset=utf-8','cache-control':'no-store'});return s.end(q.method=='HEAD'?undefined:small)}
+    sendPage(q,s,'index.html','text/html; charset=utf-8');
+  }
   else{s.writeHead(404,{'content-type':'text/plain; charset=utf-8','cache-control':'public, max-age=86400'});s.end('없는 주소예요.')} // 없는 주소·탭 아이콘 요청에 첫 화면(수 MB)을 보내지 않는다
 }).listen(process.env.PORT||3000,()=>console.log('증강 체스 서버 실행'));
 server.on('error',e=>{console.error('[서버 시작 실패]',e&&e.message);process.exit(1)}); // 문을 못 열면 바로 꺼져서 다시 시작되게
