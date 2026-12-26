@@ -10,6 +10,7 @@ const SKINS={s0_ny:{ch:0,price:500},s12_vd:{ch:12,price:500},s8_fr:{ch:8,price:5
 const relMs=Object.fromEntries(Object.entries(REL).map(([k,o])=>[k,Object.fromEntries(Object.entries(o).map(([i,d])=>[i,Date.parse(d+'T00:00:00+09:00')]))]));
 const relOK=(k,i)=>!(relMs[k]?.[i]>Date.now());exports.relOK=relOK;
 exports.botChar=()=>{const r=Math.random();return r<.07?8:r<.1?9:r<.11?10:r<.12&&relOK('char',26)?26:r<.135?27+Math.floor(Math.random()*4):(l=>l[Math.floor(Math.random()*l.length)])([0,1,2,3,4,5,6,7,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25].filter(i=>relOK('char',i)))};
+const sasOpen=u=>!!pullsv.T.SAS.open||u.role=='gm'; // 사신수: 공개 전에는 GM만 (베타는 기기 안에서만 함)
 const KEY_PRICE={1:12000,5:49000,10:89000},bossPaid=new Map(); // 보스전(별의 창조자): 기간 없음. 보상은 pulltab.js의 BOSS
 const buying=new Set();
 const ID=/^[a-z0-9]{4,16}$/;
@@ -287,10 +288,11 @@ const tags=new Set();
 async function giveTag(uid){for(let k=0;k<50;k++){const big=tags.size>=8000,t=big?10000+Math.floor(Math.random()*90000):1000+Math.floor(Math.random()*9000);if(tags.has(t))continue;try{const r=await q('UPDATE users SET tag=$2 WHERE id=$1 AND tag IS NULL RETURNING id',[uid,t]);tags.add(t);return r.length?t:null}catch(e){if(e.code=='23505'){tags.add(t);continue}throw e}}return null}
 async function randNick(uid){const n=exports.botNick(uid);await q('UPDATE users SET nick=$2 WHERE id=$1 AND nick IS NULL',[uid,n]);nicks.add(n.toLowerCase());return n}
 // 닉네임 바꾸기. gm이면 무료, 아니면 첫 1회 무료 → 그다음부터 변경권 1장
-async function setNick(uid,n,old,gm,isGM){
+async function setNick(uid,n,old,gm,isGM,gold){
   const bad=nickBad(n,isGM);if(bad)return bad;
   if(old&&old==n)return'지금 닉네임과 같아요.';
-  try{const r=await q(gm?'UPDATE users SET nick=$2,nick_pick=true WHERE id=$1 RETURNING id':'UPDATE users SET nick=$2,nick_pick=true,nick_tix=nick_tix-(CASE WHEN nick_free THEN 0 ELSE 1 END),nick_free=false WHERE id=$1 AND (nick_free OR nick_tix>=1) RETURNING id',[uid,n]);if(!r.length)return gm?'없는 계정이에요.':'닉네임 변경권이 필요해요.'}
+  try{if(gold){const g=await q('UPDATE users SET nick=$2,nick_pick=true,coins=coins-$3 WHERE id=$1 AND NOT nick_free AND nick_tix<1 AND coins>=$3 RETURNING id',[uid,n,NICK_PRICE]);if(!g.length)return'골드가 부족해요.'}
+   else{const r=await q(gm?'UPDATE users SET nick=$2,nick_pick=true WHERE id=$1 RETURNING id':'UPDATE users SET nick=$2,nick_pick=true,nick_tix=nick_tix-(CASE WHEN nick_free THEN 0 ELSE 1 END),nick_free=false WHERE id=$1 AND (nick_free OR nick_tix>=1) RETURNING id',[uid,n]);if(!r.length)return gm?'없는 계정이에요.':'닉네임 변경권이 필요해요.'}}
   catch(e){return e.code=='23505'?'이미 있는 닉네임이에요.':'저장하지 못했어요.'}
   nicks.add(n.toLowerCase());
   for(const[k,c]of cache)if(c.u.id==uid)cache.delete(k);
@@ -306,7 +308,7 @@ async function mailSend(u,uid,m){
   const n=Math.floor(+g.coins||0);if(n){if(n<0||n>1000000)return{err:'골드는 1~1,000,000 사이로 입력해 주세요.'};gift.coins=n}
   const k=Math.floor(+g.keys||0);if(k){if(k<0||k>1000)return{err:'열쇠는 1~1,000 사이로 입력해 주세요.'};gift.keys=k}
   const dm=Math.floor(+g.dia||0);if(dm){if(dm<0||dm>100000)return{err:'다이아는 1~100,000 사이로 입력해 주세요.'};gift.dia=dm}
-  for(const[k,nm]of[['tks','상시 뽑기권'],['tkp','픽업 뽑기권'],['tkl','한정 뽑기권'],['mile','마일리지'],['ctix','캐릭터 개방권']]){const v=Math.floor(+g[k]||0);if(v){if(v<0||v>1000)return{err:nm+'은(는) 1~1,000 사이로 입력해 주세요.'};gift[k]=v}}
+  for(const[k,nm]of[['tks','상시 뽑기권'],['tkp','픽업 뽑기권'],['tkl','한정 뽑기권'],['mile','마일리지'],['ctix','캐릭터 개방권'],['bjk','사신의 부적']]){const v=Math.floor(+g[k]||0);if(v){if(v<0||v>1000)return{err:nm+'은(는) 1~1,000 사이로 입력해 주세요.'};gift[k]=v}}
   if(g.char!=null&&g.char!==''){const c=+g.char;if(!Number.isInteger(c)||c<0||c>=PRICE.length)return{err:'잘못된 캐릭터예요.'};gift.char=c}
   if(g.rune){if(!RUNE_PRICE[g.rune])return{err:'없는 룬이에요.'};gift.rune=String(g.rune)}
   const id=Date.now().toString(36)+Math.random().toString(36).slice(2,8),at=Date.now();
@@ -323,7 +325,7 @@ async function mailTake(uid,id){const[r]=await q("SELECT * FROM mails WHERE id=$
   if(g.coins)await q('UPDATE users SET coins=coins+$2 WHERE id=$1',[uid,g.coins]);
   if(g.keys)await q('UPDATE users SET keys=keys+$2 WHERE id=$1',[uid,g.keys]);
   if(g.dia)await q('UPDATE users SET dia=COALESCE(dia,0)+$2 WHERE id=$1',[uid,g.dia]);
-  for(const[k,col]of[['tks','tk_s'],['tkp','tk_p'],['tkl','tk_l'],['mile','mile'],['ctix','ch_tix']])if(g[k])await q('UPDATE users SET '+col+'='+col+'+$2 WHERE id=$1',[uid,g[k]]);
+  for(const[k,col]of[['tks','tk_s'],['tkp','tk_p'],['tkl','tk_l'],['mile','mile'],['ctix','ch_tix'],['bjk','bujuk']])if(g[k])await q('UPDATE users SET '+col+'='+col+'+$2 WHERE id=$1',[uid,g[k]]);
   if(g.char!=null)await q('UPDATE users SET chars=$2 WHERE id=$1',[uid,[...new Set([...list(u),g.char])].join(',')]);
   if(g.rune)await q('UPDATE users SET runes=$2 WHERE id=$1',[uid,JSON.stringify([...new Set([...runeList(u),g.rune])])]);
   return''}
@@ -347,6 +349,10 @@ async function gm(u,m,kick){
     const n=Number(m.val);
     if(!Number.isInteger(n)||!n||Math.abs(n)>1000)return{err:'열쇠는 1~1,000 사이의 정수로 입력해 주세요(회수는 음수).'};
     val=n;await q('UPDATE users SET keys=$2 WHERE id=$1',[t,Math.max(0,(x.keys||0)+n)]);
+  }else if(m.op=='bjk'){
+    const n=Number(m.val);
+    if(!Number.isInteger(n)||!n||Math.abs(n)>1000)return{err:'부적은 1~1,000 사이의 정수로 입력해 주세요(회수는 음수).'};
+    val=n;await q('UPDATE users SET bujuk=$2 WHERE id=$1',[t,Math.max(0,(x.bujuk||0)+n)]);
   }else if(m.op=='char'){
     const n=Number(m.val);
     if(!Number.isInteger(n)||n<0||n>=PRICE.length)return{err:'잘못된 캐릭터예요.'};
@@ -413,7 +419,7 @@ exports.handle=async function(m,req,kick){
     return{mails:await mailList(uid)}}
   if(a=='nick'){ // 첫 변경 무료, 이후 변경권 1장 (GM은 항상 무료)
     if(limited('nick'+c.u.id,30))return{err:'시도가 너무 많아요. 5분 뒤에 다시 해 주세요.'};
-    const u=(await q('SELECT * FROM users WHERE id=$1',[c.u.id]))[0],e=await setNick(c.u.id,String(m.nick||'').trim(),u.nick,u.role=='gm',u.role=='gm');if(e)return{err:e};
+    const u=(await q('SELECT * FROM users WHERE id=$1',[c.u.id]))[0],e=await setNick(c.u.id,String(m.nick||'').trim(),u.nick,u.role=='gm',u.role=='gm',u.role!='gm'&&!!m.gold&&u.nick_free===false&&!(u.nick_tix>0));if(e)return{err:e};
     return{user:pub((await q('SELECT * FROM users WHERE id=$1',[c.u.id]))[0])};
   }
   if(a=='buynick'){ // 닉네임 변경권 5000골드
@@ -450,19 +456,19 @@ exports.handle=async function(m,req,kick){
       return{err:'이제 캐릭터는 뽑기로 얻어요. 화면을 새로 고쳐 주세요.'};
     }finally{buying.delete(id)}
   }
-  if(a=='buykey'){ // 별의 열쇠: 1개 12000, 5개 49000, 10개 89000
-    const n=Number(m.n),price=KEY_PRICE[n];
-    if(!price)return{err:'잘못된 상품이에요.'};
-    const done=await q('UPDATE users SET coins=coins-$2,keys=keys+$3 WHERE id=$1 AND coins>=$2 RETURNING id',[c.u.id,price,n]);
+  if(a=='buykey'){ // 별의 열쇠·사신의 부적(it:'bj'): 1개 12000, 5개 49000, 10개 89000
+    const n=Number(m.n),price=KEY_PRICE[n],bj=m.it=='bj',col=bj?'bujuk':'keys';
+    if(!price||bj&&!sasOpen(c.u))return{err:'잘못된 상품이에요.'};
+    const done=await q('UPDATE users SET coins=coins-$2,'+col+'='+col+'+$3 WHERE id=$1 AND coins>=$2 RETURNING id',[c.u.id,price,n]);
     if(!done.length)return{err:'골드가 부족해요.'};
     for(const[k,x]of cache)if(x.u.id==c.u.id)cache.delete(k);
     return{user:pub((await q('SELECT * FROM users WHERE id=$1',[c.u.id]))[0])};
   }
   if(a=='bossstart'){ // 열쇠 1개 소모 (GM은 무제한, 기간 제한 없음)
-    const gm=c.u.role=='gm',u=(await q('SELECT * FROM users WHERE id=$1',[c.u.id]))[0];
-    if(!gm&&!(await q('UPDATE users SET keys=keys-1 WHERE id=$1 AND keys>=1 RETURNING id',[c.u.id])).length)return{err:'별의 열쇠가 부족해요.'};
+    const gm=c.u.role=='gm',sas=m.b=='sas',col=sas?'bujuk':'keys';if(sas&&!sasOpen(c.u))return{err:'아직 열리지 않은 보스예요.'};
+    if(!gm&&!(await q('UPDATE users SET '+col+'='+col+'-1 WHERE id=$1 AND '+col+'>=1 RETURNING id',[c.u.id])).length)return{err:sas?'사신의 부적이 부족해요.':'별의 열쇠가 부족해요.'};
     for(const[k,x]of cache)if(x.u.id==c.u.id)cache.delete(k);
-    const ticket=crypto.randomBytes(12).toString('hex');await q('UPDATE users SET boss_tk=$2 WHERE id=$1',[c.u.id,ticket+'|'+Date.now()]);
+    const ticket=crypto.randomBytes(12).toString('hex');await q('UPDATE users SET boss_tk=$2 WHERE id=$1',[c.u.id,ticket+'|'+Date.now()+(sas?'|sas':'')]);
     return{ticket,user:pub((await q('SELECT * FROM users WHERE id=$1',[c.u.id]))[0])};
   }
   if(a=='bossend'){ // 결과: win·lose·draw·flee(기권). mv: 1수라도 뒀는지. 같은 표로 다시 물으면 처음 결과를 그대로 알려 줌

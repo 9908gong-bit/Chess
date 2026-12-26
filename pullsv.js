@@ -13,16 +13,19 @@ exports.init=async q=>{
   await q('ALTER TABLE users ADD COLUMN IF NOT EXISTS g2d_day text');     // 골드로 다이아를 산 날
   await q('ALTER TABLE users ADD COLUMN IF NOT EXISTS rgdia_day text');   // 던전에서 다이아를 받은 날
   await q('ALTER TABLE users ADD COLUMN IF NOT EXISTS cos text');
+  await q('ALTER TABLE users ADD COLUMN IF NOT EXISTS bujuk integer NOT NULL DEFAULT 0'); // 사신의 부적
+  await q("ALTER TABLE users ADD COLUMN IF NOT EXISTS seals text NOT NULL DEFAULT ''"); // 신수의 인장
   await q('CREATE TABLE IF NOT EXISTS pulls(rid text PRIMARY KEY,uid text NOT NULL,at bigint NOT NULL,b text NOT NULL,res text NOT NULL)');
   await q('CREATE INDEX IF NOT EXISTS pulls_uid ON pulls(uid,at DESC)')};
 // 로그인 정보에 함께 보내는 값
 // 보스전 결과 지급: 표(boss_tk)를 지우는 것과 보상을 한 번에 처리해서 두 번 받을 수 없음. 칭호는 처음 한 번만
 exports.bossPay=async(q,uid,ticket,res,mv)=>{const B=T.BOSS;for(let n=0;n<5;n++){const u=(await q('SELECT * FROM users WHERE id=$1',[uid]))[0];if(!u||!ticket||(u.boss_tk||'').split('|')[0]!==ticket)return null;
-  const win=res=='win',lose=!win&&res!='flee'&&mv,out={dia:win?B.win:lose?B.lose:0,tks:win?B.tks:0,tkl:win?T.bossTkl(rand()):0,ti:''},k=win?'bswin':lose?'bslose':res=='flee'?'bsflee':'',o=cosOf(u),old=u.cos||'';
+  const sas=u.boss_tk.split('|')[2]=='sas',have=u.seals||'',win=res=='win',lose=!win&&res!='flee'&&mv,out=sas?{...T.sasPay(res,mv,have,rand),ti:''}:{dia:win?B.win:lose?B.lose:0,tks:win?B.tks:0,tkl:win?T.bossTkl(rand()):0,ti:''},p2=sas?'ss':'bs',k=win?p2+'win':lose?p2+'lose':res=='flee'?p2+'flee':'',o=cosOf(u),old=u.cos||'';
   if(k&&!o.own.includes(k)){o.own.push(k);out.ti=k}
-  if((await q("UPDATE users SET boss_tk='',dia=COALESCE(dia,0)+$3,tk_s=tk_s+$4,tk_l=tk_l+$5,cos=$6 WHERE id=$1 AND boss_tk=$2 AND COALESCE(cos,'')=$7 RETURNING id",[uid,u.boss_tk,out.dia,out.tks,out.tkl,out.ti?JSON.stringify(o):old,old])).length)return{...out,at:+u.boss_tk.split('|')[1]||0}}
+  if(out.full&&!o.own.includes('sasin'))o.own.push('sasin');
+  if((await q("UPDATE users SET boss_tk='',dia=COALESCE(dia,0)+$3,tk_s=tk_s+$4,tk_l=tk_l+$5,cos=$6,seals=$8 WHERE id=$1 AND boss_tk=$2 AND COALESCE(cos,'')=$7 RETURNING id",[uid,u.boss_tk,out.dia,out.tks,out.tkl,out.ti||out.full?JSON.stringify(o):old,old,have+(out.seal||'')])).length)return{...out,at:+u.boss_tk.split('|')[1]||0}}
   throw new Error('boss pay busy')};
-exports.view=u=>{const m=mcap(u);return{tk:{s:u.tk_s||0,p:u.tk_p||0,l:u.tk_l||0},mile:u.mile||0,pity:u.pity||0,t3:u.tix3||0,mcap:{tkl:m.tkl||0,key:m.key||0},g2d:u.g2d_day===dayOf(),cos:cosOf(u)}};
+exports.view=u=>{const m=mcap(u);return{tk:{s:u.tk_s||0,p:u.tk_p||0,l:u.tk_l||0},mile:u.mile||0,pity:u.pity||0,t3:u.tix3||0,mcap:{tkl:m.tkl||0,key:m.key||0},g2d:u.g2d_day===dayOf(),cos:cosOf(u),bjk:u.bujuk||0,seal:u.seals||''}};
 exports.dayOf=dayOf;
 /* X: auth.js가 넘겨주는 도구 {q,list,owns,pub,fresh(uid)=>캐시 지우고 새 정보} */
 const locks=new Map(),lock=(id,f)=>{const p=(locks.get(id)||Promise.resolve()).then(f,f);locks.set(id,p.catch(()=>{}));return p};
