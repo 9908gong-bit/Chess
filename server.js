@@ -201,7 +201,7 @@ function bgmFile(){if(bgmBuf)return bgmBuf;try{const list=fs.readdirSync(__dirna
 for(const z of list.filter(n=>/\.zip$/i.test(n))){const b=fs.readFileSync(path.join(__dirname,z));let e=b.length-22;while(e>=0&&b.readUInt32LE(e)!==0x06054b50)e--;if(e<0)continue;let p=b.readUInt32LE(e+16);const cnt=b.readUInt16LE(e+10);let pick=null;
 for(let k=0;k<cnt;k++){const method=b.readUInt16LE(p+10),size=b.readUInt32LE(p+20),nl=b.readUInt16LE(p+28),xl=b.readUInt16LE(p+30),cl=b.readUInt16LE(p+32),off=b.readUInt32LE(p+42),name=b.toString('utf8',p+46,p+46+nl);if(/\.mp3$/i.test(name)&&(!pick||/astrorum/i.test(name)))pick={method,size,off};p+=46+nl+xl+cl}
 if(pick){const L=pick.off,start=L+30+b.readUInt16LE(L+26)+b.readUInt16LE(L+28),raw=b.subarray(start,start+pick.size);return bgmBuf=pick.method==8?require('zlib').inflateRawSync(raw):Buffer.from(raw)}}}catch(e){console.error('브금 파일',e.message)}return null}
-const RG_BGM=['dungeon.mp3','rg_jester.mp3','rg_hero.mp3','rg_sniper.mp3','rg_queen.mp3','rg_zenon.mp3','rg_death.mp3'],rgBgmBuf={};function dungeonFile(n){if(rgBgmBuf[n])return rgBgmBuf[n];try{return rgBgmBuf[n]=fs.readFileSync(path.join(__dirname,n))}catch{return null}} // 던전 브금 (일반·보스별)
+const RG_BGM=['bs_sas.mp3','dungeon.mp3','rg_jester.mp3','rg_hero.mp3','rg_sniper.mp3','rg_queen.mp3','rg_zenon.mp3','rg_death.mp3'],rgBgmBuf={};function dungeonFile(n){if(rgBgmBuf[n])return rgBgmBuf[n];try{return rgBgmBuf[n]=fs.readFileSync(path.join(__dirname,n))}catch{return null}} // 던전 브금 (일반·보스별)
 // 화면 파일 보내기: 내용으로 만든 표식(etag)이 같으면 본문 없이 304만 보내 데이터를 아낀다 (배포해도 안 바뀐 파일은 그대로)
 const pageTags=new Map();
 function sendPage(q,s,f,type){
