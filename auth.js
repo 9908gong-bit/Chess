@@ -456,6 +456,12 @@ exports.handle=async function(m,req,kick){
       return{err:'이제 캐릭터는 뽑기로 얻어요. 화면을 새로 고쳐 주세요.'};
     }finally{buying.delete(id)}
   }
+  if(a=='bseen'){ // 보스의 막바지를 처음 봄 → 보스 설명서의 ??? 가 열림
+    const k=String(m.k||'');if(k!='c'&&k!='s')return{err:'잘못된 요청이에요.'};
+    await q('UPDATE users SET bseen=bseen||$2 WHERE id=$1 AND position($2 in bseen)=0',[c.u.id,k]);
+    for(const[x,y]of cache)if(y.u.id==c.u.id)cache.delete(x);
+    return{ok:1};
+  }
   if(a=='buykey'){ // 별의 열쇠·사신의 부적(it:'bj'): 1개 12000, 5개 49000, 10개 89000
     const n=Number(m.n),price=KEY_PRICE[n],bj=m.it=='bj',col=bj?'bujuk':'keys';
     if(!price||bj&&!sasOpen(c.u))return{err:'잘못된 상품이에요.'};
