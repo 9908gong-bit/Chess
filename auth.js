@@ -1,5 +1,5 @@
 // 회원가입, 로그인, GM 기능. 비밀번호는 코드에 적지 않고 환경 변수로 받습니다.
-const crypto=require('crypto'),pullsv=require('./pullsv.js');
+const crypto=require('crypto'),pullsv=require('./pullsv.js'),dmsv=require('./dmsv.js');
 const BETA=process.env.BETA==='on'; // on이면 모든 캐릭터 무료
 // 캐릭터는 뽑기·마일리지·개방권으로만 얻음 (골드 구매 없음). 아래 숫자는 예전 가격이고 지금은 캐릭터 수를 세는 데만 씀
 const PRICE=[1000,900,1000,1200,999,1000,1500,0,3000,5500,0,1350,1806,1700,1800,1900,2000,2100,2200,2300,2400,2500,0,2300,2400,0,0,0,0,0,0]; // 30 시온 27 단하 28 현묵 29 청람 · 26 호연: 한정판 뽑기 전용 // 25 루시안: 뽑기 전용 // 24 음유시인 2400골드 // 23 주술사 2300골드 // 22 용사: 던전 20층 클리어 보상 (구매 불가) // 13 청부업자 // 10 별의 창조자(가격 미정), 11 게임마스터, 12 바텐더(1806: '칵테일'이 처음 정의된 해) // 9번 전뢰의 죄수
@@ -88,6 +88,12 @@ async function setup(){
   await q('ALTER TABLE users ADD COLUMN IF NOT EXISTS tut_got boolean NOT NULL DEFAULT false');
   await q('ALTER TABLE users ADD COLUMN IF NOT EXISTS ch_tix integer NOT NULL DEFAULT 0');
   await pullsv.init(q);
+  await dmsv.init(q);
+  await q('ALTER TABLE users ADD COLUMN IF NOT EXISTS lid text'); // 로그인할 때 쓰는 아이디. 비어 있으면 id와 같음. 안쪽 구분값 id는 절대 안 바꿈
+  await q('CREATE UNIQUE INDEX IF NOT EXISTS users_lid ON users (lid)');
+  await q('ALTER TABLE users ADD COLUMN IF NOT EXISTS lid_at bigint NOT NULL DEFAULT 0');
+  await q('ALTER TABLE users ADD COLUMN IF NOT EXISTS tmp_pw boolean NOT NULL DEFAULT false'); // GM이 만든 임시 비밀번호로 들어온 상태
+  await q('CREATE TABLE IF NOT EXISTS lid_old(id text PRIMARY KEY,uid text NOT NULL,until bigint NOT NULL)'); // 바꾸기 전 아이디: 30일 동안 다른 사람이 못 씀
   await q('DROP INDEX IF EXISTS users_nick');
   await q('DROP INDEX IF EXISTS users_nick_pick'); // 고유번호(#1234)가 생겨 닉네임 중복 허용
   await q('ALTER TABLE users ADD COLUMN IF NOT EXISTS tag integer');
@@ -230,19 +236,21 @@ async function friendApi(me,m){const op=String(m.op||''),tag=parseInt(String(m.t
   if(op=='list'){const ok=await q("SELECT u.* FROM friends f JOIN users u ON u.id=f.b WHERE f.a=$1 AND f.st='ok' ORDER BY f.at DESC",[me.id]);
     const inc=await q("SELECT u.* FROM friends f JOIN users u ON u.id=f.a WHERE f.b=$1 AND f.st='req' ORDER BY f.at DESC LIMIT 50",[me.id]);
     const out=await q("SELECT u.* FROM friends f JOIN users u ON u.id=f.b WHERE f.a=$1 AND f.st='req' ORDER BY f.at DESC LIMIT 50",[me.id]);
-    return{friends:ok.map(fCard).map(x=>({tag:x.tag,nick:x.nick,lv:x.lv,avatar:x.avatar,tier:x.tier,fr:x.fr,ti:x.ti})),inc:inc.map(x=>({tag:x.tag,nick:x.nick||''})),out:out.map(x=>({tag:x.tag,nick:x.nick||''})),max:FRIEND_MAX}}
+    const un=await dmsv.unread(q,me.id),uo=Object.fromEntries(ok.map(x=>[x.tag,un[x.id]||0]));
+    return{blk:await dmsv.blockList(q,me.id),friends:ok.map(fCard).map(x=>({un:uo[x.tag],tag:x.tag,nick:x.nick,lv:x.lv,avatar:x.avatar,tier:x.tier,fr:x.fr,ti:x.ti})),inc:inc.map(x=>({tag:x.tag,nick:x.nick||''})),out:out.map(x=>({tag:x.tag,nick:x.nick||''})),max:FRIEND_MAX}}
   const x=await other();if(!x)return{err:'그 번호의 유저를 찾지 못했어요.'};if(x.id==me.id)return{err:'나 자신은 친구로 추가할 수 없어요.'};
   const rel=async(a,b)=>(await q('SELECT st FROM friends WHERE a=$1 AND b=$2',[a,b]))[0]?.st;
   if(op=='add'){if(limited('fr'+me.id,30))return{err:'요청이 너무 많아요. 잠시 후 다시 해 주세요.'};
     if(await rel(me.id,x.id)=='ok')return{err:'이미 친구예요.'};
+    if(await dmsv.blocked(q,me.id,x.id))return{err:'차단한 유저예요. 먼저 차단을 풀어 주세요.'};if(await dmsv.blocked(q,x.id,me.id))return{err:'친구 신청을 보낼 수 없는 유저예요.'};
     if(await rel(x.id,me.id)=='req')return friendApi(me,{op:'accept',tag}); // 상대가 먼저 신청했으면 바로 친구
     if(await cnt(me.id)>=FRIEND_MAX)return{err:'친구는 최대 '+FRIEND_MAX+'명까지예요.'};
     await q("INSERT INTO friends(a,b,st,at) VALUES($1,$2,'req',$3) ON CONFLICT (a,b) DO NOTHING",[me.id,x.id,Date.now()]);return{msg:(x.nick||'')+'님에게 친구 신청을 보냈어요.'}}
   if(op=='accept'){if(await rel(x.id,me.id)!='req')return{err:'받은 친구 신청이 없어요.'};
     if(await cnt(me.id)>=FRIEND_MAX||await cnt(x.id)>=FRIEND_MAX)return{err:'친구는 최대 '+FRIEND_MAX+'명까지예요.'};
-    const t=Date.now();await q("DELETE FROM friends WHERE (a=$1 AND b=$2) OR (a=$2 AND b=$1)",[me.id,x.id]);await q("INSERT INTO friends(a,b,st,at) VALUES($1,$2,'ok',$3),($2,$1,'ok',$3)",[me.id,x.id,t]);return{msg:(x.nick||'')+'님과 친구가 됐어요.'}}
+    const t=Date.now();await q("DELETE FROM friends WHERE (a=$1 AND b=$2) OR (a=$2 AND b=$1)",[me.id,x.id]);await q("INSERT INTO friends(a,b,st,at) VALUES($1,$2,'ok',$3),($2,$1,'ok',$3)",[me.id,x.id,t]);dmsv.forget(me.id,x.id);return{msg:(x.nick||'')+'님과 친구가 됐어요.'}}
   if(op=='decline'||op=='cancel'){await q("DELETE FROM friends WHERE st='req' AND ((a=$1 AND b=$2) OR (a=$2 AND b=$1))",[me.id,x.id]);return{msg:op=='cancel'?'신청을 취소했어요.':'신청을 거절했어요.'}}
-  if(op=='remove'){await q("DELETE FROM friends WHERE (a=$1 AND b=$2) OR (a=$2 AND b=$1)",[me.id,x.id]);return{msg:'친구를 삭제했어요.'}}
+  if(op=='remove'){await q("DELETE FROM friends WHERE (a=$1 AND b=$2) OR (a=$2 AND b=$1)",[me.id,x.id]);dmsv.forget(me.id,x.id);return{msg:'친구를 삭제했어요.'}}
   if(op=='view'){if(await rel(me.id,x.id)!='ok')return{err:'친구만 프로필을 볼 수 있어요.'};return{prof:fCard(x)}}
   return{err:'알 수 없는 요청이에요.'}}
 // ===== 룬: 하나만 장착. 상점에서 구매(영구) =====
@@ -274,7 +282,14 @@ const rgDexMerge=(old,d)=>{const o={seen:{},kill:{},got:{},...old},ok=k=>/^[a-zA
   for(const[k,v]of Object.entries(d.kill||{}).slice(0,40))if(ok(k))o.kill[k]=(o.kill[k]||0)+Math.max(0,Math.min(300,Math.floor(+v||0)));
   for(const k of Object.keys(d.got||{}).slice(0,40))if(ok(k))o.got[k]=1;return o};
 const TIX_NO=[7,8,9,10,22,26,27,28,29,30]; // 개방권으로 못 여는 캐릭터: 무료(라라)·한정판·용사
-const pub=u=>({id:u.id,ctix:u.ch_tix||0,tixNo:TIX_NO,tut:u.tut||0,tutGot:!!u.tut_got,xtal:u.xtal||0,xtalDia:XTAL_DIA,rgRunes:jsonL(u.rgrunes),rgRunePrice:RG_RUNE_PRICE,rgDex:jsonO(u.rgdex),runes:runeList(u),rune:u.rune||'',runePrice:RUNE_PRICE,tag:u.tag||null,daily:dlyBadge(u),nick:u.nick||'',nfree:u.nick_free!==false,ntix:u.nick_tix||0,role:u.role,coins:u.coins,chars:list(u),all:BETA||u.role=='gm',streak:u.streak||0,...pullsv.view(u),banned:u.banned,reason:u.reason,keys:u.keys||0,rel:relMs,dia:u.dia||0,skins:jsonL(u.skins),skinOn:jsonO(u.skinon),skinPrice:Object.fromEntries(Object.entries(SKINS).map(([k,v])=>[k,v.price])),...profOf(u,true)});
+const lidOf=u=>u.lid||u.id;
+/* 다른 사람이 쓰고 있거나 잠긴 아이디인지 (me: 나 자신은 빼고) */
+const lidTaken=async(id,me)=>id==gmId||(await q('SELECT 1 FROM users WHERE (id=$1 OR lid=$1) AND id<>$2',[id,me])).length>0||(await q('SELECT 1 FROM lid_old WHERE id=$1 AND uid<>$2 AND until>$3',[id,me,Date.now()])).length>0;
+let lidLock=Promise.resolve();const lidRun=f=>{const p=lidLock.then(f,f);lidLock=p.catch(()=>{});return p};
+/* 비밀번호·아이디가 바뀌었을 때: keep 말고 다른 로그인은 모두 풀기 */
+const dropSess=async(uid,keep)=>{await q('DELETE FROM sessions WHERE uid=$1 AND token<>$2',[uid,keep||'']);for(const[k,c]of cache)if(c.u.id==uid)cache.delete(k)};
+const LID_MS=30*864e5;
+const pub=u=>({id:lidOf(u),lidAt:+u.lid_at||0,tmp:!!u.tmp_pw,ctix:u.ch_tix||0,tixNo:TIX_NO,tut:u.tut||0,tutGot:!!u.tut_got,xtal:u.xtal||0,xtalDia:XTAL_DIA,rgRunes:jsonL(u.rgrunes),rgRunePrice:RG_RUNE_PRICE,rgDex:jsonO(u.rgdex),runes:runeList(u),rune:u.rune||'',runePrice:RUNE_PRICE,tag:u.tag||null,daily:dlyBadge(u),nick:u.nick||'',nfree:u.nick_free!==false,ntix:u.nick_tix||0,role:u.role,coins:u.coins,chars:list(u),all:BETA||u.role=='gm',streak:u.streak||0,...pullsv.view(u),banned:u.banned,reason:u.reason,keys:u.keys||0,rel:relMs,dia:u.dia||0,skins:jsonL(u.skins),skinOn:jsonO(u.skinon),skinPrice:Object.fromEntries(Object.entries(SKINS).map(([k,v])=>[k,v.price])),...profOf(u,true)});
 // 프로필 (친구에게 보여 주는 정보 포함). mine=true면 내 경험치 숫자까지
 function profOf(u,mine){const r=rkLoad(u),s=seasonNow(),tier=r.s===s&&placed(r)?{label:divLabel(r.div),lp:r.lp||0}:r.s===s?{label:'',place:r.pn||0}:{label:''},L=lvInfo(u.xp);
   return{lv:L.lv,...(mine?{xpCur:L.cur,xpNeed:L.need}:{}),xpPct:L.need?Math.floor(L.cur/L.need*100):100,bio:String(u.bio||''),avatar:String(u.avatar||''),showcase:jsonL(u.showcase).filter(i=>Number.isInteger(i)).slice(0,5),tier,fr:pullsv.cosOf(u).fr,ti:pullsv.cosOf(u).ti}}
@@ -333,15 +348,21 @@ async function gm(u,m,kick){
   if(m.op=='logs')return{logs:await q('SELECT * FROM gm_logs ORDER BY at DESC LIMIT 20')};
   if(m.op=='mails')return{mails:await q('SELECT * FROM mails WHERE until>$1 ORDER BY at DESC LIMIT 30',[Date.now()])};
   if(m.op=='maildel'){await q('DELETE FROM mails WHERE id=$1',[String(m.val||'')]);return{mails:await q('SELECT * FROM mails WHERE until>$1 ORDER BY at DESC LIMIT 30',[Date.now()]),msg:'우편을 회수했어요.'}}
+  if(m.op=='reports')return{reports:await dmsv.reports(q)};
+  if(m.op=='repdel'){await dmsv.repDel(q,m.val);return{reports:await dmsv.reports(q),msg:'신고를 지웠어요.'}}
   const raw=String(m.target||'').trim();
   if(m.op=='mail'&&raw=='*')return mailSend(u,'*',m);
   const tg=/#\s*(\d{1,6})$/.exec(raw);
-  const x=tg?(await q('SELECT * FROM users WHERE tag=$1',[+tg[1]]))[0]:(await q('SELECT * FROM users WHERE id=$1',[raw.toLowerCase()]))[0];
+  const x=tg?(await q('SELECT * FROM users WHERE tag=$1',[+tg[1]]))[0]:(await q('SELECT * FROM users WHERE COALESCE(lid,id)=$1',[raw.toLowerCase()]))[0];
   if(!x)return{err:'없는 계정이에요.'};
   const t=x.id,find=async()=>(await q('SELECT * FROM users WHERE id=$1',[t]))[0];
   if(m.op=='mail')return mailSend(u,t,m);
-  let val='';
-  if(m.op=='coins'){
+  let val='',temp='';
+  if(m.op=='temppw'){ // 임시 비밀번호: GM 화면에 한 번만 보여 주고, 기록에는 안 남김
+    if(x.role=='gm')return{err:'GM 비밀번호는 Render에서 바꿔 주세요.'};if(x.role=='bot')return{err:'봇 계정이에요.'};
+    const A='abcdefghjkmnpqrstuvwxyz23456789';temp=[...crypto.randomBytes(10)].map(b=>A[b%A.length]).join('');
+    await q('UPDATE users SET pass=$2,tmp_pw=true WHERE id=$1',[t,await hash(temp)]);await dropSess(t);kick(t);
+  }else if(m.op=='coins'){
     const n=Number(m.val);
     if(!Number.isInteger(n)||!n||Math.abs(n)>1000000)return{err:'골드는 1~1,000,000 사이의 정수로 입력해 주세요(회수는 음수).'};
     val=n;await q('UPDATE users SET coins=$2 WHERE id=$1',[t,Math.max(0,x.coins+n)]);
@@ -370,8 +391,8 @@ async function gm(u,m,kick){
     val=String(m.val||'').trim();const e=await setNick(t,val,x.nick,true,x.role=='gm');if(e)return{err:e};
   }else if(m.op!='info')return{err:'잘못된 요청이에요.'};
   for(const[k,c]of cache)if(c.u.id==t)cache.delete(k);
-  if(m.op!='info')await q('INSERT INTO gm_logs(at,gm,target,act,val) VALUES($1,$2,$3,$4,$5)',[Date.now(),u.id,t,m.op,String(val)]);
-  return{target:pub(await find()),msg:m.op=='info'?'':'처리했어요.'};
+  if(m.op!='info')await q('INSERT INTO gm_logs(at,gm,target,act,val) VALUES($1,$2,$3,$4,$5)',[Date.now(),u.id,lidOf(x),m.op,String(val)]);
+  return{target:pub(await find()),msg:m.op=='info'?'':'처리했어요.',...(temp?{temp}:{})};
 }
 
 // 응답할 내용이 있으면 돌려주고, 게임 요청이면 m.pid를 계정 아이디로 바꾼 뒤 null
@@ -387,17 +408,17 @@ exports.handle=async function(m,req,kick){
     if(limited(a+ip+(a=='login'?id:''),a=='login'?8:10)||a=='login'&&limited('id'+id,40))return{err:'시도가 너무 많아요. 5분 뒤에 다시 해 주세요.'};
     if(a=='signup'){
       if(id==gmId)return{err:'사용할 수 없는 아이디예요.'};
-      const made=await q('INSERT INTO users(id,pass) VALUES($1,$2) ON CONFLICT (id) DO NOTHING RETURNING id',[id,await hash(pw)]);
+      const hp=await hash(pw),made=await lidRun(async()=>await lidTaken(id,'')?[]:q('INSERT INTO users(id,pass) VALUES($1,$2) ON CONFLICT (id) DO NOTHING RETURNING id',[id,hp]));
       if(!made.length)return{err:'이미 있는 아이디예요.'};
       await q('UPDATE users SET tk_s=$2 WHERE id=$1',[id,pullsv.T.GIFT]); // 가입 선물
     }
-    let[u]=await q('SELECT * FROM users WHERE id=$1',[id]);
+    let[u]=await q('SELECT * FROM users WHERE COALESCE(lid,id)=$1',[id]);const uid=u?.id;
     if(!u||a=='login'&&!await verify(pw,u.pass))return{err:'아이디 또는 비밀번호가 맞지 않아요.'};
-    if(!u.nick){await randNick(id);[u]=await q('SELECT * FROM users WHERE id=$1',[id])}
-    if(!u.tag){await giveTag(id);[u]=await q('SELECT * FROM users WHERE id=$1',[id])}
+    if(!u.nick){await randNick(uid);[u]=await q('SELECT * FROM users WHERE id=$1',[uid])}
+    if(!u.tag){await giveTag(uid);[u]=await q('SELECT * FROM users WHERE id=$1',[uid])}
     if(u.banned)return{err:'정지된 계정이에요. '+u.reason};
     const token=crypto.randomBytes(32).toString('hex');
-    await q('INSERT INTO sessions(token,uid,expires) VALUES($1,$2,$3)',[sha(token),id,Date.now()+30*864e5]);
+    await q('INSERT INTO sessions(token,uid,expires) VALUES($1,$2,$3)',[sha(token),uid,Date.now()+30*864e5]);
     return{token,user:pub(u)};
   }
   if(a=='ranktop'){ // 공개 순위표 (베타 계정 랭킹전용): 상위 10명, 내 점수의 순위, 근처 래더 봇
@@ -412,7 +433,7 @@ exports.handle=async function(m,req,kick){
     if(!u||u.banned){cache.delete(key);return{logout:true,err:u?'정지된 계정이에요. '+u.reason:'다시 로그인해 주세요.'}}
     cache.set(key,c={u,until:Date.now()+30000});
   }
-  if(a=='me')return{user:{...pub(c.u),mailN:(await mailList(c.u.id).catch(()=>[])).length}};
+  if(a=='me')return{user:{...pub(c.u),mailN:(await mailList(c.u.id).catch(()=>[])).length,dmN:dmsv.total(await dmsv.unread(q,c.u.id).catch(()=>({})))}};
   if(a=='mail'){const uid=c.u.id;
     if(m.op=='take'||m.op=='all'){const ids=m.op=='all'?(await mailList(uid)).map(x=>x.id):[String(m.id||'')];let err='';for(const id of ids){const e=await mailTake(uid,id);if(e&&m.op=='take')err=e}
       for(const[k,cc]of cache)if(cc.u.id==uid)cache.delete(k);const[u]=await q('SELECT * FROM users WHERE id=$1',[uid]);const l=await mailList(uid);return{err:err||undefined,mails:l,user:{...pub(u),mailN:l.length}}}
@@ -532,11 +553,20 @@ exports.handle=async function(m,req,kick){
     const n=m.result=='win'?AI_WIN[g.lv]:AI_LOSE;await reward(c.u.id,n);await exports.giveXp(c.u.id,m.result=='win'?XP_AI[g.lv]:5);return{reward:n};
   }
   if(a=='pwchange'){ // 비밀번호 변경: 지금 비밀번호 확인 후
+    if(c.u.role=='gm')return{err:'GM 비밀번호는 Render에서 바꿔 주세요.'};
     if(limited('pw'+c.u.id,10))return{err:'시도가 너무 많아요. 5분 뒤에 다시 해 주세요.'};
     const[u]=await q('SELECT * FROM users WHERE id=$1',[c.u.id]),np=String(m.npw||'');
     if(!u||!await verify(String(m.pw||''),u.pass))return{err:'지금 비밀번호가 맞지 않아요.'};
     if(np.length<8||np.length>64)return{err:'새 비밀번호는 8~64자예요.'};
-    await q('UPDATE users SET pass=$2 WHERE id=$1',[c.u.id,await hash(np)]);return{ok:true}}
+    if(await verify(np,u.pass))return{err:'지금 비밀번호와 같아요.'};
+    await q('UPDATE users SET pass=$2,tmp_pw=false WHERE id=$1',[c.u.id,await hash(np)]);await dropSess(c.u.id,key);return{ok:true,user:pub((await q('SELECT * FROM users WHERE id=$1',[c.u.id]))[0])}}
+  if(a=='idchange'){ // 로그인 아이디 변경: 지금 비밀번호 확인, 30일에 한 번
+    if(c.u.role=='gm')return{err:'GM 아이디는 바꿀 수 없어요.'};if(limited('pw'+c.u.id,10))return{err:'시도가 너무 많아요. 5분 뒤에 다시 해 주세요.'};
+    const[u]=await q('SELECT * FROM users WHERE id=$1',[c.u.id]),n=String(m.nid||'').trim().toLowerCase();
+    if(!ID.test(n))return{err:'아이디는 영문·숫자 4~16자예요.'};if(!u||!await verify(String(m.pw||''),u.pass))return{err:'지금 비밀번호가 맞지 않아요.'};
+    const old=lidOf(u),left=+u.lid_at+LID_MS-Date.now();if(n==old)return{err:'지금 쓰는 아이디예요.'};if(left>0)return{err:'아이디는 30일에 한 번만 바꿀 수 있어요. '+Math.ceil(left/864e5)+'일 뒤에 다시 해 주세요.'};
+    const ok=await lidRun(async()=>{if(await lidTaken(n,u.id))return 0;await q('UPDATE users SET lid=$2,lid_at=$3 WHERE id=$1',[u.id,n,Date.now()]);await q('DELETE FROM lid_old WHERE id=$1',[n]);await q('INSERT INTO lid_old(id,uid,until) VALUES($1,$2,$3) ON CONFLICT (id) DO UPDATE SET uid=EXCLUDED.uid,until=EXCLUDED.until',[old,u.id,Date.now()+LID_MS]);return 1});
+    if(!ok)return{err:'이미 있는 아이디예요.'};await dropSess(u.id,key);return{user:pub((await q('SELECT * FROM users WHERE id=$1',[u.id]))[0])}}
   if(['pull','pulllog','tkbuy','g2d','milebuy','tix3go','cosbuy','coset'].includes(a)){ // 뽑기 방 (pullsv.js)
     if(limited('pl'+c.u.id,240))return{err:'요청이 너무 많아요. 5분 뒤에 다시 해 주세요.'};
     return pullsv.api({q,list,owns,relOK,pub,N:PRICE.length,fresh:id=>{for(const[k,x]of cache)if(x.u.id==id)cache.delete(k)}},c.u.id,m)}
@@ -569,6 +599,7 @@ exports.handle=async function(m,req,kick){
     if(set.length)await q('UPDATE users SET '+set.join(',')+' WHERE id=$1',val);for(const[k,x]of cache)if(x.u.id==c.u.id)cache.delete(k);
     return{user:pub((await q('SELECT * FROM users WHERE id=$1',[c.u.id]))[0])}}
   if(a=='friend')return friendApi(c.u,m);
+  if(a=='dm')return dmsv.api({q,limited,find:async g=>{const n=parseInt(String(g||'').replace(/^#/,''),10);return n>0?(await q("SELECT * FROM users WHERE tag=$1 AND role<>'bot'",[n]))[0]:null}},c.u,m);
   if(a=='daily')return rkLock('d'+c.u.id,async()=>{const[x]=await q('SELECT * FROM users WHERE id=$1',[c.u.id]),old=dlyLoad(x).d,d=dlyToday(x);if(old!==d.d)await dlyPut(c.u.id,d);return{daily:dlyView(d)}});
   if(['dattend','dclaim','dreroll'].includes(a))return dailyApi(c.u,m);
   if(a=='match'&&m.rank){const pk=await rankPeek(c.u.id);const cn=rankChN((await q('SELECT * FROM users WHERE id=$1',[c.u.id]))[0]||c.u);if(cn<RANK_CH&&c.u.role!='gm')return{err:'랭킹전은 캐릭터가 '+RANK_CH+'명 이상이면 열려요. (지금 '+cn+'명)'};m.com=true;m.rkdiv=pk.div;m.rklabel=pk.label}
