@@ -347,8 +347,9 @@ async function mailTake(uid,id){const[r]=await q("SELECT * FROM mails WHERE id=$
   if(g.rune)await q('UPDATE users SET runes=$2 WHERE id=$1',[uid,JSON.stringify([...new Set([...runeList(u),g.rune])])]);
   return''}
 async function gm(u,m,kick){
-  if(m.op=='logs')return{online:live.count(),logs:await q('SELECT * FROM gm_logs ORDER BY at DESC LIMIT 20')};
-  if(m.op=='reload'){if(limited('reload',6))return{err:'너무 자주 눌렀어요. 5분 뒤에 다시 해 주세요.'};await live.force(q);await q('INSERT INTO gm_logs(at,gm,target,act,val) VALUES($1,$2,$3,$4,$5)',[Date.now(),u.id,'전체','reload','']);return{online:live.count(),logs:await q('SELECT * FROM gm_logs ORDER BY at DESC LIMIT 20'),msg:'새로고침 신호를 보냈어요. 게임 중인 사람은 판이 끝나면 바뀌어요.'}}
+  if(m.op=='online')return{online:pres.online(5)};
+  if(m.op=='logs')return{logs:await q('SELECT * FROM gm_logs ORDER BY at DESC LIMIT 20')};
+  if(m.op=='reload'){if(limited('reload',6))return{err:'너무 자주 눌렀어요. 5분 뒤에 다시 해 주세요.'};await live.force(q);await q('INSERT INTO gm_logs(at,gm,target,act,val) VALUES($1,$2,$3,$4,$5)',[Date.now(),u.id,'전체','reload','']);return{online:pres.online(5),msg:'새로고침 신호를 보냈어요. 게임 중인 사람은 판이 끝나면 바뀌어요.'}}
   if(m.op=='mails')return{mails:await q('SELECT * FROM mails WHERE until>$1 ORDER BY at DESC LIMIT 30',[Date.now()])};
   if(m.op=='maildel'){await q('DELETE FROM mails WHERE id=$1',[String(m.val||'')]);return{mails:await q('SELECT * FROM mails WHERE until>$1 ORDER BY at DESC LIMIT 30',[Date.now()]),msg:'우편을 회수했어요.'}}
   if(m.op=='reports')return{reports:await dmsv.reports(q)};
@@ -430,14 +431,14 @@ exports.handle=async function(m,req,kick){
   const key=sha(String(m.token||''));
   if(a=='logout'){const o=cache.get(key);if(o)pres.off(o.u.id).catch(()=>{});cache.delete(key);await q('DELETE FROM sessions WHERE token=$1',[key]);return{}}
   let c=cache.get(key);
-  if(a=='here'&&c&&c.until>Date.now()-6e5){pres.touch(c.u.id,m);return{ok:1}} // 접속 상태: 최근에 확인한 로그인이면 DB를 안 읽음
+  if(a=='here'&&c&&c.until>Date.now()-6e5){pres.touch(c.u.id,m,{nick:c.u.nick,tag:c.u.tag,gm:c.u.role=="gm"});return{ok:1}} // 접속 상태: 최근에 확인한 로그인이면 DB를 안 읽음
   if(!c||c.until<Date.now()||a=='me'||a=='gm'){
     const[s]=await q('SELECT uid FROM sessions WHERE token=$1 AND expires>$2',[key,Date.now()]);
     const u=s&&(await q('SELECT * FROM users WHERE id=$1',[s.uid]))[0];
     if(!u||u.banned){cache.delete(key);return{logout:true,err:u?'정지된 계정이에요. '+u.reason:'다시 로그인해 주세요.'}}
     cache.set(key,c={u,until:Date.now()+30000});
   }
-  if(a=='here'){pres.touch(c.u.id,m);return{ok:1}}
+  if(a=='here'){pres.touch(c.u.id,m,{nick:c.u.nick,tag:c.u.tag,gm:c.u.role=="gm"});return{ok:1}}
   if(a=='onhide'){await pres.hide(c.u.id,!!m.v);for(const[k,x]of cache)if(x.u.id==c.u.id)cache.delete(k);return{user:pub((await q('SELECT * FROM users WHERE id=$1',[c.u.id]))[0])}}
   if(a=='me')return{user:{...pub(c.u),mailN:(await mailList(c.u.id).catch(()=>[])).length,frq:await dmsv.requests(q,c.u.id).catch(()=>0),dmN:dmsv.total(await dmsv.unread(q,c.u.id).catch(()=>({})))}};
   if(a=='mail'){const uid=c.u.id;
