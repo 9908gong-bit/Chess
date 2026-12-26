@@ -236,8 +236,8 @@ async function friendApi(me,m){const op=String(m.op||''),tag=parseInt(String(m.t
   if(op=='list'){const ok=await q("SELECT u.* FROM friends f JOIN users u ON u.id=f.b WHERE f.a=$1 AND f.st='ok' ORDER BY f.at DESC",[me.id]);
     const inc=await q("SELECT u.* FROM friends f JOIN users u ON u.id=f.a WHERE f.b=$1 AND f.st='req' ORDER BY f.at DESC LIMIT 50",[me.id]);
     const out=await q("SELECT u.* FROM friends f JOIN users u ON u.id=f.b WHERE f.a=$1 AND f.st='req' ORDER BY f.at DESC LIMIT 50",[me.id]);
-    const un=await dmsv.unread(q,me.id),uo=Object.fromEntries(ok.map(x=>[x.tag,un[x.id]||0]));
-    return{blk:await dmsv.blockList(q,me.id),friends:ok.map(fCard).map(x=>({un:uo[x.tag],tag:x.tag,nick:x.nick,lv:x.lv,avatar:x.avatar,tier:x.tier,fr:x.fr,ti:x.ti})),inc:inc.map(x=>({tag:x.tag,nick:x.nick||''})),out:out.map(x=>({tag:x.tag,nick:x.nick||''})),max:FRIEND_MAX}}
+    const un=await dmsv.unread(q,me.id),ls=await dmsv.lasts(q,me.id),uo=Object.fromEntries(ok.map(x=>[x.tag,[un[x.id]||0,ls[x.id]||null]])),rk=x=>uo[x.tag][1]?.[1]||0;ok.sort((a,b)=>!!uo[b.tag][0]-!!uo[a.tag][0]||rk(b)-rk(a)); // 안 읽은 친구 → 최근에 말한 친구 순
+    return{blk:await dmsv.blockList(q,me.id),friends:ok.map(fCard).map(x=>({un:uo[x.tag][0],lm:uo[x.tag][1],tag:x.tag,nick:x.nick,lv:x.lv,avatar:x.avatar,tier:x.tier,fr:x.fr,ti:x.ti})),inc:inc.map(x=>({tag:x.tag,nick:x.nick||''})),out:out.map(x=>({tag:x.tag,nick:x.nick||''})),max:FRIEND_MAX}}
   const x=await other();if(!x)return{err:'그 번호의 유저를 찾지 못했어요.'};if(x.id==me.id)return{err:'나 자신은 친구로 추가할 수 없어요.'};
   const rel=async(a,b)=>(await q('SELECT st FROM friends WHERE a=$1 AND b=$2',[a,b]))[0]?.st;
   if(op=='add'){if(limited('fr'+me.id,30))return{err:'요청이 너무 많아요. 잠시 후 다시 해 주세요.'};
@@ -245,11 +245,11 @@ async function friendApi(me,m){const op=String(m.op||''),tag=parseInt(String(m.t
     if(await dmsv.blocked(q,me.id,x.id))return{err:'차단한 유저예요. 먼저 차단을 풀어 주세요.'};if(await dmsv.blocked(q,x.id,me.id))return{err:'친구 신청을 보낼 수 없는 유저예요.'};
     if(await rel(x.id,me.id)=='req')return friendApi(me,{op:'accept',tag}); // 상대가 먼저 신청했으면 바로 친구
     if(await cnt(me.id)>=FRIEND_MAX)return{err:'친구는 최대 '+FRIEND_MAX+'명까지예요.'};
-    await q("INSERT INTO friends(a,b,st,at) VALUES($1,$2,'req',$3) ON CONFLICT (a,b) DO NOTHING",[me.id,x.id,Date.now()]);return{msg:(x.nick||'')+'님에게 친구 신청을 보냈어요.'}}
+    await q("INSERT INTO friends(a,b,st,at) VALUES($1,$2,'req',$3) ON CONFLICT (a,b) DO NOTHING",[me.id,x.id,Date.now()]);dmsv.forget(me.id,x.id);return{msg:(x.nick||'')+'님에게 친구 신청을 보냈어요.'}}
   if(op=='accept'){if(await rel(x.id,me.id)!='req')return{err:'받은 친구 신청이 없어요.'};
     if(await cnt(me.id)>=FRIEND_MAX||await cnt(x.id)>=FRIEND_MAX)return{err:'친구는 최대 '+FRIEND_MAX+'명까지예요.'};
     const t=Date.now();await q("DELETE FROM friends WHERE (a=$1 AND b=$2) OR (a=$2 AND b=$1)",[me.id,x.id]);await q("INSERT INTO friends(a,b,st,at) VALUES($1,$2,'ok',$3),($2,$1,'ok',$3)",[me.id,x.id,t]);dmsv.forget(me.id,x.id);return{msg:(x.nick||'')+'님과 친구가 됐어요.'}}
-  if(op=='decline'||op=='cancel'){await q("DELETE FROM friends WHERE st='req' AND ((a=$1 AND b=$2) OR (a=$2 AND b=$1))",[me.id,x.id]);return{msg:op=='cancel'?'신청을 취소했어요.':'신청을 거절했어요.'}}
+  if(op=='decline'||op=='cancel'){await q("DELETE FROM friends WHERE st='req' AND ((a=$1 AND b=$2) OR (a=$2 AND b=$1))",[me.id,x.id]);dmsv.forget(me.id,x.id);return{msg:op=='cancel'?'신청을 취소했어요.':'신청을 거절했어요.'}}
   if(op=='remove'){await q("DELETE FROM friends WHERE (a=$1 AND b=$2) OR (a=$2 AND b=$1)",[me.id,x.id]);dmsv.forget(me.id,x.id);return{msg:'친구를 삭제했어요.'}}
   if(op=='view'){if(await rel(me.id,x.id)!='ok')return{err:'친구만 프로필을 볼 수 있어요.'};return{prof:fCard(x)}}
   return{err:'알 수 없는 요청이에요.'}}
@@ -433,7 +433,7 @@ exports.handle=async function(m,req,kick){
     if(!u||u.banned){cache.delete(key);return{logout:true,err:u?'정지된 계정이에요. '+u.reason:'다시 로그인해 주세요.'}}
     cache.set(key,c={u,until:Date.now()+30000});
   }
-  if(a=='me')return{user:{...pub(c.u),mailN:(await mailList(c.u.id).catch(()=>[])).length,dmN:dmsv.total(await dmsv.unread(q,c.u.id).catch(()=>({})))}};
+  if(a=='me')return{user:{...pub(c.u),mailN:(await mailList(c.u.id).catch(()=>[])).length,frq:await dmsv.requests(q,c.u.id).catch(()=>0),dmN:dmsv.total(await dmsv.unread(q,c.u.id).catch(()=>({})))}};
   if(a=='mail'){const uid=c.u.id;
     if(m.op=='take'||m.op=='all'){const ids=m.op=='all'?(await mailList(uid)).map(x=>x.id):[String(m.id||'')];let err='';for(const id of ids){const e=await mailTake(uid,id);if(e&&m.op=='take')err=e}
       for(const[k,cc]of cache)if(cc.u.id==uid)cache.delete(k);const[u]=await q('SELECT * FROM users WHERE id=$1',[uid]);const l=await mailList(uid);return{err:err||undefined,mails:l,user:{...pub(u),mailN:l.length}}}

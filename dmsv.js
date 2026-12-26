@@ -13,17 +13,21 @@ const pairOf=(a,b)=>[a,b].sort().join('|');
 const G='[0-9.,~!@#^*_\\-]*',W=['씨발','시발','씨팔','시팔','쉬발','씨바','ㅅㅂ','ㅆㅂ','병신','븅신','ㅂㅅ','지랄','ㅈㄹ','개새끼','개색기','개색끼','이새끼','저새끼','미친새끼','좆','ㅈ까','느금마','니애미','니미','창녀','걸레년','썅','미친년','미친놈','섹스','fuck','shit','bitch','nigg'];
 const BADW=new RegExp(W.map(w=>[...w].join(G)+(w=='시발'?'(?!점)':'')).join('|'),'gi'),TEL=/01[016789][\s.\-]*\d{3,4}[\s.\-]*\d{4}/g;
 const mask=s=>s.replace(TEL,'(전화번호는 보낼 수 없어요)').replace(BADW,x=>'*'.repeat(Math.min(6,[...x].length)));exports.mask=mask;
-const ver=new Map(),un=new Map(),tagId=new Map(),bump=p=>ver.set(p,(ver.get(p)||0)+1); // 바뀐 게 없으면 DB를 안 읽으려고 기억해 두는 값
+const ver=new Map(),un=new Map(),rq=new Map(),tagId=new Map(),bump=p=>ver.set(p,(ver.get(p)||0)+1); // 바뀐 게 없으면 DB를 안 읽으려고 기억해 두는 값
 let last=0;const now=()=>last=Math.max(Date.now(),last+1),lastSend=new Map();
 const isFr=async(q,a,b)=>(await q("SELECT 1 FROM friends WHERE a=$1 AND b=$2 AND st='ok'",[a,b])).length>0;
 exports.blocked=async(q,a,b)=>(await q('SELECT 1 FROM blocks WHERE uid=$1 AND peer=$2',[a,b])).length>0;
 /* 안 읽은 메시지: {친구 아이디: 개수} */
 exports.unread=async(q,uid)=>{if(un.has(uid))return un.get(uid);const o={};for(const r of await q("SELECT d.frm,count(*) n FROM dm d JOIN friends f ON f.a=$1 AND f.b=d.frm AND f.st='ok' LEFT JOIN dm_seen s ON s.uid=$1 AND s.peer=d.frm WHERE d.dst=$1 AND d.at>COALESCE(s.at,0) GROUP BY d.frm",[uid]))o[r.frm]=+r.n;un.set(uid,o);if(un.size>5000)un.clear();return o};
 const total=o=>Object.values(o).reduce((a,b)=>a+b,0);exports.total=total;
-exports.forget=(a,b)=>{un.delete(a);un.delete(b);bump(pairOf(a,b))};
+/* 받은 친구 신청 수 */
+exports.requests=async(q,uid)=>{if(rq.has(uid))return rq.get(uid);const n=+(await q("SELECT count(*) n FROM friends WHERE b=$1 AND st='req'",[uid]))[0].n;rq.set(uid,n);if(rq.size>5000)rq.clear();return n};
+/* 친구마다 마지막 말: {친구 아이디:[내가 보냄, 시각, 종류, 글]} */
+exports.lasts=async(q,uid)=>{const o={};for(const r of await q('SELECT DISTINCT ON (pair) * FROM dm WHERE (frm=$1 OR dst=$1) AND at>$2 ORDER BY pair,at DESC',[uid,Date.now()-DAYS*DAY])){const me=r.frm==uid;o[me?r.dst:r.frm]=[me?1:0,+r.at,r.k,r.k=='inv'?'':r.s]}return o};
+exports.forget=(a,b)=>{rq.delete(a);rq.delete(b);un.delete(a);un.delete(b);bump(pairOf(a,b))};
 /* X:{q,limited,find:태그→유저} */
 exports.api=async(X,me,m)=>{const{q}=X,op=String(m.op||'');
-  if(op=='n')return{n:total(await exports.unread(q,me.id))};
+  if(op=='n')return{n:total(await exports.unread(q,me.id)),f:await exports.requests(q,me.id)};
   if(op=='get'&&m.b===BOOT&&m.v!=null){const id=tagId.get(+m.tag);if(id&&ver.get(pairOf(me.id,id))===m.v)return{same:1}} // 바뀐 게 없음
   const x=await X.find(m.tag);if(!x||x.id==me.id)return{err:'그 유저를 찾지 못했어요.'};const p=pairOf(me.id,x.id);tagId.set(+x.tag,x.id);if(!ver.has(p))ver.set(p,1);
   if(op=='block'){await q('INSERT INTO blocks(uid,peer,at) VALUES($1,$2,$3) ON CONFLICT DO NOTHING',[me.id,x.id,Date.now()]);await q('DELETE FROM friends WHERE (a=$1 AND b=$2) OR (a=$2 AND b=$1)',[me.id,x.id]);exports.forget(me.id,x.id);return{ok:1,msg:(x.nick||'')+'님을 차단했어요.'}}
