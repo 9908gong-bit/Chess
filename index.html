@@ -4334,7 +4334,7 @@ function cogHurt(S,p,i){const c=p.c,g=p.cg,z=cogBroke(S,c,g);p.cg=z;delete p.hid
 function cogMend(S){for(const c of'wb'){if(!cogOn(S,c))continue;const i=cogAt(S,c),o=S.cgs?.[c];if(i>=0){if(S.b[i].t!='K')S.b[i].t='K';(S.cgs=S.cgs||{})[c]={i,p:{...S.b[i]}}}else if(o&&o.p.cg.hp>0&&S.phase!='end'){cogHurt(S,{...o.p},o.i);const n=cogAt(S,c);if(n>=0)S.cgs[c]={i:n,p:{...S.b[n]}}}}}
 {const z=lost;lost=function(S,c){if(!cogOn(S,c))return z(S,c);const g=cogG(S,c);return!g||g.hp<=0}}
 /* 폼 갈아입기 */
-const cogWait=(S,c,f)=>Math.max(0,(cogG(S,c)?.cd[f]||0)-snTc(S,c)),cogIdle=(S,c)=>S.phase=='play'&&S.turn==c&&cogOn(S,c)&&!!cogG(S,c)&&!S.os;
+const cogWait=(S,c,f)=>Math.max(0,(cogG(S,c)?.cd[f]||0)-snTc(S,c)),cogIdle=(S,c)=>S.phase=='play'&&S.turn==c&&cogOn(S,c)&&!!cogG(S,c)&&!S.os&&!S.troyQ;
 const cogOk=(S,c,f)=>{const g=cogG(S,c);return cogIdle(S,c)&&g.f!=f&&g.ply!=S.ply&&!cogWait(S,c,f)&&(f!='l'||g.hp<COG_HP)};
 function cogWear(S,c,f){const i=cogAt(S,c),p=S.b[i],g=p.cg,n=snTc(S,c),z={...g,cd:{...g.cd},f,ply:S.ply,wp:0,wt:f=='h'?1:0,es:f=='g'?COG_SH:0,dk:f=='d'?n+COG_DK:0};if(g.f!='b')z.cd[g.f]=n+(g.f=='g'?COG_CG:COG_SW);p.cg=z;if(f=='d')p.hide=1e9;else delete p.hide;return i}
 function cogUse(S,c,f){if(!cogOk(S,c,f))return false;const o=cogG(S,c).f,i=cogWear(S,c,f),p=S.b[i];S.log=KO[c]+' '+COG_N[f]+' 폼! ';
@@ -4351,7 +4351,7 @@ const cogSides=(S,c,i)=>[-1,1].map(d=>(i%8)+d<0||(i%8)+d>7?-1:i+d).filter(j=>{co
 {const z=psvTick;psvTick=function(S){const r=z(S);for(const c of'wb'){const i=cogOn(S,c)?cogAt(S,c):-1,p=S.b[i];if(p&&p.cg.f=='d'&&snTc(S,c)>=p.cg.dk){p.cg={...p.cg,f:'b',cd:{...p.cg.cd,d:snTc(S,c)+COG_SW}};delete p.hide;S.log=(S.log||'')+'움브라 폼이 풀렸어요 ';cogAdd(S,{k:'cg_off',c,i,o:'d'})}}return r}}
 /* 움직일 곳이 없으면 폼을 바꿀 수 있을 때는 기다리고, 아니면 차례를 넘김 */
 const cogFree=(S,c)=>{const i=cogAt(S,c);if(i<0)return false;if(legal(S,i).length||cogWarpOk(S,c)||cogOk(S,c,'l'))return true;return[...COG_K].some(f=>{if(f=='l'||!cogOk(S,c,f))return false;const T=copy(S);cogWear(T,c,f);return legal(T,cogAt(T,c)).length>0||f=='h'&&cogRow(T,c).length>0})};
-{const z=judge;judge=function(S){cogMend(S);const c=S.turn;if(S.phase=='play'&&cogOn(S,c)&&!lost(S,c)&&!lost(S,O[c])){if(!cogFree(S,c)){S.log+='움직일 곳이 없어 차례가 넘어가요 ';gkEnd(S)}return}return z(S)}}
+{const z=judge;judge=function(S){cogMend(S);const c=S.turn;if(S.phase=='play'&&cogOn(S,c)&&!lost(S,c)&&!lost(S,O[c])){if(!S.troyQ&&!cogFree(S,c)){S.log+='움직일 곳이 없어 차례가 넘어가요 ';gkEnd(S)}return}return z(S)}}
 /* 봇의 수 읽기 */
 {const z=after;after=function(S,f,t){const p=S.b[f],q=S.b[t],T=z(S,f,t);if(p.cg&&T.b[t]?.cg){if(p.cg.f=='t')T.b[t]={...T.b[t],cg:{...p.cg,wp:p.cg.wp?0:1}};if(p.cg.f=='i'&&q)for(const j of cogSides(S,p.c,t))T.b[j]=null}
  if(q?.cg&&q.c!=p.c){const g=cogBroke(S,q.c,q.cg);if(g.hp>0){const j=cogSpot(T.b,T,q.c,t);if(j>=0){T.b[j]={...q,cg:g};delete T.b[j].hide}}}return T}}
