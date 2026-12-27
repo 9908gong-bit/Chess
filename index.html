@@ -2914,7 +2914,9 @@ function plcBot(S,c,k,g){const o=O[c],vis=(q,w)=>{const m=Array(64).fill(0);S.b.
  return[]}
 /* 고유 증강 중 칸을 먼저 골라야 하는 것 (캐릭터, 번호) */
 const aimKindOf=(ch,k)=>ch==10&&[0,1,3,4].includes(k)||ch==9&&k<2||ch==0&&k==3||ch==13&&k>=2||ch==15&&k==2||ch==18&&k==1||ch==20&&k==3;
-function placeNeed(S,c,v){if(S.r)return plcKey(v)!=null&&plcHuman(c);if(String(v).includes(':'))return false;const D=acK(S,c,v),k=D.k,ch=D.ch;if(!aimKindOf(ch,k)&&pch(S,c)!=24)return false;return mode=='net'?!(BOT&&c!=me):mode=='ai'&&c==me}
+/* 고를 수 있는 대상이 모자람 */
+function aimLack(S,c,ch,k){const foe=S.b.filter(p=>p&&p.c!=c&&p.t!='K').length,own=S.b.filter(p=>p&&p.c==c&&p.t!='K').length;if(ch==13)return k==2?foe<1:k==3?foe<2:k==4&&own<1;if(ch==9&&k==0)return foe<3;if(ch==10&&k==4)return foe<1;if(ch==15&&k==2||ch==18&&k==1||ch==20&&k==3)return own<1;return false}
+function placeNeed(S,c,v){if(S.r)return plcKey(v)!=null&&plcHuman(c);if(String(v).includes(':'))return false;const D=acK(S,c,v),k=D.k,ch=D.ch;if((!aimKindOf(ch,k)||aimLack(S,c,ch,k))&&pch(S,c)!=24)return false;return mode=='net'?!(BOT&&c!=me):mode=='ai'&&c==me}
 function runPicks(S,p,order){for(let n=0;n<order.length;n++){const c=order[n];if(p[c]==null)continue;if(placeNeed(S,c,p[c])){S.phase='place';S.placeC=c;S.pend=p;S.placeRest=order.slice(n);S.placeAt=Date.now();return false}fxqStep(S,'pick',c,()=>applyPick(S,c,p[c]))}delete S.pend;delete S.placeRest;delete S.placeC;return true}
 function startPicks(S,p){if(S.boss&&(S.r||S.sgd))p={...p,[S.boss]:null};return runPicks(S,p,['w','b'].filter(c=>p[c]!=null).sort((a,b)=>prioOf(S,b,p[b])-prioOf(S,a,p[a])))}
 // 보스전: 증강 시간마다 60% 확률로 내 기물(킹 제외) 1개에 태양 플레어. 킹만 남게 되는 경우는 제외
