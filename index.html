@@ -7207,6 +7207,7 @@ function cogStride(tc,img,dx,dy,cap){try{const m=/p3_[wb]cg([bihgtdlv])\.webp/.e
    fx: 연출 이름 → 상황, late: 연출 소리를 먼저 들려주고 몇 ms 뒤에 말할지, pick 선택할 때, lose 내가 졌을 때, win 이겼을 때 */
 const VOTAB={13:{pick:1,lose:1,fx:{hm_tg:'u0',hm_bty0:'u1',hm_ct0:'u2',hm_asn0:'u3',hm_sk:'u4'}},
  31:{pick:1,win:1,lose:1,once:1,all:['i','h','g','t','d','l','v'],fx:{cg_form:x=>x.f,cg_heal:()=>'l'}},
+ 25:{pick:1,win:1,lose:1,once:1,all:['u0','u1','u2','u3','u4'],fx:{lu_order:()=>'u0',lu_cuff:()=>'u1',lu_duel:()=>'u2',lu_ban:()=>'u3',lu_dogs:()=>'u4'}},
  26:{pick:1,win:1,lose:1,once:1,all:['u0','u1','u2','u3','u4','make'],late:{ho_claw:1300,ho_roar:1100},fx:{ho_p:x=>x.n==2||x.n==4?'u'+x.n:'',ho_claw:()=>'u0',ho_roar:()=>'u1',ho_zone:()=>'u3',ho_make:()=>'make'}},
  29:{pick:1,win:1,lose:1,once:1,all:['u0','u1','u2','u3','u4','orb'],late:{cr_bolt:1500},fx:{cr_p:x=>x.n==3?'':'u'+x.n,cr_bolt:()=>'u3',cr_power:()=>'orb'}}};
 /* once: 그 판에서 처음이면 꼭 말하고, 다시 나올 때는 앞 대사에서 10초가 지났을 때 절반만 (양쪽 따로) */
@@ -7214,7 +7215,7 @@ const voDid=new Set,VO_GAP=10000;let voLast=0;
 const voVol=()=>CFG.voVol==null?1:+CFG.voVol,voBuf={};let voNow=null;
 const voGet=(i,k)=>{const n=i+'_'+k;if(!voBuf[n]){const a=new Audio('ui/vo'+n+'.mp3');a.preload='auto';const off=()=>{if(voNow===a&&(a.ended||a.paused))voDuck(0)};for(const e of['ended','pause','error'])a.addEventListener(e,off);voBuf[n]=a}return voBuf[n]};
 /* 말하는 동안 효과음은 끄고 브금은 1/3로 줄였다가 끝나면 되돌림 */
-let voDown=0;function voDuck(on){if(!on&&!voDown)return;voDown=on;try{if(SFX.o){const g=SFX.o.gain,t=SFX.c.currentTime;g.cancelScheduledValues(t);g.setTargetAtTime(CFG.sfx?(on?0:.8):0,t,on?.03:.18)}}catch{}try{const b=BGM.audio;if(b&&!b.paused&&BGM.want&&!bgmMuted())bgmFade(b,Math.min(1,.6*CFG.bgmVol)*(on?.33:1),on?120:600)}catch{}}
+let voDown=0;function voDuck(on){if(!on&&!voDown)return;voDown=on;try{if(SFX.o){const g=SFX.o.gain,t=SFX.c.currentTime;g.cancelScheduledValues(t);g.setTargetAtTime(CFG.sfx?(on?0:.8):0,t,on?.03:.07)}}catch{}try{const b=BGM.audio;if(b&&!b.paused&&BGM.want&&!bgmMuted())bgmFade(b,Math.min(1,.6*CFG.bgmVol)*(on?.33:1),on?120:600)}catch{}}
 function voSay(i,k){if(!voVol()||document.hidden)return;try{const a=voGet(i,k);if(voNow&&voNow!==a)voNow.pause();voNow=a;voLast=Date.now();a.volume=Math.min(1,voVol());a.currentTime=0;const r=a.play();voDuck(1);r&&r.catch&&r.catch(()=>{if(voNow===a)voDuck(0)})}catch{voDuck(0)}}
 {const z=choose;choose=function(i){z(i);if(VOTAB[i]?.pick)voSay(i,'pick')}}
 {const z=cin5Run;cin5Run=function(el){const q=el.querySelector('[data-c5]'),x=q&&cin5.m.get(+q.dataset.c5)?.x,r=z(el);if(r&&x&&scr=='game')for(const i in VOTAB){const V=VOTAB[i];let k=V.fx?.[x.k];if(typeof k=='function')k=k(x);if(!k||V.all&&!V.all.includes(k))continue;if(V.once){const u=(G?.id||'')+x.c+k;if(voDid.has(u)){if(Date.now()-voLast<VO_GAP||Math.random()<.5)continue}else voDid.add(u)}const w=V.late?.[x.k],id=G?.id;if(w)setTimeout(()=>{if(G&&G.id==id&&scr=='game')voSay(i,k)},w);else voSay(i,k)}return r}}
