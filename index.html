@@ -7207,8 +7207,10 @@ function cogStride(tc,img,dx,dy,cap){try{const m=/p3_[wb]cg([bihgtdlv])\.webp/.e
    fx: 연출 이름 → 상황, pick 선택할 때, lose 내가 졌을 때, win 이겼을 때 */
 const VOTAB={13:{pick:1,lose:1,fx:{hm_tg:'u0',hm_bty0:'u1',hm_ct0:'u2',hm_asn0:'u3',hm_sk:'u4'}}};
 const voVol=()=>CFG.voVol==null?1:+CFG.voVol,voBuf={};let voNow=null;
-const voGet=(i,k)=>{const n=i+'_'+k;if(!voBuf[n]){const a=new Audio('ui/vo'+n+'.mp3');a.preload='auto';voBuf[n]=a}return voBuf[n]};
-function voSay(i,k){if(!voVol()||document.hidden)return;try{const a=voGet(i,k);if(voNow&&voNow!==a)voNow.pause();voNow=a;a.volume=Math.min(1,voVol());a.currentTime=0;const r=a.play();r&&r.catch&&r.catch(()=>{})}catch{}}
+const voGet=(i,k)=>{const n=i+'_'+k;if(!voBuf[n]){const a=new Audio('ui/vo'+n+'.mp3');a.preload='auto';const off=()=>{if(voNow===a&&(a.ended||a.paused))voDuck(0)};for(const e of['ended','pause','error'])a.addEventListener(e,off);voBuf[n]=a}return voBuf[n]};
+/* 말하는 동안 효과음은 1/4, 브금은 1/3로 줄였다가 끝나면 되돌림 */
+let voDown=0;function voDuck(on){if(!on&&!voDown)return;voDown=on;try{if(SFX.o){const g=SFX.o.gain,t=SFX.c.currentTime;g.cancelScheduledValues(t);g.setTargetAtTime(CFG.sfx?(on?.2:.8):0,t,on?.03:.18)}}catch{}try{const b=BGM.audio;if(b&&!b.paused&&BGM.want&&!bgmMuted())bgmFade(b,Math.min(1,.6*CFG.bgmVol)*(on?.33:1),on?120:600)}catch{}}
+function voSay(i,k){if(!voVol()||document.hidden)return;try{const a=voGet(i,k);if(voNow&&voNow!==a)voNow.pause();voNow=a;a.volume=Math.min(1,voVol());a.currentTime=0;const r=a.play();voDuck(1);r&&r.catch&&r.catch(()=>{if(voNow===a)voDuck(0)})}catch{voDuck(0)}}
 {const z=choose;choose=function(i){z(i);if(VOTAB[i]?.pick)voSay(i,'pick')}}
 {const z=cin5Run;cin5Run=function(el){const q=el.querySelector('[data-c5]'),x=q&&cin5.m.get(+q.dataset.c5)?.x,r=z(el);if(r&&x&&scr=='game')for(const i in VOTAB){const k=VOTAB[i].fx?.[x.k];if(k)voSay(i,k)}return r}}
 {const z=setG;setG=function(S){const P=G;z(S);if(!S||!S.ch||!S.com||mode=='watch')return;if(!P||P.id!=S.id)for(const c of'wb'){const i=pch(S,c),v=VOTAB[i];if(v&&voVol()){for(const k in v.fx)voGet(i,v.fx[k]);if(c==me&&v.lose)voGet(i,'lose')}}
