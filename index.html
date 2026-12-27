@@ -7207,6 +7207,7 @@ function cogStride(tc,img,dx,dy,cap){try{const m=/p3_[wb]cg([bihgtdlv])\.webp/.e
    fx: 연출 이름 → 상황, late: 연출 소리를 먼저 들려주고 몇 ms 뒤에 말할지, pick 선택할 때, lose 내가 졌을 때, win 이겼을 때 */
 const VOTAB={13:{pick:1,lose:1,fx:{hm_tg:'u0',hm_bty0:'u1',hm_ct0:'u2',hm_asn0:'u3',hm_sk:'u4'}},
  31:{pick:1,win:1,lose:1,once:1,all:['i','h','g','t','d','l','v'],fx:{cg_form:x=>x.f,cg_heal:()=>'l'}},
+ 26:{pick:1,win:1,lose:1,once:1,all:['u0','u1','u2','u3','u4','make'],late:{ho_claw:1300,ho_roar:1100},fx:{ho_p:x=>x.n==2||x.n==4?'u'+x.n:'',ho_claw:()=>'u0',ho_roar:()=>'u1',ho_zone:()=>'u3',ho_make:()=>'make'}},
  29:{pick:1,win:1,lose:1,once:1,all:['u0','u1','u2','u3','u4','orb'],late:{cr_bolt:1500},fx:{cr_p:x=>x.n==3?'':'u'+x.n,cr_bolt:()=>'u3',cr_power:()=>'orb'}}};
 /* once: 그 판에서 처음이면 꼭 말하고, 다시 나올 때는 앞 대사에서 10초가 지났을 때 절반만 (양쪽 따로) */
 const voDid=new Set,VO_GAP=10000;let voLast=0;
