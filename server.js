@@ -252,6 +252,10 @@ const server=http.createServer((q,s)=>{
     });
   }else if(q.method=='GET'&&/^\/ui\/[a-z0-9_]{1,12}\.webp$/.test(q.url.split('?')[0])){ // 화면 이미지
     fs.readFile(path.join(__dirname,q.url.split('?')[0]),(e,b)=>{if(e){s.writeHead(404);return s.end()}s.writeHead(200,{'content-type':'image/webp','cache-control':'public, max-age=604800','content-length':b.length});s.end(b)});
+  }else if(q.method=='GET'&&/^\/ui\/vo[a-z0-9_]{1,12}\.mp3$/.test(q.url.split('?')[0])){ // 캐릭터 목소리 (범위 요청 지원)
+    fs.readFile(path.join(__dirname,q.url.split('?')[0]),(e,b)=>{if(e){s.writeHead(404);return s.end()}const H={'content-type':'audio/mpeg','cache-control':'public, max-age=604800','accept-ranges':'bytes'},m=/^bytes=(\d+)-(\d*)$/.exec(q.headers.range||'');
+      if(m&&+m[1]<b.length){const f=+m[1],t=Math.min(b.length-1,m[2]?+m[2]:b.length-1);if(t>=f){s.writeHead(206,{...H,'content-range':`bytes ${f}-${t}/${b.length}`,'content-length':t-f+1});return s.end(b.subarray(f,t+1))}}
+      s.writeHead(200,{...H,'content-length':b.length});s.end(b)});
   }else if(q.method=='GET'&&(q.url.split('?')[0]=='/creator-astrorum.mp3'||RG_BGM.includes(q.url.split('?')[0].slice(1)))){ // 보스전·던전 브금 (범위 요청 지원)
     const nm=q.url.split('?')[0].slice(1),buf=RG_BGM.includes(nm)?dungeonFile(nm):bgmFile();if(!buf){s.writeHead(404);return s.end()}
     const n=buf.length,m=/bytes=(\d*)-(\d*)/.exec(q.headers.range||''),h={'content-type':'audio/mpeg','cache-control':'public, max-age=604800','accept-ranges':'bytes'};

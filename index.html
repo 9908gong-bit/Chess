@@ -6472,7 +6472,7 @@ return`<h1>⚙ 설정</h1>
 <div class="setme"><b onclick="nkOpen()">${attr(user.nick||user.id)}</b><button class="pfed" onclick="nkOpen()" aria-label="닉네임 변경">✏</button>${user.tag?`<span class="tagn">#${user.tag}</span>`:''}${user.beta?'':btn('복사','nickCopy()',0,'tag')}</div><p class="c"><small>#번호는 바뀌지 않는 내 고유번호예요</small></p>
 <h2>소리</h2><div class="setbox"><div class="setr"><span>배경음악</span>${`<button class="sw ${bgmOn?'on':''}" onclick="bgmToggle();draw()" aria-pressed="${bgmOn}"><i></i></button>`}</div>
 <div class="setr"><span>배경음악 크기</span><input type="range" min="0" max="100" value="${Math.round(CFG.bgmVol*100)}" oninput="CFG.bgmVol=this.value/100;save('cfg',JSON.stringify(CFG));cfgApply()" aria-label="배경음악 크기"></div>
-<div class="setr"><span>효과음</span>${sw('sfx',CFG.sfx)}</div></div>
+<div class="setr"><span>효과음</span>${sw('sfx',CFG.sfx)}</div><div class="setr"><span>캐릭터 목소리 크기</span><input type="range" min="0" max="100" value="${Math.round(voVol()*100)}" oninput="voSet(this.value)" onchange="voSet(this.value,1)" aria-label="캐릭터 목소리 크기"></div><p class="c"><small>캐릭터 목소리: AI 음성 (elevenlabs.io)</small></p></div>
 <h2>화면</h2><div class="setbox"><div class="setr"><span>화면 흔들림</span>${sw('shake',CFG.shake)}</div><div class="setr col"><span>기물 모양</span><div class="row p3sw">${[[false,'3D'],[true,'도트']].map(([v,n])=>btn(n,`cfgSet('px',${v})`,0,!!CFG.px==v?'tsel':'')).join('')}</div></div><div class="setr col"><span>체스판 색</span><div class="thm">${THEMES.map(t=>`<button class="${CFG.theme==t[0]?'sel':''}" onclick="cfgSet('theme','${t[0]}')" aria-label="${t[1]}"><i style="background:${t[0]=='oak'?'linear-gradient(135deg,#e4c492 0 25%,#96673f 25% 50%,#e4c492 50% 75%,#96673f 75%)':`linear-gradient(135deg,${t[2]} 0 25%,${t[3]} 25% 50%,${t[2]} 50% 75%,${t[3]} 75%)`}"></i><small>${t[1]}</small></button>`).join('')}</div></div>
 <div class="setr"><span>좌표 (a~h, 1~8)</span>${sw('crd',CFG.crd)}</div><div class="setr"><span>이동 기록</span>${sw('mlog',CFG.mlog)}</div></div>
 ${user.beta?'':`<h2>계정</h2><div class="setbox"><div class="setr"><span>내 아이디</span><b>${attr(user.id)}</b></div><div class="setr"><span>접속 상태 보이기<br><small>끄면 친구에게 늘 오프라인으로 보이고, 나도 친구 상태를 못 봐요</small></span><button class="sw ${user.hideOn?'':'on'}" onclick="onHide(${!user.hideOn})" aria-pressed="${!user.hideOn}"><i></i></button></div>${user.role=='gm'?'<p class="c"><small>GM 비밀번호는 Render의 환경 변수에서 바꿔 주세요</small></p>':`<div class="setac">${btn('아이디 바꾸기',"acOpen('id')")}${btn('비밀번호 바꾸기',"acOpen('pw')")}</div>`}</div>`}
@@ -7203,6 +7203,17 @@ function cogStride(tc,img,dx,dy,cap){try{const m=/p3_[wb]cg([bihgtdlv])\.webp/.e
  img.animate(K,{duration:D,easing:'linear'});
  cin5Over((C,P)=>{C.x={};const a=P(f),b=P(t);COGM[k](C,a,b,T,cap);if(cap&&COGX[k]){const add=C.a.bind(C),at=C.at.bind(C);C.a=(s,...r)=>{add(s+T-.02,...r);return C};C.at=(s,...r)=>{at(s+T-.02,...r);return C};COGX[k](C,b,Math.atan2(b[1]-a[1],b[0]-a[0]))}},D+1500);
  setTimeout(()=>{img.style.transformOrigin=''},D+30);return D}catch(e){return 0}}
+/* ── 캐릭터 목소리 ── 파일: ui/vo<캐릭터 번호>_<상황>.mp3. 새 캐릭터는 VOTAB에 한 줄 추가
+   fx: 연출 이름 → 상황, pick 선택할 때, lose 내가 졌을 때, win 이겼을 때 */
+const VOTAB={13:{pick:1,lose:1,fx:{hm_tg:'u0',hm_bty0:'u1',hm_ct0:'u2',hm_asn0:'u3',hm_sk:'u4'}}};
+const voVol=()=>CFG.voVol==null?1:+CFG.voVol,voBuf={};let voNow=null;
+const voGet=(i,k)=>{const n=i+'_'+k;if(!voBuf[n]){const a=new Audio('ui/vo'+n+'.mp3');a.preload='auto';voBuf[n]=a}return voBuf[n]};
+function voSay(i,k){if(!voVol()||document.hidden)return;try{const a=voGet(i,k);if(voNow&&voNow!==a)voNow.pause();voNow=a;a.volume=Math.min(1,voVol());a.currentTime=0;const r=a.play();r&&r.catch&&r.catch(()=>{})}catch{}}
+{const z=choose;choose=function(i){z(i);if(VOTAB[i]?.pick)voSay(i,'pick')}}
+{const z=cin5Run;cin5Run=function(el){const q=el.querySelector('[data-c5]'),x=q&&cin5.m.get(+q.dataset.c5)?.x,r=z(el);if(r&&x&&scr=='game')for(const i in VOTAB){const k=VOTAB[i].fx?.[x.k];if(k)voSay(i,k)}return r}}
+{const z=setG;setG=function(S){const P=G;z(S);if(!S||!S.ch||!S.com||mode=='watch')return;if(!P||P.id!=S.id)for(const c of'wb'){const i=pch(S,c),v=VOTAB[i];if(v&&voVol()){for(const k in v.fx)voGet(i,v.fx[k]);if(c==me&&v.lose)voGet(i,'lose')}}
+ if(P&&P.id==S.id&&P.phase!='end'&&S.phase=='end'){const w=String(S.win||''),k=w.startsWith(KO[me])?'win':w.startsWith(KO[O[me]])?'lose':'',i=pch(S,me);if(k&&VOTAB[i]?.[k])setTimeout(()=>{if(G&&G.id==S.id)voSay(i,k)},Math.min(6000,Math.max(500,at-Date.now()+300)))}}}
+function voSet(v,end){CFG.voVol=v/100;save('cfg',JSON.stringify(CFG));if(end)voSay(13,'u0')}
 setInterval(tick,250);
 (async()=>{for(;;){const c=code;if(!c){await sleep(150);continue}try{const r=await api({a:'wait',code:c,since:ver});if(c==code){onRoom(r);if(!r.gone&&r.v==null)await sleep(1000)}}catch{if(c==code){msg='서버에 다시 연결하는 중';draw()}await sleep(1000)}}})();
 if(load('beta')){user=betaUser();token=''}
