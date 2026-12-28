@@ -7438,6 +7438,10 @@ function cogStride(tc,img,dx,dy,cap){try{const m=/p3_[wb]cg([bihgtdlv])\.webp/.e
 /* ── 캐릭터 목소리 ── 파일: ui/vo<캐릭터 번호>_<상황>.mp3. 새 캐릭터는 VOTAB에 한 줄 추가
    fx: 연출 이름 → 상황, rare: 다시 나올 때 조용할 확률 (기본 .5), late: 연출 소리를 먼저 들려주고 몇 ms 뒤에 말할지, pick 선택할 때, lose 내가 졌을 때, win 이겼을 때 */
 const VOTAB={0:{pick:1,win:1,lose:1,once:1,all:['u0','u1','u2','u3','u4'],fx:{gamble:'u0',dice:'u1',allin:'u2',deck:'u3',perfect:'u4'}},
+ 2:{pick:1,win:1,lose:1,once:1,all:['u0','u1','u2','u3','u4'],fx:{kg_fast:'u0',kg_fight:'u1',kg_bribe:'u2',kg_horse:'u3',kg_wed:'u4'}},
+ 3:{pick:1,win:1,lose:1,once:1,all:['u0','u1','u2','u3','u4'],fx:{rv_demo:'u0',rv_army:'u1',rv_link:'u2',rv_sac:'u3',rv_win:'u4',rv_lose:'u4'}},
+ 4:{pick:1,win:1,lose:1,once:1,all:['u0','u1','u2','u3','u4'],fx:{hack:'u0',nuke:'u1',virus:'u2',speed:'u3',bug:'u4'}},
+ 5:{pick:1,win:1,lose:1,once:1,all:['u0','u1','u2','u3','u4'],fx:{fm_farm:'u0',fm_land:'u1',fm_house:'u2',fm_fert:'u3',fm_grow:'u4'}},
  7:{pick:1,win:1,lose:1,all:['ua','ub','hit','miss'],fx:{bs_lotto:()=>Math.random()<.5?'ua':'ub'},next:{bs_lotto:[2500,x=>x.res?'hit':'miss']}},
  11:{pick:1,win:1,lose:1,once:1,all:['u0','u1','u2','u3'],fx:{gm_jg:'u0',gm_ch:'u1',gm_bd:'u2',gm_uno:'u3'}},
  13:{pick:1,lose:1,fx:{hm_tg:'u0',hm_bty0:'u1',hm_ct0:'u2',hm_asn0:'u3',hm_sk:'u4'}},
