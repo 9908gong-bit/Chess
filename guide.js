@@ -355,6 +355,13 @@ Object.assign(GD_SCENE,{
  'u26.2':{p:'wK g1,wT d4,bN f6,bP:e7 h7 a7,bK h8',s:[['mv','d4','f6'],['fx','ho_leap',{f:'d4',i:'f6'}],['hl',['e7','e6','e5','f7','f5','g7','g6','g5'],'g'],['say','백호가 잡으면 주변 1칸을 더 움직일 수 있어요!',700],['clr'],['mv','f6','e7'],['cap','안 움직이고 끝내도 돼요. 킹은 못 잡고, 잡으면서 체크가 되면 바로 차례가 넘어가요']]},
  'u26.3':{p:'wK g1,wN c4,wP:b3 d3,bB f5,bK h8',s:[['hl',['b5','c5','d5','b4','c4','d4','b3','c3','d3'],'g'],['say','3×3 칸을 골라 영역을 펼쳐요',300],['fx','ho_zone',{i:'c4',tn:[['c4','N'],['b3','P'],['d3','P']]}],['par',['to',['c4'],'wT'],['to',['b3'],'wT'],['to',['d3'],'wT']],['say','안에 있던 내 기물이 모두 내 차례 3번 동안 백호가 돼요!',900],['clr'],['cap','영역은 상대 차례 4번 동안 남아요. 안의 내 기물은 증강 효과로 제거되지 않아요'],['new','가장 먼저 들어온 기물','wK g1,wN e2,wT c4,bK h8'],['hl',['b5','c5','d5','b4','c4','d4','b3','c3','d3'],'g'],['mv','e2','c3'],['fx','ho_make',{i:'c3',t:'N'}],['to',['c3'],'wT'],['say','밖에서 처음 들어온 내 기물 1개는 내 차례 9번 동안 백호가 돼요!',900],['cap','상대 차례 10번마다, 최대 4번 쓸 수 있어요']]},
  'u26.4':{p:'wK g1,wP:b4 d4 f4,wN c3,bP:a7 h7,bK h8',s:[['say','고르자마자 백호를 만들 수 있어요',400],['fx','ho_make',{i:'d4',t:'P'}],['to',['d4'],'wT'],['fx','ho_make',{i:'f4',t:'P'}],['to',['f4'],'wT'],['say','한 번에 2마리!',600],['cnt','d6',['6','3','1']],['to',['d4','f4'],'wP'],['cap','앞으로 백호를 만들 때마다 기물 2개를 백호로 만들 수 있어요']]},
+ 'p34':{p:'wGr e4,bR e8,bB c7,bP:a7 g7 h7,bK h8',s:[['say','킹 혼자 싸워요. 움직여서는 못 잡아요',500],['mv','e8','e5'],['say','맞으면 때린 기물은 최대 2칸, 나는 반대로 최대 3칸 밀려나요',700],['mv','e5','e7'],['mv','e4','e1'],['cap','체력은 4! 0이 되면 져요. 한 차례에 움직이기와 쏘기 중 1가지만 할 수 있어요. 상대 킹은 체력이 50이고, 다른 기물은 한 발에 사라져요. 증강의 제거 효과는 통하지 않아요']]},
+ 'u34.0':{p:'wGr e4,bP:a7 b7 g7 h7,bK g8',s:[['say','리볼버, 샷건, 저격총을 들고 시작해요',600],['to','e4','wGs'],['to','e4','wGn'],['to','e4','wGr'],['cap','증강은 고르지 않아요. 다 쏜 총은 저절로 장전을 시작해요']]},
+ 'u34.1':{p:'wGr e4,bN g6,bP:e6 a7 h7,bK g8',s:[['shot','e4','g6'],['say','한 차례에 1발씩',400],['shot','e4','e6'],['cap','8방향으로 2칸까지 쏴요. 6발이고, 킹에게는 피해 17! 다 쏘면 내 차례 2번 뒤에 장전돼요']]},
+ 'u34.2':{p:'wGr e4,bP:d5 e6 f5 g4 e3 c4,bK h8',s:[['say','빙글 돌면서 남은 총알을 1발씩 모두!',500],['shot','e4','e6'],['shot','e4','f5'],['shot','e4','g4'],['shot','e4','e3'],['shot','e4','c4'],['shot','e4','d5'],['cap','시계 방향으로 돌아요. 첫 기물은 고를 수 있고, 킹은 1번만 맞아요. 장전은 내 차례 6번이 걸려요']]},
+ 'u34.3':{p:'wGs e3,bP:d4 f4 e5,bN f5,bK h8',s:[['say','앞쪽으로 넓게 퍼져요',400],['del',['d4','f4','e5','f5'],'shot'],['cap','한 번에 3발씩 써요. 9발이고, 킹에게는 피해 30! 다 쏘면 내 차례 14번 뒤에 장전돼요']]},
+ 'u34.4':{p:'wGn e1,bQ e8,bP:a7 g7 h7,bK h8',s:[['shot','e1','e8'],['cap','룩처럼 직선으로 끝까지 쏴요. 2발이고, 킹에게는 피해 25! 다 쏘면 내 차례 11번 뒤에 장전돼요']]},
+ 'u34.5':{p:'wGr b2,bR b8,bN g8,bK h8',s:[['mv','b2','g7'],['say','차례가 안 끝나요. 바로 쏠 수 있어요',500],['shot','g7','g8'],['cap','대각선으로 최대 5칸 날아가요. 기물은 못 뚫고 가요. 내 차례 9번 뒤에 다시 써요']]},
  'p33':{p:'wK g1,wQ d5,wR e1,wN f6,wB c4,wP:a4 b2 f2 g2 h2,bK g8,bQ h4,bR a8,bP:b7 f7 g7 h7',s:[['say','지금까지 둔 수가 거꾸로 되돌아가요',600],['mv','f6','g4'],['mv','h4','d8'],['mv','d5','d1'],['mv','a4','a2'],['say','대가로 내 기물이 사라져요',500],['del',['c4'],'fade'],['cap','쓸 때마다 1개, 2개, 3개가 사라지고 다시는 안 돌아와요. 질 것 같으면 카이로가 스스로 써요']]},
  'u33.0':{p:'wK e1,bK e8,bR a3,bB g5,bP:f7 g7 h7',s:[['say','킹만 남으면',600],['put','c4','wR','pop'],['put','f3','wN','pop'],['cap','무작위 기물 2개가 빈칸에 나타나요. 한 판에 1번이에요']]},
  'u33.1':{p:'wK g1,wR e5,wN d6,wB b5,wP:a2 b2 c3 f2 g2 h2,bK g8,bR d8,bP:f7 g7 h7',s:[['say','5수가 아닌 3수 전으로 돌아가요',500],['mv','d6','e4'],['mv','e5','e1'],['mv','e4','d2'],['del',['b5'],'fade'],['cap','사라지는 기물도 1개, 1개, 2개로 줄어요']]},
@@ -415,7 +422,7 @@ function gdBoardHtml(){let c='';for(let y=7;y>=0;y--)for(let x=0;x<8;x++)c+=`<i 
   <div class="gdvn"><p id="gdnow"></p><p class="gdcap" id="gdcap"></p></div>`}
 /* 말 만들기: 누가 무엇을 어떻게 했는지 기물 이름으로 설명 */
 const GDN={e:'불씨 알',T:'백호',f:'빠른 개',w:'사나운 개',K:'킹',Q:'퀸',R:'룩',B:'비숍',N:'나이트',P:'폰',S:'프린세스',U:'천마',E:'드래곤알',A:'앵무새',F:'개구리',H:'섀도우 나이트',O:'바둑돌',V:'EVE',I:'영웅'},GDJ={車:'차',馬:'마',象:'상',士:'사',楚:'왕',卒:'졸',包:'포'};
-const gdNm=k=>k.length==3&&'12'.includes(k[1])?(k[2]=='e'?'엘라':k[2]=='l'?'리스':(k[1]=='1'?'새하얀 ':'검은 ')+({p:'폰',r:'룩',n:'나이트',b:'비숍',q:'퀸'})[k[2]]):k[1]=='C'&&k.length==3?({b:'베이스',i:'이그니스',h:'하이드로',g:'가이아',t:'터빈',d:'움브라',l:'루멘',v:'볼트'})[k[2]]+' 폼 킹':k[0]=='#'?GDJ[k.slice(1)]||k.slice(1):GDN[k.slice(-1)]||'기물';
+const gdNm=k=>k.length==3&&k[1]=='G'?'더스틴':k.length==3&&'12'.includes(k[1])?(k[2]=='e'?'엘라':k[2]=='l'?'리스':(k[1]=='1'?'새하얀 ':'검은 ')+({p:'폰',r:'룩',n:'나이트',b:'비숍',q:'퀸'})[k[2]]):k[1]=='C'&&k.length==3?({b:'베이스',i:'이그니스',h:'하이드로',g:'가이아',t:'터빈',d:'움브라',l:'루멘',v:'볼트'})[k[2]]+' 폼 킹':k[0]=='#'?GDJ[k.slice(1)]||k.slice(1):GDN[k.slice(-1)]||'기물';
 const gdWho=k=>(k[0]=='b'?'상대 ':'내 ')+gdNm(k);
 const gdJo=(w,a,b)=>{const c=w.charCodeAt(w.length-1)-44032,j=c>=0&&c<11172?c%28:0;return w+(a=='으로'?(j&&j!=8?'으로':'로'):j?a:b)};
 function gdGrp(L){const m=new Map;for(const k of L)m.set(gdWho(k),(m.get(gdWho(k))||0)+1);return[...m].map(([n,c])=>n+(c>1?' '+c+'개':'')).join(', ')}
@@ -444,7 +451,7 @@ function gdLive(kind,o,at,alive){const host=document.getElementById('gdc5x');try
   hits.sort((a,z)=>a[0]-z[0]);const big=hits.find(h=>h[1]>=2)||hits[0];return Math.min(2.6,big?big[0]:.6)||.6}catch(e){console.error('설명서 연출',kind,e);if(host)host.innerHTML='';return 0}}
 // 한 장면 재생 (끝나면 잠깐 쉬고 처음부터 반복). 다른 증강을 고르면 run 번호가 바뀌어 멈춤
 async function gdPlay(key,run){const sc=GD_SCENE[key],P=document.getElementById('gdpcs');if(!sc||!P)return;GDV.key=key;
-  const alive=()=>run==GS.run&&P.isConnected,IM=/^[pu]26/.test(key)&&/p3_/.test(API.IM.wT||'')?{...API.IM,wK:'ui/p3_wkta.webp'}:API.IM,at={},el=i=>document.getElementById(i);
+  const alive=()=>run==GS.run&&P.isConnected,IM=/^[pu]26/.test(key)&&/p3_/.test(API.IM.wT||'')?{...API.IM,wK:'ui/p3_wkta.webp'}:/^[pu]34/.test(key)?{...API.IM,wGr:'ui/p3_wdsr.webp',wGs:'ui/p3_wdss.webp',wGn:'ui/p3_wdsn.webp'}:API.IM,at={},el=i=>document.getElementById(i);
   const H=el('gdhl'),F=el('gdfx'),X5=el('gdc5x'),cap=el('gdcap'),now=el('gdnow'),bar=el('gdvp'),tal=el('gdvt'),dead={w:0,b:0};
   const face=(e,k)=>{e.dataset.k=k;e.innerHTML=k[0]=='#'?`<b class="gdtxt">${k.slice(1)}</b>`:`<img src="${IM[k]||''}" alt="">`};
   const img=(k,s,cls='')=>{const e=document.createElement('div');e.className='gdp'+(cls?' gq-'+cls:'');face(e,k);e.style.cssText=gdPos(s);P.appendChild(e);at[s]=e;return e};
@@ -573,7 +580,7 @@ function gdChars(){const L=API.chars();return`<div class="gdw gdcom">
   <div class="gdtalk gdtalk2"><img class="gdmg" src="ui/guide_g.webp" alt="마스터G"><div class="gdsay"><b>마스터G</b><p>누구의 증강이 궁금해요?<br>캐릭터를 눌러 보세요.</p></div></div>
   <div class="gdcg">${L.map(c=>`<button class="${c.lim?'lim':''}" onclick="GUIDE.ch(${c.i})"><img src="${c.f}" alt=""><b>${gdEsc(c.n)}</b></button>`).join('')}</div></div>`}
 function gdChar(){const c=API.chars().find(x=>x.i==GS.ch);if(!c){GS.page='chars';return gdChars()}
-  const L=(API.A[c.i]||[]).concat(c.i==33?API.KAIR[0]:[]),k=Math.min(GS.uk,L.length-1),PV=k<0,ps=API.PASSIVE?.[c.i]||['패시브',''],[nm,line]=PV?ps:L[k]||['',''],tw=!PV&&(API.TWIST[c.i]||[]).includes(k)&&API.TWE[c.i]?.[k];if(!tw)GS.ut='n';
+  const L=(API.A[c.i]||[]).concat(c.i==33?API.KAIR[0]:c.i==34?API.DUSW:[]),k=Math.min(GS.uk,L.length-1),PV=k<0,ps=API.PASSIVE?.[c.i]||['패시브',''],[nm,line]=PV?ps:L[k]||['',''],tw=!PV&&(API.TWIST[c.i]||[]).includes(k)&&API.TWE[c.i]?.[k];if(!tw)GS.ut='n';
   const W=GS.ut=='w',ef=PV?ps[1]:W?API.TWE[c.i][k]:(c.i==33&&k>4?API.KAIR[1][k-5]:API.EFX[c.i]?.[k])||line,key=PV?'p'+c.i:(W?'w':'u')+c.i+'.'+k,has=!!GD_SCENE[key];
   return`<div class="gdw gdcom">
   <div class="gdtop"><button class="gdbk" onclick="GUIDE.open('chars')" aria-label="뒤로">◀</button><img class="gdface" src="${c.f}" alt=""><b>${gdEsc(c.n)}</b><span>${k+2} / ${L.length+1}</span></div>
