@@ -7479,7 +7479,7 @@ const VOTAB={0:{pick:1,win:1,lose:1,once:1,all:['u0','u1','u2','u3','u4'],fx:{ga
 const voDid=new Set,VO_GAP=10000;let voLast=0;
 const voVol=()=>CFG.voVol==null?1:+CFG.voVol,voBuf={};let voNow=null;
 /* 목소리 언어: 일본어 목소리가 있는 캐릭터 번호. 없으면 한국어로 말함. 묶음 파일 voj_<번호>.js 는 필요할 때 한 번만 받음 (voja/pack.py) */
-const VOJA=[6,7,8,9,10,11,18,19,20,23,24,25,26,27,29,31,32,33],voTongue=i=>lgCan()&&voTgSel()=='ja'&&VOJA.includes(+i)?'ja':'ko',voTgSel=()=>CFG.vlang||lgWant(),voTgPick=k=>{cfgSet('vlang',k)};
+const VOJA=[2,3,6,7,8,9,10,11,13,18,19,20,21,23,24,25,26,27,29,31,32,33],voTongue=i=>lgCan()&&voTgSel()=='ja'&&VOJA.includes(+i)?'ja':'ko',voTgSel=()=>CFG.vlang||lgWant(),voTgPick=k=>{cfgSet('vlang',k)};
 /* 한국어도 묶음: 첫 대사(pick)만 ui/vo<번호>_pick.mp3, 나머지는 vok_<번호>.js (voko/pack.py) */
 const voPkIn={},voPkBag=(i,j)=>(j?window.VOPK:window.VOPKO)?.[i],voPkNeed=(i,fn,k)=>{const j=voTongue(i)=='ja';if(!j&&k=='pick'||voPkBag(i,j))return false;const f=(j?'voj_':'vok_')+i,l=voPkIn[f];if(l){l.push(fn);return true}voPkIn[f]=[fn];const s=document.createElement('script'),end=()=>{const q=voPkIn[f];delete voPkIn[f];if(voPkBag(i,j))q.forEach(z=>z())};s.src=f+'.js';s.onload=s.onerror=end;document.head.append(s);return true};
 const voGet=(i,k)=>{const j=voTongue(i)=='ja',n=i+(j?'j':'')+'_'+k;if(!voBuf[n]){const a=new Audio(!j&&k=='pick'?'ui/vo'+n+'.mp3':'data:audio/mpeg;base64,'+voPkBag(i,j)[k]);a.preload='auto';const off=()=>{if(voNow===a&&(a.ended||a.paused))voDuck(0)};for(const e of['ended','pause','error'])a.addEventListener(e,off);voBuf[n]=a}return voBuf[n]};
