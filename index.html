@@ -7452,7 +7452,7 @@ const VOTAB={13:{pick:1,lose:1,fx:{hm_tg:'u0',hm_bty0:'u1',hm_ct0:'u2',hm_asn0:'
 const voDid=new Set,VO_GAP=10000;let voLast=0;
 const voVol=()=>CFG.voVol==null?1:+CFG.voVol,voBuf={};let voNow=null;
 /* 목소리 언어: 일본어 목소리가 있는 캐릭터 번호. 없으면 한국어로 말함 (파일 이름 vo<번호>j_…) */
-const VOJA=[32],voTongue=i=>lgCan()&&voTgSel()=='ja'&&VOJA.includes(+i)?'ja':'ko',voTgSel=()=>CFG.vlang||lgWant(),voTgPick=k=>{cfgSet('vlang',k);voSay(32,'pick')};
+const VOJA=[32,33],voTongue=i=>lgCan()&&voTgSel()=='ja'&&VOJA.includes(+i)?'ja':'ko',voTgSel=()=>CFG.vlang||lgWant(),voTgPick=k=>{cfgSet('vlang',k);voSay(32,'pick')};
 const voGet=(i,k)=>{const n=i+(voTongue(i)=='ja'?'j':'')+'_'+k;if(!voBuf[n]){const a=new Audio('ui/vo'+n+'.mp3');a.preload='auto';const off=()=>{if(voNow===a&&(a.ended||a.paused))voDuck(0)};for(const e of['ended','pause','error'])a.addEventListener(e,off);voBuf[n]=a}return voBuf[n]};
 /* 말하는 동안 효과음은 끄고 브금은 1/3로 줄였다가 끝나면 되돌림 */
 let voDown=0;function voDuck(on,lv=0){if(!on&&!voDown)return;voDown=on;try{if(SFX.o){const g=SFX.o.gain,t=SFX.c.currentTime;g.cancelScheduledValues(t);g.setTargetAtTime(CFG.sfx?(on?.8*lv:.8):0,t,on?.03:.07)}}catch{}try{const b=BGM.audio;if(b&&!b.paused&&BGM.want&&!bgmMuted())bgmFade(b,Math.min(1,.6*CFG.bgmVol)*(on?.33:1),on?120:600)}catch{}}
