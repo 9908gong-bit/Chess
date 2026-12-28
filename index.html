@@ -7680,6 +7680,9 @@ const lgPick=id=>{cfgSet('lang',id);lgSync()};
 function lgRow(){return lgCan()?`<h2>언어</h2><div class="setbox"><div class="setr col"><span>게임 언어</span><div class="row p3sw lgno">${LGLIST.map(([k,n])=>btn(n,`lgPick('${k}')`,0,lgWant()==k?'tsel':'')).join('')}</div></div><div class="setr col"><span>목소리 언어</span><div class="row p3sw lgno">${LGLIST.map(([k,n])=>btn(n,`voTgPick('${k}')`,0,voTgSel()==k?'tsel':'')).join('')}</div></div>${voTgSel()=='ja'?'<p class="c"><small>일본어 목소리가 아직 없는 캐릭터는 한국어로 말해요</small></p>':''}${lgWant()=='ko'?'':'<p class="c"><small>설명서·던전·튜토리얼은 아직 한국어로 나와요</small></p>'}</div>`:''}
 {const z=draw;draw=function(...a){const r=z.apply(this,a);lgSync();return r}}
 if(typeof window!='undefined'){const z=window.confirm.bind(window);window.confirm=t=>z(lgText(String(t)))}
+/* 메뉴에 있을 때 지금 고른 캐릭터를 서버에 한 번 알림 (친구 화면의 얼굴용). 무작위를 골랐으면 그대로 둠 */
+let mchSent='';function mchTell(){if(scr!='menu'||!user||user.beta||!user.tag||rndCh||!owned(mc)||user.mch===mc)return;const k=user.tag+':'+mc;if(mchSent==k)return;mchSent=k;const u=user;api({a:'mainch',ch:mc}).then(r=>{if(r&&r.ok&&user===u)user.mch=mc}).catch(()=>{mchSent=''})}
+{const z=draw;draw=function(...a){const r=z.apply(this,a);mchTell();return r}}
 setInterval(tick,250);
 (async()=>{for(;;){const c=code;if(!c){await sleep(150);continue}try{const r=await api({a:'wait',code:c,since:ver});if(c==code){onRoom(r);if(!r.gone&&r.v==null)await sleep(1000)}}catch{if(c==code){msg='서버에 다시 연결하는 중';draw()}await sleep(1000)}}})();
 if(load('beta')){user=betaUser();token=''}

@@ -106,7 +106,7 @@ async function setup(){
   await q('ALTER TABLE users ADD COLUMN IF NOT EXISTS dly text');
   await q('ALTER TABLE users ADD COLUMN IF NOT EXISTS runes text');
   await q('ALTER TABLE users ADD COLUMN IF NOT EXISTS rune text');
-  await q('ALTER TABLE users ADD COLUMN IF NOT EXISTS dia integer DEFAULT 0');await q('ALTER TABLE users ADD COLUMN IF NOT EXISTS skins text');await q('ALTER TABLE users ADD COLUMN IF NOT EXISTS skinon text');
+  await q('ALTER TABLE users ADD COLUMN IF NOT EXISTS dia integer DEFAULT 0');await q('ALTER TABLE users ADD COLUMN IF NOT EXISTS skins text');await q('ALTER TABLE users ADD COLUMN IF NOT EXISTS skinon text');await q('ALTER TABLE users ADD COLUMN IF NOT EXISTS mainch integer');
   await q('ALTER TABLE users ADD COLUMN IF NOT EXISTS ws integer NOT NULL DEFAULT 0');
   await q('ALTER TABLE users ADD COLUMN IF NOT EXISTS xp integer NOT NULL DEFAULT 0');await q('ALTER TABLE users ADD COLUMN IF NOT EXISTS bio text');await q('ALTER TABLE users ADD COLUMN IF NOT EXISTS avatar text');await q('ALTER TABLE users ADD COLUMN IF NOT EXISTS showcase text'); // 프로필: 경험치·자기소개·얼굴 액자·대표 캐릭터
   await q('CREATE TABLE IF NOT EXISTS friends(a text NOT NULL,b text NOT NULL,st text NOT NULL,at bigint NOT NULL,PRIMARY KEY(a,b))'); // 친구: a→b 신청(req), 서로 친구면 양쪽 ok
@@ -291,10 +291,12 @@ let lidLock=Promise.resolve();const lidRun=f=>{const p=lidLock.then(f,f);lidLock
 /* 비밀번호·아이디가 바뀌었을 때: keep 말고 다른 로그인은 모두 풀기 */
 const dropSess=async(uid,keep)=>{await q('DELETE FROM sessions WHERE uid=$1 AND token<>$2',[uid,keep||'']);for(const[k,c]of cache)if(c.u.id==uid)cache.delete(k)};
 const LID_MS=30*864e5;
-const pub=u=>({id:lidOf(u),lidAt:+u.lid_at||0,tmp:!!u.tmp_pw,hideOn:!!u.hide_on,ctix:u.ch_tix||0,tixNo:TIX_NO,tut:u.tut||0,tutGot:!!u.tut_got,xtal:u.xtal||0,xtalDia:XTAL_DIA,rgRunes:jsonL(u.rgrunes),rgRunePrice:RG_RUNE_PRICE,rgDex:jsonO(u.rgdex),runes:runeList(u),rune:u.rune||'',runePrice:RUNE_PRICE,tag:u.tag||null,daily:dlyBadge(u),nick:u.nick||'',nfree:u.nick_free!==false,ntix:u.nick_tix||0,role:u.role,coins:u.coins,chars:list(u),all:BETA||u.role=='gm',streak:u.streak||0,...pullsv.view(u),banned:u.banned,reason:u.reason,keys:u.keys||0,rel:relMs,dia:u.dia||0,skins:jsonL(u.skins),skinOn:jsonO(u.skinon),skinPrice:Object.fromEntries(Object.entries(SKINS).map(([k,v])=>[k,v.price])),...profOf(u,true)});
+const pub=u=>({mch:u.mainch==null?null:+u.mainch,id:lidOf(u),lidAt:+u.lid_at||0,tmp:!!u.tmp_pw,hideOn:!!u.hide_on,ctix:u.ch_tix||0,tixNo:TIX_NO,tut:u.tut||0,tutGot:!!u.tut_got,xtal:u.xtal||0,xtalDia:XTAL_DIA,rgRunes:jsonL(u.rgrunes),rgRunePrice:RG_RUNE_PRICE,rgDex:jsonO(u.rgdex),runes:runeList(u),rune:u.rune||'',runePrice:RUNE_PRICE,tag:u.tag||null,daily:dlyBadge(u),nick:u.nick||'',nfree:u.nick_free!==false,ntix:u.nick_tix||0,role:u.role,coins:u.coins,chars:list(u),all:BETA||u.role=='gm',streak:u.streak||0,...pullsv.view(u),banned:u.banned,reason:u.reason,keys:u.keys||0,rel:relMs,dia:u.dia||0,skins:jsonL(u.skins),skinOn:jsonO(u.skinon),skinPrice:Object.fromEntries(Object.entries(SKINS).map(([k,v])=>[k,v.price])),...profOf(u,true)});
 // 프로필 (친구에게 보여 주는 정보 포함). mine=true면 내 경험치 숫자까지
+/* 얼굴 액자를 안 고른 사람은 지금 쓰는 캐릭터(장착한 스킨)로, 아직 모르면 라라로 보임 */
+const faceOf=u=>{const i=u.mainch==null?7:+u.mainch,k=jsonO(u.skinon)[i];return k&&SKINS[k]&&SKINS[k].ch===i?k:'c'+i};
 function profOf(u,mine){const r=rkLoad(u),s=seasonNow(),tier=r.s===s&&placed(r)?{label:divLabel(r.div),lp:r.lp||0}:r.s===s?{label:'',place:r.pn||0}:{label:''},L=lvInfo(u.xp);
-  return{lv:L.lv,...(mine?{xpCur:L.cur,xpNeed:L.need}:{}),xpPct:L.need?Math.floor(L.cur/L.need*100):100,bio:String(u.bio||''),avatar:String(u.avatar||''),showcase:jsonL(u.showcase).filter(i=>Number.isInteger(i)).slice(0,5),tier,fr:pullsv.cosOf(u).fr,ti:pullsv.cosOf(u).ti}}
+  return{lv:L.lv,...(mine?{xpCur:L.cur,xpNeed:L.need}:{}),xpPct:L.need?Math.floor(L.cur/L.need*100):100,bio:String(u.bio||''),avatar:String(u.avatar||'')||(mine?'':faceOf(u)),showcase:jsonL(u.showcase).filter(i=>Number.isInteger(i)).slice(0,5),tier,fr:pullsv.cosOf(u).fr,ti:pullsv.cosOf(u).ti}}
 const jsonL=t=>{try{const v=JSON.parse(t||'[]');return Array.isArray(v)?v:[]}catch{return[]}},jsonO=t=>{try{const v=JSON.parse(t||'{}');return v&&typeof v=='object'&&!Array.isArray(v)?v:{}}catch{return{}}};exports.skinOn=u=>jsonO(u.skinon);
 const owns=(u,ch)=>BETA||u.role=='gm'||ch==7||list(u).includes(ch);
 function limited(key,max){const now=Date.now();let t=tries.get(key);if(!t||t.until<now)tries.set(key,t={n:0,until:now+300000});return ++t.n>max}
@@ -598,6 +600,7 @@ exports.handle=async function(m,req,kick){
   if(a=='runeset'){const id=m.id?String(m.id):'';const[u]=await q('SELECT * FROM users WHERE id=$1',[c.u.id]);if(id&&!runeList(u).includes(id)&&u.role!='gm')return{err:'가지고 있지 않은 룬이에요.'};
     await q('UPDATE users SET rune=$2 WHERE id=$1',[c.u.id,id||null]);for(const[k,x]of cache)if(x.u.id==c.u.id)cache.delete(k);return{user:pub((await q('SELECT * FROM users WHERE id=$1',[c.u.id]))[0])}}
   if(a=='rank')return{rank:await rankInfo(c.u.id,rankChN((await q('SELECT * FROM users WHERE id=$1',[c.u.id]))[0]||c.u))};
+  if(a=='mainch'){const i=Number(m.ch),[u]=await q('SELECT * FROM users WHERE id=$1',[c.u.id]);if(!u||!Number.isInteger(i)||i<0||i>99||!owns(u,i))return{ok:0};if(+u.mainch!==i||u.mainch==null){await q('UPDATE users SET mainch=$2 WHERE id=$1',[c.u.id,i]);for(const[k,x]of cache)if(x.u.id==c.u.id)cache.delete(k)}return{ok:1}}
   if(a=='prof'){ // 자기소개·얼굴 액자·대표 캐릭터 저장
     const[u]=await q('SELECT * FROM users WHERE id=$1',[c.u.id]);if(!u)return{err:'계정을 찾지 못했어요.'};const set=[],val=[c.u.id];
     if(m.bio!=null){const b=String(m.bio).replace(/[\r\n\t]+/g,' ').replace(/\s+/g,' ').trim().slice(0,60);if(NICK_BAN.some(w=>b.toLowerCase().includes(w)))return{err:'쓸 수 없는 말이 들어 있어요.'};val.push(b);set.push('bio=$'+val.length)}
