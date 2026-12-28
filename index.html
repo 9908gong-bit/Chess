@@ -2283,6 +2283,8 @@ body.lcp.lc33{background:radial-gradient(ellipse at 80% 10%,#4a3a28,#0000 55%),l
 /* 앱 설치 */
 #appvbx{position:fixed;inset:0;z-index:9000;display:flex;align-items:flex-end;justify-content:center;padding:14px;background:#0c0820b8;animation:apin .2s}@keyframes apin{from{opacity:0}}#appvbx .apc{position:relative;width:100%;max-width:430px;padding:18px 16px 16px;border-radius:22px;background:linear-gradient(165deg,#4a2a7c,#251546 70%);border:2px solid #c8a0ff;color:#fff;box-shadow:0 12px 40px #000a;animation:apup .3s cubic-bezier(.2,1.2,.4,1)}@keyframes apup{from{transform:translateY(60px)}}#appvbx .apx{position:absolute;right:8px;top:8px;width:40px;height:40px;margin:0;padding:0;border:0;border-radius:50%;background:#ffffff1c;color:#fff;font-size:16px;box-shadow:none}#appvbx .aph{display:flex;align-items:center;gap:8px}#appvbx .apg{flex:none;width:108px;height:auto}#appvbx .aps b{color:#ffd98a;font-size:17px}#appvbx .aps p{margin:4px 30px 0 0;font-size:15px;line-height:1.5;text-align:left}#appvbx ol{margin:12px 0 0;padding:12px 12px 12px 32px;border-radius:12px;background:#0003;font-size:15px;line-height:1.7;text-align:left}#appvbx .apb{display:flex;align-items:center;gap:12px;margin-top:14px;padding:10px;border-radius:16px;background:#ffffff18;text-align:left}#appvbx .apb img{width:56px;height:56px;border-radius:15px}#appvbx .apb span{flex:1}#appvbx .apb b{display:block;font-size:18px}#appvbx .apb small{font-size:12.5px;color:#e0d2f8}#appvbx .apgo{margin:0;padding:12px 22px;min-height:46px;border:0;border-radius:13px;background:linear-gradient(#ffe08a,#f0b23a);color:#3a2408;font-size:17px;font-weight:800;box-shadow:0 3px 0 #a8701c}
 .lbside .lbapp img{width:40px!important;height:40px!important;border-radius:10px;margin:0 auto 2px}
+/* 언어: 일본어는 띄어쓰기가 없어 아무 데서나 줄을 바꿔야 함 */
+html[lang=ja] body,html[lang=ja] button,html[lang=ja] input{font-family:Jua,"M PLUS Rounded 1c","Noto Sans JP","Noto Sans CJK JP",sans-serif}html[lang=ja] body *{word-break:normal!important;overflow-wrap:anywhere;line-break:strict}
 /* 31 리벳: 기계 작업장 */
 @keyframes cgin{0%{opacity:0;transform:scale(1.7)}60%{opacity:1;transform:scale(.88)}100%{opacity:1;transform:none}}@keyframes cgout{0%,82%{opacity:1;transform:none}100%{opacity:0;transform:scale(1.15)}}@keyframes cgpush{0%{transform:translate(var(--dx),var(--dy));opacity:1}100%{transform:none;opacity:1}}@keyframes cgspin{to{rotate:360deg}}@keyframes cgpul{50%{opacity:.35}}
 .gmini .cgold{position:absolute;inset:0;width:100%;height:100%;z-index:2}
@@ -6697,7 +6699,7 @@ function nickCopy(){const t=user.nick+(user.tag?'#'+user.tag:'');try{navigator.c
 function setView(){const sw=(k,on)=>`<button class="sw ${on?'on':''}" onclick="cfgSet('${k}',${!on})" aria-pressed="${on}"><i></i></button>`,bgmOn=!bgmMuted();
 return`<h1>⚙ 설정</h1>
 <div class="setme"><b onclick="nkOpen()">${attr(user.nick||user.id)}</b><button class="pfed" onclick="nkOpen()" aria-label="닉네임 변경">✏</button>${user.tag?`<span class="tagn">#${user.tag}</span>`:''}${user.beta?'':btn('복사','nickCopy()',0,'tag')}</div><p class="c"><small>#번호는 바뀌지 않는 내 고유번호예요</small></p>
-${appvShow()?`<h2>앱</h2><div class="setbox"><div class="setr"><span>홈 화면에 앱으로 설치</span>${btn('설치하기','appvOpen()',0,'tag')}</div></div>`:''}
+${lgRow()}${appvShow()?`<h2>앱</h2><div class="setbox"><div class="setr"><span>홈 화면에 앱으로 설치</span>${btn('설치하기','appvOpen()',0,'tag')}</div></div>`:''}
 <h2>소리</h2><div class="setbox"><div class="setr"><span>배경음악</span>${`<button class="sw ${bgmOn?'on':''}" onclick="bgmToggle();draw()" aria-pressed="${bgmOn}"><i></i></button>`}</div>
 <div class="setr"><span>배경음악 크기</span><input type="range" min="0" max="100" value="${Math.round(CFG.bgmVol*100)}" oninput="CFG.bgmVol=this.value/100;save('cfg',JSON.stringify(CFG));cfgApply()" aria-label="배경음악 크기"></div>
 <div class="setr"><span>효과음</span>${sw('sfx',CFG.sfx)}</div><div class="setr"><span>캐릭터 목소리 크기</span><input type="range" min="0" max="100" value="${Math.round(voVol()*100)}" oninput="voSet(this.value)" onchange="voSet(this.value,1)" aria-label="캐릭터 목소리 크기"></div><p class="c"><small>캐릭터 목소리: AI 음성 (elevenlabs.io)</small></p></div>
@@ -7622,6 +7624,33 @@ function appvOpen(){appvShut();const e=document.createElement('div');e.id='appvb
 async function appvGo(){const e=APPV.ev;if(!e)return appvOpen();APPV.ev=null;try{e.prompt();const r=await e.userChoice;if(r.outcome=='accepted')APPV.done=1}catch{}appvShut();draw()}
 /* 판을 시작하면 두 캐릭터 그림을 미리 받아 둠 */
 {const z=setG;let id=null;setG=function(S,...a){if(S&&S.id!==id){id=S.id;for(const c of'wb')for(const u of[CH[S.ch?.[c]]?.i,CH[S.ch?.[c]]?.st])if(u&&u.startsWith('ui/'))new Image().src=u.split('#')[0]}return z(S,...a)}}
+/* 언어: 화면에 그려진 글자를 골라 둔 언어로 바꿔 줌. 언어 추가 = LGLIST 에 한 줄 + lang_xx.js 파일 하나 */
+const LGLIST=[['ko','한국어'],['ja','日本語']],LGHG=/[가-힣]/,LGSKIP='#log,.frnm b,.setme>b,.lbnm>b,.lgno,script,style,textarea';
+let lgCur='ko',lgWait='',lgObs=null,lgRx=null,lgDic=null,lgMemo=new Map(),lgOrg=new WeakMap();
+const lgCan=()=>!!user&&(!!user.beta||user.role=='gm'),lgWant=()=>lgCan()&&LGLIST.some(l=>l[0]==CFG.lang)?CFG.lang:'ko';
+function lgText(src){if(!lgDic||!LGHG.test(src))return src;let o=lgMemo.get(src);if(o!==undefined)return o;
+  const lead=src.match(/^\s*/)[0],tail=src.match(/\s*$/)[0],core=src.trim().replace(/\s+/g,' '),nums=[],key=core.replace(/\d[\d,]*/g,x=>(nums.push(x),'#')),fill=t=>{let i=0;return t.replace(/#/g,()=>nums[i++]??'#')};
+  o=lgDic.d[key];
+  if(o===undefined){const m=/^(백|흑) (.+)$/.exec(key);const w=m&&lgDic.d[m[2]];if(w)o=lgDic.side[m[1]]+(w[0]=='の'?'':' ')+w}
+  if(o===undefined&&!/#/.test(core)){const t=key.replace(lgRx,(x,p,at)=>x.length>1||!LGHG.test(key[at-1]||'')&&!LGHG.test(key[at+1]||'')?lgDic.d[x]:x);if(!LGHG.test(t))o=t}
+  if(o===undefined){const m=/^(백|흑) ([^ !]+)$/.exec(core);if(m)o=lgDic.side[m[1]]+' '+m[2].replace(/\d[\d,]*/g,'#')}
+  o=o===undefined?src:lead+fill(o)+tail;if(lgMemo.size>4000)lgMemo.clear();lgMemo.set(src,o);return o}
+function lgNode(n){if(n.nodeType==3){const v=n.nodeValue;if(!LGHG.test(v)||n.parentElement?.closest(LGSKIP))return;const t=lgText(v);if(t!==v){lgOrg.set(n,[v,t]);n.nodeValue=t}return}
+  if(n.nodeType!=1||n.matches('script,style'))return;
+  const w=document.createTreeWalker(n,4);let c;const a=[];while(c=w.nextNode())a.push(c);a.forEach(lgNode);
+  for(const e of[n,...n.querySelectorAll('[placeholder],[aria-label]')])for(const k of['placeholder','aria-label']){const v=e.getAttribute(k);if(v&&LGHG.test(v)){const t=lgText(v);if(t!==v){const m=lgOrg.get(e)||{};m[k]=[v,t];lgOrg.set(e,m);e.setAttribute(k,t)}}}}
+function lgBack(){const w=document.createTreeWalker(document.body,5);let c;while(c=w.nextNode()){const o=lgOrg.get(c);if(!o)continue;if(c.nodeType==3){if(c.nodeValue===o[1])c.nodeValue=o[0]}else for(const k in o)if(c.getAttribute(k)===o[k][1])c.setAttribute(k,o[k][0])}}
+function lgStop(){if(lgCur=='ko')return;lgObs?.disconnect();lgBack();lgCur='ko';lgDic=null;lgMemo.clear();document.documentElement.lang='ko'}
+function lgStart(id){lgDic=window.LANGDB?.[id];if(!lgDic)return;lgCur=id;lgMemo.clear();
+  lgRx=new RegExp('('+Object.keys(lgDic.d).sort((a,b)=>b.length-a.length).map(k=>k.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('|')+')','g');
+  document.documentElement.lang=id;lgNode(document.body);
+  lgObs=new MutationObserver(l=>{for(const m of l)if(m.type=='childList')m.addedNodes.forEach(lgNode);else lgNode(m.target)});lgObs.observe(document.body,{childList:true,subtree:true,characterData:true})}
+function lgSync(){const w=lgWant();if(w==lgCur)return;if(w=='ko')return lgStop();if(window.LANGDB?.[w]){lgStop();return lgStart(w)}if(lgWait)return;
+  lgWait=w;const s=document.createElement('script');s.src='lang_'+w+'.js';s.onload=()=>{lgWait='';lgSync()};s.onerror=()=>{setTimeout(()=>{lgWait=''},8000);msg='언어 파일을 불러오지 못했어요. 잠시 후 다시 눌러 주세요.';draw()};document.head.append(s)}
+const lgPick=id=>{cfgSet('lang',id);lgSync()};
+function lgRow(){return lgCan()?`<h2>언어</h2><div class="setbox"><div class="setr col"><span>게임 언어</span><div class="row p3sw lgno">${LGLIST.map(([k,n])=>btn(n,`lgPick('${k}')`,0,lgWant()==k?'tsel':'')).join('')}</div></div>${lgWant()=='ko'?'':'<p class="c"><small>설명서·던전·튜토리얼은 아직 한국어로 나와요</small></p>'}</div>`:''}
+{const z=draw;draw=function(...a){const r=z.apply(this,a);lgSync();return r}}
+if(typeof window!='undefined'){const z=window.confirm.bind(window);window.confirm=t=>z(lgText(String(t)))}
 setInterval(tick,250);
 (async()=>{for(;;){const c=code;if(!c){await sleep(150);continue}try{const r=await api({a:'wait',code:c,since:ver});if(c==code){onRoom(r);if(!r.gone&&r.v==null)await sleep(1000)}}catch{if(c==code){msg='서버에 다시 연결하는 중';draw()}await sleep(1000)}}})();
 if(load('beta')){user=betaUser();token=''}
