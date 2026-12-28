@@ -7437,6 +7437,8 @@ function cogStride(tc,img,dx,dy,cap){try{const m=/p3_[wb]cg([bihgtdlv])\.webp/.e
  setTimeout(()=>{img.style.transformOrigin=''},D+30);return D}catch(e){return 0}}
 /* ── 캐릭터 목소리 ── 파일: ui/vo<캐릭터 번호>_<상황>.mp3. 새 캐릭터는 VOTAB에 한 줄 추가
    fx: 연출 이름 → 상황, rare: 다시 나올 때 조용할 확률 (기본 .5), late: 연출 소리를 먼저 들려주고 몇 ms 뒤에 말할지, pick 선택할 때, lose 내가 졌을 때, win 이겼을 때 */
+/* 보스 '별의 창조자'는 아스테리아가 아니므로 말하지 않음 */
+const voAst=k=>x=>G?.boss&&pch(G,G.boss)==10&&(x.c==null||x.c==G.boss)?'':k;
 const VOTAB={0:{pick:1,win:1,lose:1,once:1,all:['u0','u1','u2','u3','u4'],fx:{gamble:'u0',dice:'u1',allin:'u2',deck:'u3',perfect:'u4'}},
  1:{pick:1,win:1,lose:1,once:1,all:['u0','u1','u2','u3','u4'],fx:{ar_bld:'u0',ar_ok:'u1',ar_dsn:'u2',ar_crn:'u3',ar_shd:'u4'}},
  2:{pick:1,win:1,lose:1,once:1,all:['u0','u1','u2','u3','u4'],fx:{kg_fast:'u0',kg_fight:'u1',kg_bribe:'u2',kg_horse:'u3',kg_wed:'u4'}},
@@ -7445,6 +7447,9 @@ const VOTAB={0:{pick:1,win:1,lose:1,once:1,all:['u0','u1','u2','u3','u4'],fx:{ga
  5:{pick:1,win:1,lose:1,once:1,all:['u0','u1','u2','u3','u4'],fx:{fm_farm:'u0',fm_land:'u1',fm_house:'u2',fm_fert:'u3',fm_grow:'u4'}},
  6:{pick:1,win:1,lose:1,once:1,all:['u0','u1','u2','u3','u4'],fx:{pfriend:'u0',pmom:'u1',ptower:'u2',ppony:'u3',proom:'u4'}},
  7:{pick:1,win:1,lose:1,all:['ua','ub','hit','miss'],fx:{bs_lotto:()=>Math.random()<.5?'ua':'ub'},next:{bs_lotto:[2500,x=>x.res?'hit':'miss']}},
+ 8:{pick:1,win:1,lose:1,once:1,all:['u0','u1','u2','u3','u4'],fx:{sl_knight:'u0',sl_army:'u1',sword3:'u2',sl_quick:'u3',dash3:'u3',bind:'u4'}},
+ 9:{pick:1,win:1,lose:1,once:1,all:['u0','u1','u2','u3','u4'],fx:{chain:'u0',trap:'u1',pawn:'u2',heist:'u3',god:'u4'}},
+ 10:{pick:1,win:1,lose:1,once:1,all:['u0','u1','u2','u3','u4'],fx:{as_meteor:voAst('u0'),as_hole:voAst('u1'),as_guard:voAst('u2'),as_zodiac:voAst('u3'),as_sun:voAst('u4')}},
  11:{pick:1,win:1,lose:1,once:1,all:['u0','u1','u2','u3'],fx:{gm_jg:'u0',gm_ch:'u1',gm_bd:'u2',gm_uno:'u3'}},
  12:{pick:1,win:1,lose:1,once:1,all:['u0','u1','u2','u3','u4'],fx:{bglass0:'u0',bdrunk:'u1',btipbox:'u2',bice:'u3',bseat:'u4'}},
  14:{pick:1,win:1,lose:1,once:1,all:['u0','u1','u2','u3','u4'],fx:{wx_rain:'u0',wx_fog:'u1',wx_hail:'u2',wx_ty:'u3',wx_heat:'u4'}},
@@ -7452,6 +7457,7 @@ const VOTAB={0:{pick:1,win:1,lose:1,once:1,all:['u0','u1','u2','u3','u4'],fx:{ga
  31:{pick:1,win:1,lose:1,once:1,all:['i','h','g','t','d','l','v'],fx:{cg_form:x=>x.f,cg_heal:()=>'l'}},
  20:{pick:1,win:1,lose:1,once:1,all:['u0','u1','u2','u3','u4','heal'],late:{sn_heal:700},fx:{sn_p:x=>x.n>2?'u'+x.n:'',sn_drug:()=>'u0',sn_gas:()=>'u1',sn_rotset:()=>'u2',sn_heal:()=>'heal'}},
  21:{pick:1,win:1,lose:1,once:1,all:['on','off','u1','u2','u3','u4','rev'],late:{ev_rev:900},rare:{ev_jam:.8},fx:{ev_p:x=>x.n>2?'u'+x.n:'',ev_jam:x=>x.on?'on':'off',ev_shot:()=>'u1',ev_aim:()=>'u2',ev_rev:()=>'rev'}},
+ 22:{pick:1,win:1,lose:1,once:1,all:['u0','u1','u2','u3','u4'],fx:{rh_wave:'u0',rh_p:x=>x.n==1||x.n==4?'u'+x.n:'',rh_cape:'u2',rh_ret:'u3'}},
  25:{pick:1,win:1,lose:1,once:1,all:['u0','u1','u2','u3','u4'],fx:{lu_order:()=>'u0',lu_cuff:()=>'u1',lu_duel:()=>'u2',lu_ban:()=>'u3',lu_dogs:()=>'u4'}},
  26:{pick:1,win:1,lose:1,once:1,all:['u0','u1','u2','u3','u4','make'],late:{ho_claw:1300,ho_roar:1100},fx:{ho_p:x=>x.n==2||x.n==4?'u'+x.n:'',ho_claw:()=>'u0',ho_roar:()=>'u1',ho_zone:()=>'u3',ho_make:()=>'make'}},
  29:{pick:1,win:1,lose:1,once:1,all:['u0','u1','u2','u3','u4','orb'],late:{cr_bolt:1500},fx:{cr_p:x=>x.n==3?'':'u'+x.n,cr_bolt:()=>'u3',cr_power:()=>'orb'}},
