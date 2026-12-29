@@ -7228,11 +7228,13 @@ const GD_NODIA=[13,14,15]; // 설명서에 다이아 문구를 보이지 않는 
 const rmBusy={},rmWant={};
 /* 패치노트: 새 버전은 맨 앞에 추가. 사용자가 적으라고 한 내용만 넣음. l=[등급,이전,이후] */
 const PNOTES=[{v:'1.0.0',d:'2026.12.26',c:[
+ {n:'사격장이 추가되었어요',l:[]},
  {n:'엄청난 스피드',k:'너프',w:'살아남을 확률',l:[['일반','15%','12%'],['골드','20%','15%']]},
  {n:'반격',k:'너프',w:'반격할 확률',l:[['일반','10%','8%'],['골드','15%','10%']]}]}];
-const pnNew=()=>load('pnseen')!=PNOTES[0].v;
-function pnOpen(){save('pnseen',PNOTES[0].v);go('pnote')}
-function pnView(){return'<h1>패치노트</h1>'+PNOTES.map((p,i)=>`<section class="pnv"><header><b>${p.v}</b><span>${p.d}</span>${i?'':'<em>현재 버전</em>'}</header>${p.c.map(c=>`<div class="pnc"><h3>${c.n}<i class="${c.k=='너프'?'dn':'up'}">${c.k}</i></h3><p>${c.w}</p>${c.l.map(([t,a,b])=>`<div class="pnl${t=='골드'?' g':''}"><span>${t}</span><s>${a}</s><u>→</u><b>${b}</b></div>`).join('')}</div>`).join('')}</section>`).join('')}
+const pnKey=()=>PNOTES[0].v+'/'+PNOTES[0].c.length;
+const pnNew=()=>load('pnseen')!=pnKey();
+function pnOpen(){save('pnseen',pnKey());go('pnote')}
+function pnView(){return'<h1>패치노트</h1>'+PNOTES.map((p,i)=>`<section class="pnv"><header><b>${p.v}</b><span>${p.d}</span>${i?'':'<em>현재 버전</em>'}</header>${p.c.map(c=>`<div class="pnc"><h3>${c.n}${c.k?`<i class="${c.k=='너프'?'dn':'up'}">${c.k}</i>`:''}</h3>${c.w?`<p>${c.w}</p>`:''}${c.l.map(([t,a,b])=>`<div class="pnl${t=='골드'?' g':''}"><span>${t}</span><s>${a}</s><u>→</u><b>${b}</b></div>`).join('')}</div>`).join('')}</section>`).join('')}
 function rmLoad(k,js,css,nm){if(window[k]||rmBusy[k])return;rmBusy[k]=1;const l=document.createElement('link');l.rel='stylesheet';l.href=css;document.head.appendChild(l);const s=document.createElement('script');s.src=js;s.onload=()=>{rmBusy[k]=0;const w=rmWant[k];rmWant[k]=null;if(w)w();else draw()};s.onerror=()=>{rmBusy[k]=0;rmWant[k]=null;errReport(nm+' 방을 불러오지 못함',nm);go('menu');msg=nm+' 화면을 불러오지 못했어요. 잠시 후 다시 눌러 주세요.';draw()};document.head.appendChild(s)}
 const pullLoad=()=>rmLoad('PULL','pull.js','pull.css','뽑기'),shopLoad=()=>{if(!document.querySelector('link[href="pull.css"]')){const l=document.createElement('link');l.rel='stylesheet';l.href='pull.css';document.head.appendChild(l)}rmLoad('SHOP','shop.js','shop.css','상점')};
 function pullOpen(b,back){if(window.PULL)return PULL.open(b,back);rmWant.PULL=()=>PULL.open(b,back);pullLoad();go('pull')}
