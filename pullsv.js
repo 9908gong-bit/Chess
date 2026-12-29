@@ -58,8 +58,8 @@ async function run(X,uid,m){const{q}=X,get=async()=>(await q('SELECT * FROM user
   // 3성 확정 티켓 쓰기: 안 가진 3성 1명 (용사는 S3에 없음)
   if(m.a=='tix3go'){const i=Number(m.c),u=await get();if(!Number.isInteger(i)||T.star(i)!==3||X.relOK&&!X.relOK('char',i))return{err:'고를 수 없는 캐릭터예요.'};if(X.owns(u,i))return{err:'이미 가진 캐릭터예요.'};if(!(u.tix3>0))return{err:'3성 확정 티켓이 없어요.'};
     if(!(await q("UPDATE users SET tix3=tix3-1,chars=$2 WHERE id=$1 AND tix3>=1 AND COALESCE(chars,'')=$3 RETURNING id",[uid,[...X.list(u),i].join(','),u.chars||''])).length)return{err:'잠시 후 다시 눌러 주세요.'};return done()}
-  if(m.a=='milebuy'){const it=String(m.it||''),p=T.MSHOP[it];if(!p)return{err:'없는 상품이에요.'};const u=await get();if((u.mile||0)<p)return{err:'마일리지가 부족해요. '+(p-(u.mile||0))+'이 더 필요해요.'};
-    if(it[0]=='c'){const i=Number(m.c),s=+it[1];if(!Number.isInteger(i)||!(s>=1&&s<=3)||T.star(i)!==s||s==3&&i!==T.now(Date.now()).lim)return{err:'지금은 고를 수 없는 캐릭터예요.'};if(X.owns(u,i))return{err:'이미 가진 캐릭터예요.'};
+  if(m.a=='milebuy'){const it=String(m.it||''),p=it=='c4'?T.S4M[Number(m.c)]:T.MSHOP[it];if(!p)return{err:'없는 상품이에요.'};const u=await get();if((u.mile||0)<p)return{err:'마일리지가 부족해요. '+(p-(u.mile||0))+'이 더 필요해요.'};
+    if(it[0]=='c'){const i=Number(m.c),s=+it[1];if(!Number.isInteger(i)||!(s>=1&&s<=4)||T.star(i)!==s||s==3&&i!==T.now(Date.now()).lim||s==4&&!X.relOK('char',i))return{err:'지금은 고를 수 없는 캐릭터예요.'};if(X.owns(u,i))return{err:'이미 가진 캐릭터예요.'};
       if(!(await q("UPDATE users SET mile=mile-$2,chars=$3 WHERE id=$1 AND mile>=$2 AND COALESCE(chars,'')=$4 RETURNING id",[uid,p,[...X.list(u),i].join(','),u.chars||''])).length)return{err:'잠시 후 다시 눌러 주세요.'};return done()}
     const cap=T.MCAP[it],mm=mcap(u);if(cap&&(mm[it]||0)>=cap)return{err:'이번 달에 살 수 있는 만큼 다 샀어요.'};if(cap)mm[it]=(mm[it]||0)+1;
     const col={tks:'tk_s',tkp:'tk_p',tkl:'tk_l',key:'keys',nick:'nick_tix',t3:'tix3'}[it];

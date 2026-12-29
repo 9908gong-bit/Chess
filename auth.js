@@ -2,9 +2,9 @@
 const crypto=require('crypto'),pullsv=require('./pullsv.js'),dmsv=require('./dmsv.js'),rangemp=require('./rangemp.js'),live=require('./live.js'),pres=require('./pres.js');
 const BETA=process.env.BETA==='on'; // on이면 모든 캐릭터 무료
 // 캐릭터는 뽑기·마일리지·개방권으로만 얻음 (골드 구매 없음). 아래 숫자는 예전 가격이고 지금은 캐릭터 수를 세는 데만 씀
-const PRICE=[1000,900,1000,1200,999,1000,1500,0,3000,5500,0,1350,1806,1700,1800,1900,2000,2100,2200,2300,2400,2500,0,2300,2400,0,0,0,0,0,0,0,0,0,0]; // 34 더스틴 33 카이로 32 엘라 & 리스 31 리벳 30 시온 27 단하 28 현묵 29 청람 · 26 호연: 한정판 뽑기 전용 // 25 루시안: 뽑기 전용 // 24 음유시인 2400골드 // 23 주술사 2300골드 // 22 용사: 던전 20층 클리어 보상 (구매 불가) // 13 청부업자 // 10 별의 창조자(가격 미정), 11 게임마스터, 12 바텐더(1806: '칵테일'이 처음 정의된 해) // 9번 전뢰의 죄수
+const PRICE=[1000,900,1000,1200,999,1000,1500,0,3000,5500,0,1350,1806,1700,1800,1900,2000,2100,2200,2300,2400,2500,0,2300,2400,0,0,0,0,0,0,0,0,0,0,0]; // 35 실비아: 마일리지 상점 600 34 더스틴 33 카이로 32 엘라 & 리스 31 리벳 30 시온 27 단하 28 현묵 29 청람 · 26 호연: 한정판 뽑기 전용 // 25 루시안: 뽑기 전용 // 24 음유시인 2400골드 // 23 주술사 2300골드 // 22 용사: 던전 20층 클리어 보상 (구매 불가) // 13 청부업자 // 10 별의 창조자(가격 미정), 11 게임마스터, 12 바텐더(1806: '칵테일'이 처음 정의된 해) // 9번 전뢰의 죄수
 /* 예약 출시: 날짜(한국 시간 0시)가 되면 자동으로 열려요. 예) char:{17:'2027-04-01'}, rune:{luck:'2027-05-01'}, common:{22:'2027-06-01'} */
-const REL={char:{34:'2026-12-29'}, /* 34 더스틴: 2026-12-29 출시. 사격장도 이 날짜를 따름 (4성이라 뽑기에는 안 나옴) */rune:{},common:{},skin:{s0_ny:'2027-02-01',s12_vd:'2027-02-14',s8_fr:'2026-12-25',s14_xm:'2026-12-25',s16_rd:'2026-12-25'}};
+const REL={char:{34:'2026-12-29',35:'2099-01-01'}, /* 34 더스틴: 2026-12-29 출시. 사격장도 이 날짜를 따름 (4성이라 뽑기에는 안 나옴) */rune:{},common:{},skin:{s0_ny:'2027-02-01',s12_vd:'2027-02-14',s8_fr:'2026-12-25',s14_xm:'2026-12-25',s16_rd:'2026-12-25'}};
 /* 스킨: id:{ch,price(다이아)} */
 const SKINS={s0_ny:{ch:0,price:500},s12_vd:{ch:12,price:500},s8_fr:{ch:8,price:500},s14_xm:{ch:14,price:300},s16_rd:{ch:16,price:300}};
 const relMs=Object.fromEntries(Object.entries(REL).map(([k,o])=>[k,Object.fromEntries(Object.entries(o).map(([i,d])=>[i,Date.parse(d+'T00:00:00+09:00')]))]));
@@ -287,7 +287,7 @@ const rgDexMerge=(old,d)=>{const o={seen:{},kill:{},got:{},...old},ok=k=>/^[a-zA
   for(const[k,v]of Object.entries(d.seen||{}).slice(0,40))if(ok(k)){const f=Math.max(1,Math.min(20,Math.floor(+v||1)));o.seen[k]=o.seen[k]?Math.min(o.seen[k],f):f}
   for(const[k,v]of Object.entries(d.kill||{}).slice(0,40))if(ok(k))o.kill[k]=(o.kill[k]||0)+Math.max(0,Math.min(300,Math.floor(+v||0)));
   for(const k of Object.keys(d.got||{}).slice(0,40))if(ok(k))o.got[k]=1;return o};
-const TIX_NO=[7,8,9,10,22,26,27,28,29,30,31,32,33,34]; // 개방권으로 못 여는 캐릭터: 무료(라라)·한정판·용사
+const TIX_NO=[7,8,9,10,22,26,27,28,29,30,31,32,33,34,35]; // 개방권으로 못 여는 캐릭터: 무료(라라)·한정판·용사
 const lidOf=u=>u.lid||u.id;
 /* 다른 사람이 쓰고 있거나 잠긴 아이디인지 (me: 나 자신은 빼고) */
 const lidTaken=async(id,me)=>id==gmId||(await q('SELECT 1 FROM users WHERE (id=$1 OR lid=$1) AND id<>$2',[id,me])).length>0||(await q('SELECT 1 FROM lid_old WHERE id=$1 AND uid<>$2 AND until>$3',[id,me,Date.now()])).length>0;
