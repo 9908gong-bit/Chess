@@ -355,6 +355,16 @@ Object.assign(GD_SCENE,{
  'u26.2':{p:'wK g1,wT d4,bN f6,bP:e7 h7 a7,bK h8',s:[['mv','d4','f6'],['fx','ho_leap',{f:'d4',i:'f6'}],['hl',['e7','e6','e5','f7','f5','g7','g6','g5'],'g'],['say','백호가 잡으면 주변 1칸을 더 움직일 수 있어요!',700],['clr'],['mv','f6','e7'],['cap','안 움직이고 끝내도 돼요. 킹은 못 잡고, 잡으면서 체크가 되면 바로 차례가 넘어가요']]},
  'u26.3':{p:'wK g1,wN c4,wP:b3 d3,bB f5,bK h8',s:[['hl',['b5','c5','d5','b4','c4','d4','b3','c3','d3'],'g'],['say','3×3 칸을 골라 영역을 펼쳐요',300],['fx','ho_zone',{i:'c4',tn:[['c4','N'],['b3','P'],['d3','P']]}],['par',['to',['c4'],'wT'],['to',['b3'],'wT'],['to',['d3'],'wT']],['say','안에 있던 내 기물이 모두 내 차례 3번 동안 백호가 돼요!',900],['clr'],['cap','영역은 상대 차례 4번 동안 남아요. 안의 내 기물은 증강 효과로 제거되지 않아요'],['new','가장 먼저 들어온 기물','wK g1,wN e2,wT c4,bK h8'],['hl',['b5','c5','d5','b4','c4','d4','b3','c3','d3'],'g'],['mv','e2','c3'],['fx','ho_make',{i:'c3',t:'N'}],['to',['c3'],'wT'],['say','밖에서 처음 들어온 내 기물 1개는 내 차례 9번 동안 백호가 돼요!',900],['cap','상대 차례 10번마다, 최대 4번 쓸 수 있어요']]},
  'u26.4':{p:'wK g1,wP:b4 d4 f4,wN c3,bP:a7 h7,bK h8',s:[['say','고르자마자 백호를 만들 수 있어요',400],['fx','ho_make',{i:'d4',t:'P'}],['to',['d4'],'wT'],['fx','ho_make',{i:'f4',t:'P'}],['to',['f4'],'wT'],['say','한 번에 2마리!',600],['cnt','d6',['6','3','1']],['to',['d4','f4'],'wP'],['cap','앞으로 백호를 만들 때마다 기물 2개를 백호로 만들 수 있어요']]},
+ 'p36':{p:'wK e1,wN b1,wR a1,bK e8,bR d6,bN e6,bP:d5 e5',s:[['say','2×2칸을 지우면 금이 가요',600],['say','상대가 한 번 두고 나면…',500],['del',['d6','e6','d5','e5'],'shot'],['cap','위에 있던 기물은 킹까지 모두 아공간으로 떨어져 구멍 옆 땅에 내려앉아요. 구멍은 2개까지, 내 차례 4번 뒤에 다시 쓸 수 있어요']]},
+ 'u36.0':{p:'wK e1,bK h8,bR c6,bN d6,bB e6,bP:c5 d5 e5,bQ d4',s:[['say','한 번에 3×3칸!',500],['del',['c6','d6','e6','c5','d5','e5','d4'],'shot'],['cap','2×2 대신 3×3칸을 지워요. 내 기물이 있으면 같이 떨어져요']]},
+ 'u36.1':{p:'wK e1,wN d4,bK h8',s:[['say','아공간에서 얼음을 밟으면…',500],['mv','d4','e5'],['cap','원래는 8방향 중 무작위로 1칸 미끄러지지만, 이졸라의 기물은 방향을 직접 골라요']]},
+ 'u36.2':{p:'wK e1,bK h8,bR c5,bP:c4 d5',s:[['say','구멍이 열리면…',500],['del',['c5','c4','d5'],'shot'],['cap','그때마다 아공간의 땅 4칸이 공허로 바뀌어요. 공허를 밟으면 킹도 제거돼요']]},
+ 'u36.3':{p:'wK e1,bK h8,bR d6,bP:f7 g7',s:[['say','아공간에서 나오면서 잡으면',500],['del',['d6'],'shot'],['to','d6','wN'],['say','한 번 더!',400],['mv','d6','f7'],['cap','나온 그 기물만 한 번 더 움직여요. 퀸, 룩, 비숍은 안 되고, 추가로 움직일 때 킹은 못 잡아요']]},
+ 'u36.4':{p:'wK e1,bK h8,bB d5',s:[['say','상대가 아공간에서 머뭇거리면…',700],['del',['d5'],'shot'],['cap','상대 기물은 내 차례 3번이 아니라 2번 안에 나와야 해요. 못 나오면 제거돼요']]},
+ 'u36.5':{p:'wK e1,wN c3,bK e8',s:[['cap','버튼으로 자리를 골라요. 상대가 한 번 두고 나면 구멍이 돼요. 3번째 구멍이 열리면 가장 오래된 구멍이 닫혀요']]},
+ 'u36.6':{p:'wK e1,wN c3,bK e8',s:[['cap','본판과 크기가 같은 다른 판이에요. 들어간 자리와 같은 위치에 나타나요. 본판과 아공간끼리는 서로 공격할 수 없어요']]},
+ 'u36.7':{p:'wK e1,wN c3,bK e8',s:[['cap','공허는 밟으면 제거, 얼음은 무작위로 미끄러져요. 가시는 다음 내 차례 1번을 못 움직이고, 무너지는 땅은 떠나면 공허가 돼요. 소용돌이는 무작위 땅으로 날려 보내요']]},
+ 'u36.8':{p:'wK e1,wN c3,bR c6,bK e8',s:[['cap','본판의 같은 위치로 나와요. 상대 기물이 있으면 잡으면서, 내 기물이 있으면 옆 빈칸으로 나와요. 내 차례 3번 안에 못 나오면 먹혀요. 한 번 나온 기물은 새 구멍이 열려야 다시 들어갈 수 있어요']]},
  'p35':{p:'wYk e1,wYp:a1 b1 c1 d1 f1 g1 h1 a2 b2 c2 d2 e2 f2 g2 h2,bN f3,bK e8,bP:d7 e7 f7',s:[['say','킹과 폰 15개로 시작해요',600],['say','폰은 못 움직여요. 대각선 앞의 상대만 잡아요',500],['mv','g2','f3'],['cap','폰은 승진하지 않아요. 체크와 체크메이트가 없고, 킹만 남아도 지지 않아요. 공용 증강은 받지 않아요']]},
  'u35.0':{p:'wYk e1,wYp:a1 b1 c1 d1 f1 g1 h1 a2 b2 c2 d2 e2 f2 g2 h2,bK e8,bP:d7 e7 f7',s:[['say','달이 뜨면 시작이에요',500],['fx','sv_p',{c:'w'}],['cap','고유 증강은 이 카드 하나예요. 마법 화살과 폰으로 끝까지 싸워요']]},
  'u35.1':{p:'wYk e1,wYp:a2 b2 c2 d2 e2,bN c6,bP:d5 e5,bK e8',s:[['say','자리를 고르고 폰 2개를 희생하면 3×3!',600],['del',['a2','b2'],'shot'],['say','상대에게도 자리가 보여요. 크기가 클수록 늦게 떨어져요',700],['mv','c6','b8'],['del',['d5','e5'],'shot'],['cap','폰 0개는 1×1, 4개는 5×5예요. 1×1은 상대 차례 2번 뒤, 5×5는 6번 뒤에 떨어져요. 떨어진 뒤 내 차례 3번을 쉬면 다시 쏠 수 있어요']]},
@@ -588,7 +598,7 @@ function gdChars(){const L=API.chars();return`<div class="gdw gdcom">
   <div class="gdtalk gdtalk2"><img class="gdmg" src="ui/guide_g.webp" alt="마스터G"><div class="gdsay"><b>마스터G</b><p>누구의 증강이 궁금해요?<br>캐릭터를 눌러 보세요.</p></div></div>
   <div class="gdcg">${L.map(c=>`<button class="${c.lim?'lim':''}" onclick="GUIDE.ch(${c.i})"><img src="${c.f}" alt=""><b>${gdEsc(c.n)}</b></button>`).join('')}</div></div>`}
 function gdChar(){const c=API.chars().find(x=>x.i==GS.ch);if(!c){GS.page='chars';return gdChars()}
-  const L=(API.A[c.i]||[]).concat(c.i==33?API.KAIR[0]:c.i==34?API.DUSW:c.i==35?API.SVIW:[]),k=Math.min(GS.uk,L.length-1),PV=k<0,ps=API.PASSIVE?.[c.i]||['패시브',''],[nm,line]=PV?ps:L[k]||['',''],tw=!PV&&(API.TWIST[c.i]||[]).includes(k)&&API.TWE[c.i]?.[k];if(!tw)GS.ut='n';
+  const L=(API.A[c.i]||[]).concat(c.i==33?API.KAIR[0]:c.i==34?API.DUSW:c.i==35?API.SVIW:c.i==36?API.ISOW:[]),k=Math.min(GS.uk,L.length-1),PV=k<0,ps=API.PASSIVE?.[c.i]||['패시브',''],[nm,line]=PV?ps:L[k]||['',''],tw=!PV&&(API.TWIST[c.i]||[]).includes(k)&&API.TWE[c.i]?.[k];if(!tw)GS.ut='n';
   const W=GS.ut=='w',ef=PV?ps[1]:W?API.TWE[c.i][k]:(c.i==33&&k>4?API.KAIR[1][k-5]:API.EFX[c.i]?.[k])||line,key=PV?'p'+c.i:(W?'w':'u')+c.i+'.'+k,has=!!GD_SCENE[key];
   return`<div class="gdw gdcom">
   <div class="gdtop"><button class="gdbk" onclick="GUIDE.open('chars')" aria-label="뒤로">◀</button><img class="gdface" src="${c.f}" alt=""><b>${gdEsc(c.n)}</b><span>${k+2} / ${L.length+1}</span></div>

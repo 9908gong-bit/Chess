@@ -6,20 +6,20 @@ const fw=s=>tm(s)?1:-1,off=s=>s>1?8:0,row=(s,r)=>tm(s)?r:H-1-r,rk=(s,i)=>tm(s)?Y
 const ALL=[...Array(N).keys()],MID=ALL.filter(i=>Y(i)>=4&&Y(i)<=7),LAND4=[5,6].flatMap(y=>[6,7,8,9].map(x=>at(x,y)));
 const O4=[[1,0],[-1,0],[0,1],[0,-1]],D4=[[1,1],[1,-1],[-1,1],[-1,-1]],A8=[...O4,...D4],kn=(a,b)=>[[a,b],[b,a],[-a,b],[-b,a],[a,-b],[b,-a],[-a,-b],[-b,-a]];
 const VAL={P:1,N:3,B:3,R:5,Q:9,S:5,A:3,E:4,O:1,X:5,M:3,Y:3,C:4,G:2,Z:1,K:60};
-const CHS=[7,0,4,5,6,11],UN={7:5,0:5,4:5,5:5,6:5,11:4};
+const CHS=[7,0,4,5,6,11,36],BCH=[7,0,4,5,6,11],UN={36:5,7:5,0:5,4:5,5:5,6:5,11:4};
 const TG={c19:2,c22:2,c23:2,u03:1};
 /* 난수: 상태 안에 넣어 둠 */
 const R=S=>{S.rng=(S.rng+0x6D2B79F5)|0;let t=Math.imul(S.rng^S.rng>>>15,1|S.rng);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
 const ri=(S,n)=>Math.floor(R(S)*n),mix=(S,a)=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=ri(S,i+1);[a[i],a[j]]=[a[j],a[i]]}return a};
 const has=(S,s,k)=>S.aug[s].includes(k),fx=(S,k,o)=>S.fx.push({k,...o}),find=(S,f)=>{const r=[];for(let i=0;i<N;i++)if(S.b[i]&&f(S.b[i],i))r.push(i);return r};
 const mk=(S,t,s,o,e)=>({t,s,id:++S.pid,o,d:0,...e}),kingAt=(S,s)=>S.b.findIndex(p=>p&&p.t=='K'&&p.s==s);
-const wall=(S,i)=>S.walls.some(w=>w.i==i)||S.land&&LAND4.includes(i),free=(S,i)=>!S.b[i]&&!wall(S,i)&&!S.caps.includes(i);
+const wall=(S,i)=>S.walls.some(w=>w.i==i)||S.land&&LAND4.includes(i),isH=(S,i)=>!!S.iso&&S.iso.h.some(h=>h.includes(i)),free=(S,i)=>!S.b[i]&&!wall(S,i)&&!S.caps.includes(i)&&!isH(S,i);
 const prot=(S,p)=>p.g>S.ply||p.gt>S.tc[p.s];
 const jgt=t=>'XMYCGZO'.includes(t);
 
 function start(seed,ch){const S={v:1,n:0,rng:seed|0,ply:0,turn:0,capL:0,phase:'uniq',b:Array(N).fill(null),pid:0,ch:ch.map(Number),aug:[[],[],[],[]],tc:[0,0,0,0],dead:[0,0,0,0],rv:[0,0,0,0],used:{},xm:[0,0,0,0],walls:[],traps:[],gate:null,land:0,caps:[],capAt:0,r:0,gone:[],offer:null,up:[null,null,null,null],uo:[],wish:[null,null,null,null],last:[null,null,null,null],lm:null,fx:[],win:null,auto:[0,0,0,0],kills:[0,0,0,0]};
  for(let s=0;s<4;s++){'RNBQKBNR'.split('').forEach((t,x)=>{const i=at(off(s)+x,row(s,0));S.b[i]=mk(S,t,s,i)});for(let x=0;x<8;x++){const i=at(off(s)+x,row(s,1));S.b[i]=mk(S,'P',s,i)}
-  const n=UN[S.ch[s]]||0,l=mix(S,[...Array(n).keys()]);S.uo[s]=l.slice(0,S.ch[s]==11?4:3)}S.turn=ri(S,4);S.dir=R(S)<.5?1:3;
+  const n=UN[S.ch[s]]||0,l=mix(S,[...Array(n).keys()]);S.uo[s]=l.slice(0,S.ch[s]==11?4:3)}if(S.ch.includes(36)){const q=Math.round(N/64);S.iso={t:mix(S,[...'v'.repeat(13*q),...'i'.repeat(12*q),...'t'.repeat(7*q),...'r'.repeat(8*q),...'w'.repeat(4*q),...'g'.repeat(20*q)]),b:Array(N).fill(null),h:[],cr:[],g:0,cd:[4,4,4,4]}}S.turn=ri(S,4);S.dir=R(S)<.5?1:3;
  return S}
 
 /* 캡슐이 떨어지고 한 바퀴 동안은 죽은 사람이 있는 팀만 먹을 수 있음 */
@@ -28,7 +28,7 @@ const capLock=(S,s)=>S.caps.length>0&&S.capL>S.ply&&!S.dead[s]&&!S.dead[(s+2)%4]
 function gen(S,f,m){const p=S.b[f],r=[];if(!p)return r;const s=p.s,x=X(f),y=Y(f),d=fw(s),mom=has(S,s,'u61')&&S.tc[s]<=2,def=m&&m.def;
  if(p.t=='E'||S.tc[s]<=(p.st||-1)&&!(m&&m.raw))return r;
  let t=p.t;if(t=='A'){t=S.last[s];if(!t||t=='A'||t=='K')return r}
- const add=(a,b,o)=>{if(!inn(a,b))return false;const j=at(a,b);if(wall(S,j)||S.caps.includes(j)&&capLock(S,s))return false;const q=S.b[j];if(!q){if(o!=2||def)r.push(j);return true}if(tm(q.s)==tm(s)){if(def&&o!=1)r.push(j);return false}if(o!=1&&!prot(S,q)&&!(mom&&q.t=='K'))r.push(j);return false};
+ const add=(a,b,o)=>{if(!inn(a,b))return false;const j=at(a,b);if(isH(S,j)&&!S.b[j]){const z=S.iso.b[j];if(!def&&o!=2&&isoGo(S,p)&&!(z&&tm(z.s)==tm(s)))r.push(j);return false}if(wall(S,j)||S.caps.includes(j)&&capLock(S,s))return false;const q=S.b[j];if(!q){if(o!=2||def)r.push(j);return true}if(tm(q.s)==tm(s)){if(def&&o!=1)r.push(j);return false}if(o!=1&&!prot(S,q)&&!(mom&&q.t=='K'))r.push(j);return false};
  const run=(v,n)=>{for(const[a,b]of v)for(let k=1;k<=n&&add(x+a*k,y+b*k);k++);};
  const un=S.um&&S.um.s==S.turn&&S.um.ply==S.ply&&'KQBRP'.includes(t)&&!p.jg?S.um.n:0;
  if(mom&&!jgt(t))run(A8,RG);
@@ -49,8 +49,8 @@ function gen(S,f,m){const p=S.b[f],r=[];if(!p)return r;const s=p.s,x=X(f),y=Y(f)
  return r}
 /* 이 사람이 움직일 수 있는 기물: 자기 것. 부활했는데 킹뿐이면 아군 것도 (아군 킹 제외) */
 function mine(S,s,p){if(p.s==s)return true;return tm(p.s)==tm(s)&&p.t!='K'&&!!S.rv[s]&&!S.b.some(q=>q&&q.s==s&&q.t!='K'&&q.t!='E')}
-const legal=(S,s,f)=>{const p=S.b[f];return p&&S.turn==s&&S.phase=='play'&&!S.ask&&mine(S,s,p)?gen(S,f):[]};
-const anyMove=(S,s)=>S.b.some((p,f)=>p&&mine(S,s,p)&&gen(S,f).length);
+const legal=(S,s,f)=>{const p=S.b[f];if(!p||S.turn!=s||S.phase!='play'||S.ask||!mine(S,s,p)||S.isx!=null&&S.isx!=f)return[];const l=gen(S,f);return S.isx!=null?l.filter(t=>S.b[t]?.t!='K'):l};
+const anyMove=(S,s)=>S.b.some((p,f)=>p&&mine(S,s,p)&&gen(S,f).length)||!!S.iso&&S.iso.b.some((p,f)=>p&&mine(S,s,p)&&(subGen(S,f).length||isoExit(S,f)>=0));
 
 /* ── 제거 ── by: 잡은 기물 */
 function near(S,i,n,f){return ALL.filter(j=>free(S,j)&&(!f||f(j))).sort((a,b)=>ds(a,i)-ds(b,i)).slice(0,n)}
@@ -65,9 +65,31 @@ function kill(S,i,by,why){const p=S.b[i];if(!p)return;S.b[i]=null;const s=p.s;if
  if(p.t=='P'&&has(S,s,'c16')&&by&&!'KQ'.includes(by.t)&&!by.psn){by.psn=S.ply+8;fx(S,'psn',{i,s})}
  if(p.t=='P'&&has(S,s,'c0')&&why!='boom'){const L=ALL.filter(j=>ds(i,j)<=1&&S.b[j]&&!'KQ'.includes(S.b[j].t)&&S.b[j].s!=(s+2)%4);fx(S,'boom',{i,hit:L,s});L.forEach(j=>kill(S,j,null,'boom'))}}
 
+/* ── 이졸라 (36): 구멍과 아공간 ── 1대1 규칙과 같고, 구멍은 2×2(넓은 구멍 3×3), 내 4번째 차례부터 6번마다. S.iso={t 칸, b 기물, h 구멍들, cr 금, g 연 횟수, cd}. p.ix 남은 내 차례, p.iz 못 움직이는 차례, p.io 나온 때 */
+const ISCD=6,ISLIM=3,N8=i=>A8.map(([a,b])=>[X(i)+a,Y(i)+b]).filter(([a,b])=>inn(a,b)).map(([a,b])=>at(a,b)),isoGo=(S,p)=>!'EO'.includes(p.t)&&(p.io==null||p.io<S.iso.g),isoHs=S=>S.iso?S.iso.h.flat():[];
+function isoBox(S,s,i){const n=has(S,s,'u360')?3:2,o=n-1>>1,x=Math.max(0,Math.min(W-n,X(i)-o)),y=Math.max(0,Math.min(H-n,Y(i)-o)),r=[];for(let a=0;a<n;a++)for(let b=0;b<n;b++)r.push(at(x+b,y+a));return r}
+const isoCd=(S,s)=>S.iso?Math.max(0,S.iso.cd[s]-S.tc[s]):0,isoCutAt=(S,x)=>!x.some(j=>isH(S,j)||wall(S,j)||S.caps.includes(j)||S.iso.cr.some(k=>k.x.includes(j))),isoCutOk=(S,s)=>S.phase=='play'&&S.turn==s&&!S.ask&&S.isx==null&&S.isp==null&&S.ch[s]==36&&!isoCd(S,s);
+const subS=S=>({...S,b:S.iso.b,iso:null,walls:[],land:0,caps:[],gate:null,um:null});
+function subGen(S,f){const p=S.iso.b[f];if(!p||p.iz===S.tc[p.s]||S.dead[p.s])return[];return gen(subS(S),f).filter(t=>!(p.t=='K'&&S.iso.t[t]=='v'))}
+const subKing=(S,s)=>S.iso?S.iso.b.findIndex(p=>p&&p.t=='K'&&p.s==s):-1;
+function isoExit(S,i){const p=S.iso.b[i];if(!p||p.iz===S.tc[p.s]||S.dead[p.s]||isH(S,i)||wall(S,i))return-1;const q=S.b[i];if(!q||q.s!=p.s&&tm(q.s)!=tm(p.s))return q&&(q.t=='K'||prot(S,q)||q.t=='E')?-1:i;return near(S,i,1,j=>ds(i,j)<=2&&!(p.t=='P'&&rk(p.s,j)==H-1))[0]??-1}
+/* 아공간에서 제거: 본판의 제거 규칙을 그대로 씀 */
+function killSub(S,p,i,by,why){const v=S.b[i];S.b[i]=p;delete p.vest;fx(S,why,{i,s:p.s,t:p.t});kill(S,i,by);const n=S.b[i];S.b[i]=v;if(n&&n!==v){const j=near(S,i,1)[0];if(j!=null)S.b[j]=n}}
+const subPut=(S,p,i,own)=>{p.ix=ISLIM+([0,1,2,3].some(z=>tm(z)!=tm(p.s)&&S.ch[z]==36&&has(S,z,'u364'))?-1:0);p.inn=own?S.ply:-1;p.d=Math.max(1,p.d);delete p.iz;S.iso.b[i]=p};
+function isoOpen(S,k){const I=S.iso,x=k.x;I.cr=I.cr.filter(r=>r!==k);I.g++;for(const j of x)I.t[j]='g';I.h.push(x);const hs=isoHs(S),ring=[...new Set(x.flatMap(N8))].filter(j=>!hs.includes(j)),no=mix(S,ring.filter(j=>I.t[j]!='g'));let n=ring.length-no.length;while(n<4&&no.length){I.t[no.pop()]='g';n++}
+ const eat=has(S,k.s,'u362');if(eat)mix(S,ALL.filter(j=>I.t[j]=='g'&&!I.b[j]&&!hs.includes(j)&&!ring.includes(j))).slice(0,8).forEach(j=>I.t[j]='v');const L=x.filter(j=>S.b[j]);fx(S,'isopen',{x,hit:L,s:k.s,eat:eat?1:0});
+ for(const j of L){const p=S.b[j];S.b[j]=null;const m=ALL.filter(z=>!I.b[z]&&I.t[z]=='g'&&!hs.includes(z)).sort((a,b)=>ds(a,j)-ds(b,j)||a-b)[0];subPut(S,p,m!=null&&ds(m,j)<=5?m:j,0)}
+ if(I.h.length>2){const o=I.h.shift();fx(S,'isshut',{x:o})}}
+function subStep(S,i,n=0){const I=S.iso;for(;n<9;n++){const p=I.b[i];if(!p)return false;const t=I.t[i];
+ if(t=='v'){I.b[i]=null;killSub(S,p,i,null,'isvoid');return false}
+ if(t=='t'){p.iz=S.tc[p.s]+1;p.ix++;fx(S,'isthorn',{i,s:p.s});return false}
+ if(t=='w'){const L=mix(S,ALL.filter(j=>I.t[j]=='g'&&!I.b[j]));if(!L.length)return false;I.b[i]=null;I.b[L[0]]=p;fx(S,'iswhirl',{i,to:L[0],s:p.s});return false}
+ if(t!='i')return false;const L=N8(i).filter(j=>!I.b[j]);if(!L.length)return false;if(has(S,p.s,'u361')){S.isp={i,n,s:S.turn};return true}const j=L[ri(S,L.length)];I.b[i]=null;I.b[j]=p;fx(S,'isice',{i,to:j,s:p.s});i=j}return false}
+
 /* ── 한 수 ── */
 const stopAt=(S,f,t)=>{const p=S.b[f],a=X(t)-X(f),b=Y(t)-Y(f);if(a&&b&&Math.abs(a)!=Math.abs(b))return f;const j=t-Math.sign(b)*W-Math.sign(a);return j!=f&&free(S,j)?j:f};
 function doMove(S,s,f,t){const p=S.b[f],q=S.b[t],o=p.s;S.lm={f,t,s};
+ if(isH(S,t)&&!q){const z=S.iso.b[t];S.b[f]=null;fx(S,'isin',{f,i:t,s:o});if(z){S.iso.b[t]=null;killSub(S,z,t,p,'ishit')}subPut(S,p,t,1);if(p.t!='A')S.last[o]=p.t;return -1}
  if(p.t=='K'&&!p.jg&&!p.d&&f==p.o&&!q&&Math.abs(t-f)==2&&Y(f)==Y(t)&&!(S.um&&S.um.ply==S.ply)&&!(has(S,o,'u61')&&S.tc[o]<=2)&&!has(S,o,'c7')){const e=t>f?f+3:f-4,c=S.b[e];if(c&&c.t=='R'&&!c.d&&c.s==o){S.b[e]=null;S.b[t+(t>f?-1:1)]=c;c.d=1}}
  if(p.t!='A')S.last[o]=p.t=='E'?S.last[o]:p.t;
  if(q){if(p.t=='K'&&has(S,o,'c18')&&(X(f)==X(t)||Y(f)==Y(t))&&ds(f,t)>(has(S,o,'c7')?2:1)){fx(S,'snipe',{f,t,s:o});p.d++;if(q.vest){delete q.vest;fx(S,'block',{i:t,s:q.s})}else kill(S,t,p);return f}
@@ -88,18 +110,18 @@ function arrive(S,s,i){if(i<0||!S.b[i])return;let p=S.b[i];const o=p.s;
  if(p.tr&&rk(o,i)>=H-3){delete p.tr;const L=mix(S,ALL.filter(j=>ds(i,j)==1&&free(S,j)&&rk(o,j)<H-1)).slice(0,2);L.forEach(j=>S.b[j]=mk(S,'P',o,j,{d:1}));fx(S,'troy',{i,to:L,s:o,go:1})}
  if(S.caps.includes(i)&&p.t!='O'){S.caps=S.caps.filter(j=>j!=i);const a=(s+2)%4;if(S.dead[a]&&!S.dead[s]){const L=sacs(S,s);if(L.length){S.ask={k:'sac',s};fx(S,'capget',{i,s})}else{fx(S,'capget',{i,s});revive(S,s,null)}}else{fx(S,'capno',{i,s});recap(S)}}}
 const sacs=(S,s)=>find(S,p=>p.s==s&&p.t!='K'&&p.t!='E'),recap=S=>{if(S.phase=='end')return;if(!S.dead.some(Boolean)){S.caps=[];S.capAt=0}else if(!S.caps.length&&!S.capAt)S.capAt=S.ply+CAPT};
-function revive(S,s,i){const a=(s+2)%4;let j=i;if(i!=null){const p=S.b[i];S.b[i]=null;fx(S,'sac',{i,s,t:p.t})}else j=near(S,kingAt(S,s),1)[0];if(j==null)return;
+function revive(S,s,i){const a=(s+2)%4;let j=i;if(i!=null){const p=S.b[i];S.b[i]=null;fx(S,'sac',{i,s,t:p.t})}else{const k=kingAt(S,s),z=subKing(S,s);j=near(S,k>=0?k:z>=0?z:at(off(s)+4,row(s,0)),1)[0]}if(j==null)return;
  S.b[j]=mk(S,'K',a,at(off(a)+4,row(a,0)),{d:1,gt:S.tc[a]+1});S.dead[a]=0;S.rv[a]=1;for(const p of S.b)if(p&&p.s==a&&p.t!='K')delete p.st;fx(S,'revive',{i:j,s:a});recap(S)}
 function goCap(S){if(!S.b.some(p=>p&&p.t=='O'))return;const L=find(S,(q,i)=>q.t!='K'&&!prot(S,q)&&O4.map(([a,b])=>[X(i)+a,Y(i)+b]).filter(([a,b])=>inn(a,b)).every(([a,b])=>{const n=S.b[at(a,b)];return n&&n.t=='O'&&tm(n.s)!=tm(q.s)}));if(L.length){fx(S,'surround',{hit:L});L.forEach(i=>kill(S,i,null))}}
 function perfect(S,s){if(!has(S,s,'u04')||S.used['u04'+s])return;for(const[a,b]of[[1,0],[0,1],[1,1],[1,-1]])for(const i of ALL){const L=[0,1,2,3].map(k=>[X(i)+a*k,Y(i)+b*k]);if(!L.every(([x,y])=>inn(x,y)&&S.b[at(x,y)]?.s==s&&S.b[at(x,y)].d>=2))continue;const T=find(S,q=>tm(q.s)!=tm(s)&&q.t=='P'&&!prot(S,q));if(!T.length)return;S.used['u04'+s]=1;fx(S,'perfect',{c:L.map(([x,y])=>at(x,y)),hit:T,s});T.forEach(j=>kill(S,j,null));return}}
 
 /* ── 차례 ── */
-function finish(S,s){if(S.phase=='end'||S.ask)return;goCap(S);perfect(S,s);if(S.phase=='end')return;
+function finish(S,s){if(S.phase=='end'||S.ask||S.isp)return;S.isx=null;goCap(S);perfect(S,s);if(S.phase=='end')return;
  if(!S.dead[s]&&S.xm[s]>0){S.xm[s]--;if(anyMove(S,s)){fx(S,'again',{s});S.um=null;return}}
  if(!S.dead[s]&&S.ch[s]==0&&!S.jack&&R(S)<.07&&anyMove(S,s)){S.jack=1;fx(S,'jackpot',{s});S.um=null;return}
  const T=S.trol;if(T&&T.s==s&&S.tc[s]>=T.tc){S.trol=null;const L=find(S,q=>tm(q.s)!=tm(s)&&!prot(S,q)&&!S.dead[q.s]);if(L.length&&!S.dead[s]){const i=L[ri(S,L.length)];S.ask={k:'trol',s:S.b[i].s,by:s,id:S.b[i].id};fx(S,'trolley',{i,s});return}}
  next(S)}
-function next(S,dep=0){S.jack=0;S.um=null;S.ply++;let t=S.turn;do t=(t+S.dir)%4;while(S.dead[t]);S.turn=t;tick(S);if(S.phase=='end')return;
+function next(S,dep=0){S.jack=0;S.um=null;S.isx=null;S.isp=null;if(S.iso)for(let i=0;i<N;i++){const p=S.iso.b[i];if(p&&p.s==S.turn&&!S.dead[p.s]&&p.inn!==S.ply&&--p.ix<=0){S.iso.b[i]=null;killSub(S,p,i,null,'islate');if(S.phase=='end')return}}S.ply++;let t=S.turn;do t=(t+S.dir)%4;while(S.dead[t]);S.turn=t;tick(S);if(S.phase=='end')return;
  if(S.ply>=MAXP){const v=[0,1].map(k=>S.b.reduce((n,p)=>n+(p&&tm(p.s)==k?p.t=='K'?20:VAL[p.t]:0),0));S.phase='end';S.win=v[0]==v[1]?2:v[0]>v[1]?0:1;fx(S,'end',{w:S.win,lim:1});return}
  while(S.dead[S.turn])S.turn=(S.turn+S.dir)%4;
  if(S.r<3&&S.ply>=PICKS[S.r]){offer(S);return}turnOn(S,dep)}
@@ -115,7 +137,7 @@ function uno(S,s){let miss=0;for(let n=0;n<8;n++){const v=ri(S,96),k=v>=88?{col:
   if(k.v=='R'){const m=S.used['lm'+s];if(m&&S.b[m.t]&&S.b[m.t].id==m.id&&free(S,m.f)&&S.b[m.t].t!='P'){hop(S,m.t,m.f);fx(S,'undo',{i:m.t,to:m.f,s})}}
   const q=k.v=='+2'&&R(S)<.25?2:k.v=='+4'&&R(S)<.25?4:0;if(q){const T=mix(S,find(S,p=>tm(p.s)!=tm(s)&&p.t!='K'&&!prot(S,p))).slice(0,q);fx(S,'unohit',{hit:T,s});T.forEach(i=>kill(S,i,null))}
   return false}return false}
-function tick(S){const P=S.ply;for(let k=S.walls.length;k--;)if(S.walls[k].un<=P){fx(S,'wallend',{i:S.walls[k].i});S.walls.splice(k,1)}
+function tick(S){const P=S.ply;if(S.iso)for(const k of S.iso.cr.slice())if(P>=k.at)isoOpen(S,k);for(let k=S.walls.length;k--;)if(S.walls[k].un<=P){fx(S,'wallend',{i:S.walls[k].i});S.walls.splice(k,1)}
  for(let i=0;i<N;i++){const p=S.b[i];if(!p)continue;if(p.psn&&p.psn<=P){delete p.psn;fx(S,'psnend',{i});kill(S,i,null);continue}
   if(p.t=='E'&&P>=p.at){S.b[i]=null;const L=mix(S,find(S,q=>tm(q.s)!=tm(p.s)&&q.t!='K'&&!prot(S,q))).slice(0,5);fx(S,'dragon',{i,hit:L,s:p.s});L.forEach(j=>kill(S,j,null))}}
  for(let s=0;s<4;s++)if(S.ch[s]==5&&!S.dead[s]&&P%30==0){const L=find(S,(p,i)=>p.s==s&&p.t=='P'&&inn(X(i),Y(i)+fw(s))&&free(S,i+fw(s)*W));if(L.length){const i=L[ri(S,L.length)],j=i+fw(s)*W;hop(S,i,j);S.b[j].d++;fx(S,'grow',{i,to:j,s});if(rk(s,j)==H-1&&!S.b[j].np)S.b[j].t='Q'}}
@@ -183,6 +205,12 @@ function act(S,s,a){if(!Array.isArray(a)||S.phase=='end')return false;const k=a[
  if(k=='ai'){if(!has(S,s,'u41')||S.dead[s])return false;S.fx=[];S.auto[s]=S.auto[s]?0:1;S.n++;return true}
  if(S.ask){if(S.ask.s!=s)return false;if(S.ask.k=='sac'&&k=='sac'){if(!sacs(S,s).includes(a[1]))return false;S.fx=[];S.ask=null;revive(S,s,a[1]);S.n++;finish(S,S.turn);return true}
   if(S.ask.k=='trol'&&k=='tr'&&(a[1]==1||a[1]==2)){S.fx=[];const q=S.ask,i=S.b.findIndex(p=>p&&p.id==q.id);S.ask=null;if(a[1]==2&&i>=0){fx(S,'train',{hit:[i],s:q.by,n:2});kill(S,i,null)}else{const L=z=>mix(S,find(S,p=>p.s==z&&!'KE'.includes(p.t))).slice(0,3),T=[...L(q.by),...L(s)];fx(S,'train',{hit:T,s:q.by,n:1});T.forEach(j=>kill(S,j,null))}S.n++;if(S.phase!='end')next(S);return true}return false}
+ if(S.phase=='play'&&S.turn==s&&S.iso&&!S.ask){const I=S.iso,f=a[1]|0,end=()=>{S.n++;finish(S,s);return true};
+  if(S.isp){if(k!='id'||!N8(S.isp.i).includes(f)||I.b[f])return false;S.fx=[];const u=S.isp,p=I.b[u.i];S.isp=null;I.b[u.i]=null;I.b[f]=p;fx(S,'isice',{i:u.i,to:f,s:p.s});if(subStep(S,f,u.n+1)){S.n++;return true}return end()}
+  if(k=='is'){if(S.isx==null)return false;S.fx=[];return end()}
+  if(S.isx==null){if(k=='ic'){if(!isoCutOk(S,s)||!(f>=0&&f<N))return false;const x=isoBox(S,s,f);if(!isoCutAt(S,x))return false;S.fx=[];I.cr.push({x,s,at:S.ply+S.dead.filter(d=>!d).length});I.cd[s]=S.tc[s]+ISCD+1;S.lm=S.lm||{f,t:f,s};fx(S,'iscut',{x,i:x[0],s});return end()}
+   if(k=='im'){const t=a[2]|0,p=I.b[f];if(!p||!mine(S,s,p)||!subGen(S,f).includes(t))return false;S.fx=[];if(S.used['h'+s])S.used['h'+s]--;const q=I.b[t],br=I.t[f]=='r';I.b[f]=null;I.b[t]=p;p.d++;if(br)I.t[f]='v';fx(S,'isgo',{i:f,to:t,s:p.s,br:br?1:0});if(q)killSub(S,q,t,p,'ishit');if(S.phase!='end'&&subStep(S,t)){S.n++;return true}return end()}
+   if(k=='io'){const p=I.b[f];if(!p||!mine(S,s,p))return false;const e=isoExit(S,f);if(e<0)return false;S.fx=[];const q=S.b[e];S.lm={f,t:e,s};if(q){if(q.vest){delete q.vest;fx(S,'block',{i:e,s:q.s});return end()}kill(S,e,p);if(S.b[e]||S.phase=='end')return end()}I.b[f]=null;if(I.t[f]=='r')I.t[f]='v';delete p.ix;delete p.iz;delete p.inn;p.io=I.g;S.b[e]=p;fx(S,'isout',{i:e,s:p.s,x:q?1:0});arrive(S,s,e);if(q&&S.b[e]===p&&!S.ask&&has(S,p.s,'u363')&&!'QRB'.includes(p.t)&&S.phase!='end'){S.isx=e;if(legal(S,s,e).length){fx(S,'isamb',{i:e,s:p.s});S.n++;return true}S.isx=null}return end()}}else if(k!='m'&&k!='ai')return false}
  if(k=='m'){const f=a[1]|0,t=a[2]|0;if(!legal(S,s,f).includes(t))return false;S.fx=[];const id=S.b[f].id;if(S.used['h'+s])S.used['h'+s]--;const j=doMove(S,s,f,t);S.used['lm'+s]={f,t:j,id};if(S.phase!='end')arrive(S,s,j);S.n++;finish(S,s);return true}
  return false}
 
@@ -193,7 +221,7 @@ function waiting(S){if(S.phase=='end')return[];if(S.ask)return[S.ask.s];if(S.pha
 const vOf=(p)=>p.t=='P'?1:VAL[p.t]||3;
 function threat(S,t){const m=new Map();for(let f=0;f<N;f++){const p=S.b[f];if(!p||tm(p.s)!=t||S.dead[p.s])continue;const v=vOf(p);for(const j of gen(S,f)){const o=m.get(j);if(o==null||v<o)m.set(j,v)}}return m}
 function guard(S,t){const m=new Set();for(let f=0;f<N;f++){const p=S.b[f];if(p&&tm(p.s)==t&&!S.dead[p.s])for(const j of gen(S,f,{def:1}))if(S.b[j]&&tm(S.b[j].s)==t)m.add(j)}return m}
-function score(S,s,f,t,lv){const p=S.b[f],q=S.b[t],T=tm(s);let v=0;if(q){v+=q.t=='K'?S.dead[(q.s+2)%4]?9000:has(S,q.s,'c1')&&!S.used['c1'+q.s]?25:600:S.dead[q.s]?vOf(q)*.55:vOf(q);if(q.t=='E')v+=7;if(q.vest)v=.4}
+function score(S,s,f,t,lv){const p=S.b[f],q=S.b[t],T=tm(s);let v=0;if(isH(S,t)&&!q){const z=S.iso.b[t];return(z?z.t=='K'?500:vOf(z):-.6)-(p.t=='K'&&!threat(S,1-T).has(f)?6:0)}if(S.iso)for(const k of S.iso.cr){const w=p.t=='K'?9:vOf(p)*.35;if(k.x.includes(f))v+=w;if(k.x.includes(t))v-=w}if(q){v+=q.t=='K'?S.dead[(q.s+2)%4]?9000:has(S,q.s,'c1')&&!S.used['c1'+q.s]?25:600:S.dead[q.s]?vOf(q)*.55:vOf(q);if(q.t=='E')v+=7;if(q.vest)v=.4}
  if(S.caps.includes(t)&&p.t!='O')v+=S.dead[(s+2)%4]?30:S.dead.some(Boolean)?9:0;else if(S.caps.length&&p.t!='P'){const d0=Math.min(...S.caps.map(c=>ds(f,c))),d1=Math.min(...S.caps.map(c=>ds(t,c)));v+=(d0-d1)*(S.dead[(s+2)%4]?.5:.12)}
  const b=S.b;S.b=b.slice();const snp=q&&p.t=='K'&&ds(f,t)>2;if(snp)S.b[t]=null;else if(!(q&&q.vest)){S.b[t]={...p,d:p.d+1};S.b[f]=null}
  const E=threat(S,1-T),D=guard(S,T);let worst=0,sum=0;for(const[j,a]of E){const r=S.b[j];if(!r||tm(r.s)!=T)continue;let l;if(r.t=='K')l=S.dead[(r.s+2)%4]?2500:r.s==s?420:260;else{l=vOf(r);if(D.has(j))l-=a;if(S.dead[r.s])l*=.5;if(r.s!=s)l*=.7}if(l>worst)worst=l;if(l>0)sum+=Math.min(l,9)}v-=worst*.9+sum*.05;
@@ -205,11 +233,18 @@ function best(S,s,lv,rnd=Math.random){const L=[];S.b.forEach((p,f)=>{if(p&&mine(
  let C=L;if(L.length>90){const st=new Set;C=L.filter(([f,t])=>S.b[t]||S.caps.includes(t)||S.b[f].t!='O'||rnd()<.06);if(C.length>150){const cp=C.filter(([,t])=>S.b[t]||S.caps.includes(t)),r=C.filter(([,t])=>!(S.b[t]||S.caps.includes(t))).sort(()=>rnd()-.5).slice(0,130);C=cp.concat(r)}}
  let o=null,bv=-1e9;const nz=[2.6,.7,.12][lv];for(const[f,t]of C){const v=score(S,s,f,t,lv)+rnd()*nz;if(v>bv){bv=v;o=[f,t]}}return o}
 const CV={0:3,1:9,2:5,3:7,4:1,5:3,6:4,7:3,8:5,9:0,10:6,11:8,12:3,13:0,14:0,15:0,16:5,17:3,18:7,19:2,20:5,21:4,22:3,23:2,24:4,25:7,26:4};
-function bot(S,s,lv=1,rnd=Math.random){if(S.ask&&S.ask.s==s){if(S.ask.k=='sac'){const E=threat(S,1-tm(s)),L=sacs(S,s).map(i=>[vOf(S.b[i])+(E.has(i)?8:0)-(6-rk(s,i))*.2+rnd()*.3,i]).sort((a,b)=>a[0]-b[0]);return['sac',L[0][1]]}const i=S.b.findIndex(p=>p&&p.id==S.ask.id);return['tr',i>=0&&S.b[i].t!='K'&&vOf(S.b[i])<8?2:1]}
+function isoBot(S,s,rnd){const I=S.iso,c=s;if(S.isp){const L=N8(S.isp.i).filter(j=>!I.b[j]),v=j=>({g:3,r:2,i:1,t:0,w:.5,v:-9}[I.t[j]])+rnd()*.4;L.sort((a,b)=>v(b)-v(a));return['id',L[0]]}
+ if(S.isx!=null){const E=threat(S,1-tm(s)),L=legal(S,s,S.isx).map(t=>[(S.b[t]?vOf(S.b[t]):0)-(E.has(t)?2.5:0)+rnd()*.3,t]).sort((a,b)=>b[0]-a[0]);return L.length&&L[0][0]>-1?['m',S.isx,L[0][1]]:['is']}
+ const E=threat(S,1-tm(s)),D=S.iso.b.some(p=>p&&mine(S,s,p))?threat(subS(S),1-tm(s)):new Map(),L=[];I.b.forEach((p,i)=>{if(!p||!mine(S,s,p)||S.dead[p.s])return;const w=p.t=='K'?60:vOf(p),e=isoExit(S,i),sl=p.ix-(e>=0?1:2);if(e>=0){const q=S.b[e];L.push([(q?vOf(q)*1.1:0)+(sl<=0?w:sl==1?w*.55:w*.2)-(E.has(e)?w*(p.t=='K'?sl<=0?.35:1.3:.75):0)+(D.has(i)?w*.6:0),['io',i]])}
+  for(const t of subGen(S,i)){const q=I.b[t],k=I.t[t],h={...S,iso:{...I,b:I.b.slice()}};h.iso.b[t]=p;h.iso.b[i]=null;const xc=k!='i'&&k!='w'&&k!='t'?isoExit(h,t):-1,ex=xc>=0,xb=ex&&E.has(xc)?p.t=='K'?.3:.5:1,cr=e>=0&&E.has(e);L.push([(q?q.t=='K'?500:vOf(q):0)+{g:0,r:-.1,i:-.3*w,t:-.25*w,w:-.15*w,v:-9*w}[k]+(ex&&p.ix>1?(e>=0?cr&&xb==1&&sl>0?w*.6:-.2:(sl<=0?w*.92:w*.5)*xb):0)-(D.has(t)?w*.5:0),['im',i,t]])}});
+ L.sort((a,b)=>b[0]-a[0]);let mc=.85;if(L.length){S.b.forEach((p,f)=>{if(p&&mine(S,s,p))for(const t of gen(S,f)){const q=S.b[t];if(q){const v=(q.t=='K'?400:vOf(q))-(E.has(t)?vOf(p):0);if(v>mc)mc=v}}});const k=kingAt(S,s);if(k>=0&&E.has(k))mc=Math.max(mc,30);if(L[0][0]>=mc)return L[0][1]}
+ if(isoCutOk(S,s)&&!(kingAt(S,s)>=0&&E.has(kingAt(S,s)))){let b=null,bv=5;const seen=new Set;for(let i=0;i<N;i++){const x=isoBox(S,s,i);if(seen.has(x[0]))continue;seen.add(x[0]);if(!isoCutAt(S,x))continue;let v=0,m=0;for(const j of x){const q=S.b[j];if(!q||q.t=='E')continue;const w=q.t=='K'?8:vOf(q);if(tm(q.s)==tm(s))v-=w*(q.t=='K'?1.7:.9);else{v+=w*(S.dead[q.s]?.2:1);m=Math.max(m,w)}}v+=rnd()*.8-m*.4;if(v>bv){bv=v;b=i}}if(b!=null)return['ic',b]}
+ return L.length&&!S.b.some((p,f)=>p&&mine(S,s,p)&&gen(S,f).length)?L[0][1]:null}
+function bot(S,s,lv=1,rnd=Math.random){if(S.iso&&S.phase=='play'&&S.turn==s&&!S.ask){const a=isoBot(S,s,rnd);if(a)return a}if(S.ask&&S.ask.s==s){if(S.ask.k=='sac'){const E=threat(S,1-tm(s)),L=sacs(S,s).map(i=>[vOf(S.b[i])+(E.has(i)?8:0)-(6-rk(s,i))*.2+rnd()*.3,i]).sort((a,b)=>a[0]-b[0]);return['sac',L[0][1]]}const i=S.b.findIndex(p=>p&&p.id==S.ask.id);return['tr',i>=0&&S.b[i].t!='K'&&vOf(S.b[i])<8?2:1]}
  if(S.phase=='uniq'&&S.up[s]==null){const l=S.uo[s].filter(k=>!(k==1&&S.ch[s]==4)&&!(k==0&&S.ch[s]==7)),k=l[Math.floor(rnd()*l.length)]??S.uo[s][0];return['u',k]}
  if(S.phase=='pick'&&canPick(S,s)){const o=S.offer[tm(s)],tk=S.up[(s+2)%4]?.[0],w=S.wish[(s+2)%4],L=[0,1,2].filter(z=>z!==tk).map(z=>[CV[o[z]]+rnd()*(lv?1.5:5)-(z===w?20:0),z]).sort((a,b)=>b[0]-a[0]);return['c',L[0][1]]}
- if(S.phase=='play'&&S.turn==s&&!S.ask){const m=best(S,s,lv,rnd);return m?['m',m[0],m[1]]:null}return null}
-const inCheck=(S,s)=>{const k=kingAt(S,s);return k>=0&&threat(S,1-tm(s)).has(k)};
-const E={W,H,N,RG,CAPT,PICKS,CHS,VAL,TG,LAND4,MID,tm,X,Y,at,ds,fw,off,rk,start,gen,legal,mine,act,waiting,bot,best,canPick,picker,first,need,spotOK,sacs,capLock,inCheck,threat,kingAt,has,prot,wall,free,anyMove};
+ if(S.phase=='play'&&S.turn==s&&!S.ask){const m=best(S,s,lv,rnd);return m?['m',m[0],m[1]]:isoCutOk(S,s)?['ic',(b=>b<0?100:b)(ALL.findIndex(i=>isoCutAt(S,isoBox(S,s,i))))]:null}return null}
+const inCheck=(S,s)=>{const z=subKing(S,s);if(z>=0)return threat(subS(S),1-tm(s)).has(z);const k=kingAt(S,s);return k>=0&&threat(S,1-tm(s)).has(k)};
+const E={isH,isoHs,isoBox,isoCd,isoCutAt,isoCutOk,subGen,isoExit,subKing,N8,BCH,W,H,N,RG,CAPT,PICKS,CHS,VAL,TG,LAND4,MID,tm,X,Y,at,ds,fw,off,rk,start,gen,legal,mine,act,waiting,bot,best,canPick,picker,first,need,spotOK,sacs,capLock,inCheck,threat,kingAt,has,prot,wall,free,anyMove};
 if(typeof module!='undefined'&&module.exports)module.exports=E;else root.DUOENG=E;
 })(typeof window!='undefined'?window:globalThis);
