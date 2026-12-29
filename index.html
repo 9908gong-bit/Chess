@@ -4784,7 +4784,7 @@ const sviKing=(c,i)=>({t:'K',c,o:i,d:1,svk:1});
 function sviMove(S,p,i){const c=p.c,n=sviNest(S,c);if(n<0)return false;S.b[n]=sviKing(c,n);sviSet(S,c,{kd:n});S.log=(S.log||'')+'실비아가 폰으로 옮겨 갔어요! ';sviAdd(S,{k:'sv_fade',c,f:i,i:n});return true}
 {const z=die;die=function(S,p,i,chain){if(p?.t=='K'&&p.svk&&S.phase!='end'&&sviOn(S,p.c)&&S.b[i]!==p&&sviMove(S,p,i))return;return z(S,p,i,chain)}}
 const sviHopOk=(S,c)=>sviIdle(S,c)&&sviSt(S,c).kd!=null&&S.b[sviSt(S,c).kd]?.svk&&S.b[sviSt(S,c).kd].c==c&&sviPw(S,c).length>0;
-function sviHop(S,c,i){if(!sviHopOk(S,c)||!sviPw(S,c).includes(i))return false;const f=sviSt(S,c).kd,p=S.b[i];S.b[f]={...p,o:f};S.b[i]=sviKing(c,i);sviSet(S,c,{kd:i});S.log='실비아가 자리를 바꿨어요 ';S.lm=null;sviAdd(S,{k:'sv_hop',c,f,i});return true}
+function sviHop(S,c,i){if(!sviHopOk(S,c)||!sviPw(S,c).includes(i))return false;const f=sviSt(S,c).kd,p=S.b[i];S.b[f]={...p,o:f};S.b[i]=sviKing(c,i);sviSet(S,c,{kd:undefined});S.log='실비아가 자리를 바꿨어요 ';S.lm=null;sviAdd(S,{k:'sv_hop',c,f,i});return true}
 /* 일반 증강 대신 (첫 증강 차례에 1번, SVI_FORM): 폰 1개를 원하는 기물로. 차례는 안 끝나고, 바뀐 기물은 다음 내 차례부터 움직임 */
 const NM_SVI={Q:'퀸으로',R:'룩으로',B:'비숍으로',N:'나이트로'};
 const sviFormOk=(S,c)=>sviIdle(S,c)&&sviSt(S,c).tk>0&&sviPw(S,c).length>0;
