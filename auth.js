@@ -1,5 +1,5 @@
 // 회원가입, 로그인, GM 기능. 비밀번호는 코드에 적지 않고 환경 변수로 받습니다.
-const crypto=require('crypto'),pullsv=require('./pullsv.js'),dmsv=require('./dmsv.js'),live=require('./live.js'),pres=require('./pres.js');
+const crypto=require('crypto'),pullsv=require('./pullsv.js'),dmsv=require('./dmsv.js'),rangemp=require('./rangemp.js'),live=require('./live.js'),pres=require('./pres.js');
 const BETA=process.env.BETA==='on'; // on이면 모든 캐릭터 무료
 // 캐릭터는 뽑기·마일리지·개방권으로만 얻음 (골드 구매 없음). 아래 숫자는 예전 가격이고 지금은 캐릭터 수를 세는 데만 씀
 const PRICE=[1000,900,1000,1200,999,1000,1500,0,3000,5500,0,1350,1806,1700,1800,1900,2000,2100,2200,2300,2400,2500,0,2300,2400,0,0,0,0,0,0,0,0,0,0]; // 34 더스틴 33 카이로 32 엘라 & 리스 31 리벳 30 시온 27 단하 28 현묵 29 청람 · 26 호연: 한정판 뽑기 전용 // 25 루시안: 뽑기 전용 // 24 음유시인 2400골드 // 23 주술사 2300골드 // 22 용사: 던전 20층 클리어 보상 (구매 불가) // 13 청부업자 // 10 별의 창조자(가격 미정), 11 게임마스터, 12 바텐더(1806: '칵테일'이 처음 정의된 해) // 9번 전뢰의 죄수
@@ -110,7 +110,7 @@ async function setup(){
   await q('ALTER TABLE users ADD COLUMN IF NOT EXISTS ws integer NOT NULL DEFAULT 0');
   await q('ALTER TABLE users ADD COLUMN IF NOT EXISTS xp integer NOT NULL DEFAULT 0');await q('ALTER TABLE users ADD COLUMN IF NOT EXISTS bio text');await q('ALTER TABLE users ADD COLUMN IF NOT EXISTS avatar text');await q('ALTER TABLE users ADD COLUMN IF NOT EXISTS showcase text'); // 프로필: 경험치·자기소개·얼굴 액자·대표 캐릭터
   await q('CREATE TABLE IF NOT EXISTS friends(a text NOT NULL,b text NOT NULL,st text NOT NULL,at bigint NOT NULL,PRIMARY KEY(a,b))'); // 친구: a→b 신청(req), 서로 친구면 양쪽 ok
-  await q('ALTER TABLE users ADD COLUMN IF NOT EXISTS xtal integer NOT NULL DEFAULT 0');await q('ALTER TABLE users ADD COLUMN IF NOT EXISTS rgrunes text');await q('ALTER TABLE users ADD COLUMN IF NOT EXISTS rgdex text');await q('ALTER TABLE users ADD COLUMN IF NOT EXISTS rgbest integer NOT NULL DEFAULT 0');await q('ALTER TABLE users ADD COLUMN IF NOT EXISTS srbest integer NOT NULL DEFAULT 0');await q('ALTER TABLE users ADD COLUMN IF NOT EXISTS srwin boolean NOT NULL DEFAULT false'); // 던전: 크리스탈, 던전 룬, 도감
+  await q('ALTER TABLE users ADD COLUMN IF NOT EXISTS xtal integer NOT NULL DEFAULT 0');await q('ALTER TABLE users ADD COLUMN IF NOT EXISTS rgrunes text');await q('ALTER TABLE users ADD COLUMN IF NOT EXISTS rgdex text');await q('ALTER TABLE users ADD COLUMN IF NOT EXISTS rgbest integer NOT NULL DEFAULT 0');await q('ALTER TABLE users ADD COLUMN IF NOT EXISTS srbest integer NOT NULL DEFAULT 0');await q('ALTER TABLE users ADD COLUMN IF NOT EXISTS srwin boolean NOT NULL DEFAULT false');await q('ALTER TABLE users ADD COLUMN IF NOT EXISTS srdia_day text'); // 던전: 크리스탈, 던전 룬, 도감
   for(const r of await q('SELECT nick FROM users WHERE nick IS NOT NULL'))nicks.add(r.nick.toLowerCase());
   for(const r of await q('SELECT id FROM users WHERE nick IS NULL'))await randNick(r.id);
   if(!gmId)return console.log('GM_ID가 없어 GM 계정을 만들지 않았습니다.');
@@ -535,6 +535,10 @@ exports.handle=async function(m,req,kick){
     if(!valid||!['win','lose'].includes(m.result))return{reward:0,rank};
     const n=await exports.gameReward(c.u.id,won?300:30,won);return{reward:n,rank};
   }
+  if(a=='srmp'){ // 사격장 멀티: rangemp.js
+    if(!relOK('char',34)&&c.u.role!='gm')return{err:'아직 열리지 않았어요.'};
+    if(limited('srm'+c.u.id,900)||m.op=='join'&&limited('srj'+c.u.id,40))return{err:'요청이 너무 많아요. 잠시 후 다시 해 주세요.'};
+    return rangemp.api({id:c.u.id,n:c.u.nick||'이름 없음'},m)}
   if(a=='srstart'||a=='srend'||a=='srtop'){ // 더스틴의 사격장: 일반(5분) 최고 점수, 특수 모드(90초) 승리 시 더스틴(34). 출시일은 REL 의 char 34 를 따름
     const id=c.u.id;if(!relOK('char',34)&&c.u.role!='gm')return{err:'아직 열리지 않았어요.'};
     if(limited('sr'+id,150))return{err:'요청이 너무 많아요. 잠시 후 다시 해 주세요.'};
@@ -547,7 +551,8 @@ exports.handle=async function(m,req,kick){
     if(sc>hits*30||hits>shots||shots>sec*7+12||hits>Math.min(sec,g.m2?95:305)*2.6+12)return{err:'기록이 올바르지 않아 저장되지 않았어요.'};
     if(!g.m2)await q('UPDATE users SET srbest=GREATEST(srbest,$2) WHERE id=$1',[id,sc]);
     else if(m.win){const ds=n('ds');if(sec<88||n('bombs')>=3||ds<1200||sc<=ds)return{err:'기록이 올바르지 않아 저장되지 않았어요.'};
-      const u=await one();if(!u)return{err:'계정을 찾지 못했어요.'};R.got=!list(u).includes(34);await q('UPDATE users SET srwin=true,chars=$2 WHERE id=$1',[id,(R.got?[...list(u),34]:list(u)).join(',')])}
+      const u=await one();if(!u)return{err:'계정을 찾지 못했어요.'};R.got=!list(u).includes(34);await q('UPDATE users SET srwin=true,chars=$2 WHERE id=$1',[id,(R.got?[...list(u),34]:list(u)).join(',')]);
+      if(!R.got){const d=pullsv.dayOf(),k=await q("UPDATE users SET dia=COALESCE(dia,0)+20,srdia_day=$2 WHERE id=$1 AND COALESCE(srdia_day,'')<>$2 RETURNING id",[id,d]);if(k.length)R.dia=20;else R.diaOver=1}} // 이미 보유 중이면 다이아 20 (하루 1번)
     for(const[k,x]of cache)if(x.u.id==id)cache.delete(k);
     return{...R,user:pub(await one())};
   }
