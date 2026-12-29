@@ -110,7 +110,7 @@ async function setup(){
   await q('ALTER TABLE users ADD COLUMN IF NOT EXISTS ws integer NOT NULL DEFAULT 0');
   await q('ALTER TABLE users ADD COLUMN IF NOT EXISTS xp integer NOT NULL DEFAULT 0');await q('ALTER TABLE users ADD COLUMN IF NOT EXISTS bio text');await q('ALTER TABLE users ADD COLUMN IF NOT EXISTS avatar text');await q('ALTER TABLE users ADD COLUMN IF NOT EXISTS showcase text'); // 프로필: 경험치·자기소개·얼굴 액자·대표 캐릭터
   await q('CREATE TABLE IF NOT EXISTS friends(a text NOT NULL,b text NOT NULL,st text NOT NULL,at bigint NOT NULL,PRIMARY KEY(a,b))'); // 친구: a→b 신청(req), 서로 친구면 양쪽 ok
-  await q('ALTER TABLE users ADD COLUMN IF NOT EXISTS xtal integer NOT NULL DEFAULT 0');await q('ALTER TABLE users ADD COLUMN IF NOT EXISTS rgrunes text');await q('ALTER TABLE users ADD COLUMN IF NOT EXISTS rgdex text'); // 던전: 크리스탈, 던전 룬, 도감
+  await q('ALTER TABLE users ADD COLUMN IF NOT EXISTS xtal integer NOT NULL DEFAULT 0');await q('ALTER TABLE users ADD COLUMN IF NOT EXISTS rgrunes text');await q('ALTER TABLE users ADD COLUMN IF NOT EXISTS rgdex text');await q('ALTER TABLE users ADD COLUMN IF NOT EXISTS rgbest integer NOT NULL DEFAULT 0'); // 던전: 크리스탈, 던전 룬, 도감
   for(const r of await q('SELECT nick FROM users WHERE nick IS NOT NULL'))nicks.add(r.nick.toLowerCase());
   for(const r of await q('SELECT id FROM users WHERE nick IS NULL'))await randNick(r.id);
   if(!gmId)return console.log('GM_ID가 없어 GM 계정을 만들지 않았습니다.');
@@ -291,7 +291,7 @@ let lidLock=Promise.resolve();const lidRun=f=>{const p=lidLock.then(f,f);lidLock
 /* 비밀번호·아이디가 바뀌었을 때: keep 말고 다른 로그인은 모두 풀기 */
 const dropSess=async(uid,keep)=>{await q('DELETE FROM sessions WHERE uid=$1 AND token<>$2',[uid,keep||'']);for(const[k,c]of cache)if(c.u.id==uid)cache.delete(k)};
 const LID_MS=30*864e5;
-const pub=u=>({mch:u.mainch==null?null:+u.mainch,id:lidOf(u),lidAt:+u.lid_at||0,tmp:!!u.tmp_pw,hideOn:!!u.hide_on,ctix:u.ch_tix||0,tixNo:TIX_NO,tut:u.tut||0,tutGot:!!u.tut_got,xtal:u.xtal||0,xtalDia:XTAL_DIA,rgRunes:jsonL(u.rgrunes),rgRunePrice:RG_RUNE_PRICE,rgDex:jsonO(u.rgdex),runes:runeList(u),rune:u.rune||'',runePrice:RUNE_PRICE,tag:u.tag||null,daily:dlyBadge(u),nick:u.nick||'',nfree:u.nick_free!==false,ntix:u.nick_tix||0,role:u.role,coins:u.coins,chars:list(u),all:BETA||u.role=='gm',streak:u.streak||0,...pullsv.view(u),banned:u.banned,reason:u.reason,keys:u.keys||0,rel:relMs,dia:u.dia||0,skins:jsonL(u.skins),skinOn:jsonO(u.skinon),skinPrice:Object.fromEntries(Object.entries(SKINS).map(([k,v])=>[k,v.price])),...profOf(u,true)});
+const pub=u=>({mch:u.mainch==null?null:+u.mainch,id:lidOf(u),lidAt:+u.lid_at||0,tmp:!!u.tmp_pw,hideOn:!!u.hide_on,ctix:u.ch_tix||0,tixNo:TIX_NO,tut:u.tut||0,tutGot:!!u.tut_got,xtal:u.xtal||0,xtalDia:XTAL_DIA,rgRunes:jsonL(u.rgrunes),rgRunePrice:RG_RUNE_PRICE,rgDex:jsonO(u.rgdex),rgBest:u.rgbest||0,runes:runeList(u),rune:u.rune||'',runePrice:RUNE_PRICE,tag:u.tag||null,daily:dlyBadge(u),nick:u.nick||'',nfree:u.nick_free!==false,ntix:u.nick_tix||0,role:u.role,coins:u.coins,chars:list(u),all:BETA||u.role=='gm',streak:u.streak||0,...pullsv.view(u),banned:u.banned,reason:u.reason,keys:u.keys||0,rel:relMs,dia:u.dia||0,skins:jsonL(u.skins),skinOn:jsonO(u.skinon),skinPrice:Object.fromEntries(Object.entries(SKINS).map(([k,v])=>[k,v.price])),...profOf(u,true)});
 // 프로필 (친구에게 보여 주는 정보 포함). mine=true면 내 경험치 숫자까지
 /* 얼굴 액자를 안 고른 사람은 지금 쓰는 캐릭터(장착한 스킨)로, 아직 모르면 라라로 보임 */
 const faceOf=u=>{const i=u.mainch==null?7:+u.mainch,k=jsonO(u.skinon)[i];return k&&SKINS[k]&&SKINS[k].ch===i?k:'c'+i};
@@ -327,7 +327,7 @@ async function mailSend(u,uid,m){
   const n=Math.floor(+g.coins||0);if(n){if(n<0||n>1000000)return{err:'골드는 1~1,000,000 사이로 입력해 주세요.'};gift.coins=n}
   const k=Math.floor(+g.keys||0);if(k){if(k<0||k>1000)return{err:'열쇠는 1~1,000 사이로 입력해 주세요.'};gift.keys=k}
   const dm=Math.floor(+g.dia||0);if(dm){if(dm<0||dm>100000)return{err:'다이아는 1~100,000 사이로 입력해 주세요.'};gift.dia=dm}
-  for(const[k,nm]of[['tks','상시 뽑기권'],['tkp','픽업 뽑기권'],['tkl','한정 뽑기권'],['mile','마일리지'],['ctix','캐릭터 개방권'],['bjk','사신의 부적']]){const v=Math.floor(+g[k]||0);if(v){if(v<0||v>1000)return{err:nm+'은(는) 1~1,000 사이로 입력해 주세요.'};gift[k]=v}}
+  for(const[k,nm]of[['tks','상시 뽑기권'],['tkp','픽업 뽑기권'],['tkl','한정 뽑기권'],['mile','마일리지'],['ctix','캐릭터 개방권'],['t3','3성 확정 티켓'],['bjk','사신의 부적']]){const v=Math.floor(+g[k]||0);if(v){if(v<0||v>1000)return{err:nm+'은(는) 1~1,000 사이로 입력해 주세요.'};gift[k]=v}}
   if(g.char!=null&&g.char!==''){const c=+g.char;if(!Number.isInteger(c)||c<0||c>=PRICE.length)return{err:'잘못된 캐릭터예요.'};gift.char=c}
   if(g.rune){if(!RUNE_PRICE[g.rune])return{err:'없는 룬이에요.'};gift.rune=String(g.rune)}
   const id=Date.now().toString(36)+Math.random().toString(36).slice(2,8),at=Date.now();
@@ -344,7 +344,7 @@ async function mailTake(uid,id){const[r]=await q("SELECT * FROM mails WHERE id=$
   if(g.coins)await q('UPDATE users SET coins=coins+$2 WHERE id=$1',[uid,g.coins]);
   if(g.keys)await q('UPDATE users SET keys=keys+$2 WHERE id=$1',[uid,g.keys]);
   if(g.dia)await q('UPDATE users SET dia=COALESCE(dia,0)+$2 WHERE id=$1',[uid,g.dia]);
-  for(const[k,col]of[['tks','tk_s'],['tkp','tk_p'],['tkl','tk_l'],['mile','mile'],['ctix','ch_tix'],['bjk','bujuk']])if(g[k])await q('UPDATE users SET '+col+'='+col+'+$2 WHERE id=$1',[uid,g[k]]);
+  for(const[k,col]of[['tks','tk_s'],['tkp','tk_p'],['tkl','tk_l'],['mile','mile'],['ctix','ch_tix'],['t3','tix3'],['bjk','bujuk']])if(g[k])await q('UPDATE users SET '+col+'='+col+'+$2 WHERE id=$1',[uid,g[k]]);
   if(g.char!=null)await q('UPDATE users SET chars=$2 WHERE id=$1',[uid,[...new Set([...list(u),g.char])].join(',')]);
   if(g.rune)await q('UPDATE users SET runes=$2 WHERE id=$1',[uid,JSON.stringify([...new Set([...runeList(u),g.rune])])]);
   return''}
@@ -380,6 +380,10 @@ async function gm(u,m,kick){
     const n=Number(m.val);
     if(!Number.isInteger(n)||!n||Math.abs(n)>1000)return{err:'부적은 1~1,000 사이의 정수로 입력해 주세요(회수는 음수).'};
     val=n;await q('UPDATE users SET bujuk=$2 WHERE id=$1',[t,Math.max(0,(x.bujuk||0)+n)]);
+  }else if(m.op=='ctix'||m.op=='t3'){ // 캐릭터 개방권(1·2성) / 3성 확정 티켓
+    const n=Number(m.val),[col,nm]=m.op=='ctix'?['ch_tix','개방권은']:['tix3','3성 티켓은'];
+    if(!Number.isInteger(n)||!n||Math.abs(n)>1000)return{err:nm+' 1~1,000 사이의 정수로 입력해 주세요(회수는 음수).'};
+    val=n;await q('UPDATE users SET '+col+'=GREATEST(0,COALESCE('+col+',0)+$2) WHERE id=$1',[t,n]);
   }else if(m.op=='char'){
     const n=Number(m.val);
     if(!Number.isInteger(n)||n<0||n>=PRICE.length)return{err:'잘못된 캐릭터예요.'};
@@ -541,6 +545,7 @@ exports.handle=async function(m,req,kick){
     rogueGames.delete(c.u.id);
     const n=Math.max(0,Math.min(20,Math.floor(+m.cleared||0)));
     if(Date.now()-g.at<n*8000)return{reward:{gold:0}};
+    if(n)await q('UPDATE users SET rgbest=GREATEST(rgbest,$2) WHERE id=$1',[c.u.id,n]); // 던전 최고 층
     const R=n>=19?{gold:1800,dia:30}:n>=15?{gold:1000,dia:30}:n>=10?{gold:500}:n>=5?{gold:300}:{gold:0};
     if(R.gold)await reward(c.u.id,R.gold);
     if(m.death&&n>=1&&Date.now()-g.at>=n*8000+30000){await reward(c.u.id,444);await q('UPDATE users SET xtal=COALESCE(xtal,0)+4 WHERE id=$1',[c.u.id]);R.gold=(R.gold||0)+444;R.dia=(R.dia||0)+44;R.xtal=4;R.death=1} // 죽음을 넘김: 4크리스탈·444골드·44다이아 (실패해도)
