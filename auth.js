@@ -4,7 +4,7 @@ const BETA=process.env.BETA==='on'; // on이면 모든 캐릭터 무료
 // 캐릭터는 뽑기·마일리지·개방권으로만 얻음 (골드 구매 없음). 아래 숫자는 예전 가격이고 지금은 캐릭터 수를 세는 데만 씀
 const PRICE=[1000,900,1000,1200,999,1000,1500,0,3000,5500,0,1350,1806,1700,1800,1900,2000,2100,2200,2300,2400,2500,0,2300,2400,0,0,0,0,0,0,0,0,0,0]; // 34 더스틴 33 카이로 32 엘라 & 리스 31 리벳 30 시온 27 단하 28 현묵 29 청람 · 26 호연: 한정판 뽑기 전용 // 25 루시안: 뽑기 전용 // 24 음유시인 2400골드 // 23 주술사 2300골드 // 22 용사: 던전 20층 클리어 보상 (구매 불가) // 13 청부업자 // 10 별의 창조자(가격 미정), 11 게임마스터, 12 바텐더(1806: '칵테일'이 처음 정의된 해) // 9번 전뢰의 죄수
 /* 예약 출시: 날짜(한국 시간 0시)가 되면 자동으로 열려요. 예) char:{17:'2027-04-01'}, rune:{luck:'2027-05-01'}, common:{22:'2027-06-01'} */
-const REL={char:{34:'2099-01-01'}, /* 34 더스틴: 출시 전. 출시할 때 날짜를 바꾸고 pulltab.js 의 SOON 에서 빼서 S3·NEW 에 넣기 */rune:{},common:{},skin:{s0_ny:'2027-02-01',s12_vd:'2027-02-14',s8_fr:'2026-12-25',s14_xm:'2026-12-25',s16_rd:'2026-12-25'}};
+const REL={char:{34:'2099-01-01'}, /* 34 더스틴: 출시 전. 출시할 때 날짜만 바꾸면 사격장도 같이 열림 (4성이라 뽑기에는 안 나옴) */rune:{},common:{},skin:{s0_ny:'2027-02-01',s12_vd:'2027-02-14',s8_fr:'2026-12-25',s14_xm:'2026-12-25',s16_rd:'2026-12-25'}};
 /* 스킨: id:{ch,price(다이아)} */
 const SKINS={s0_ny:{ch:0,price:500},s12_vd:{ch:12,price:500},s8_fr:{ch:8,price:500},s14_xm:{ch:14,price:300},s16_rd:{ch:16,price:300}};
 const relMs=Object.fromEntries(Object.entries(REL).map(([k,o])=>[k,Object.fromEntries(Object.entries(o).map(([i,d])=>[i,Date.parse(d+'T00:00:00+09:00')]))]));
@@ -55,7 +55,7 @@ const scrypt=(pw,salt)=>new Promise((ok,no)=>crypto.scrypt(pw,salt,64,(e,k)=>e?n
 const hash=async pw=>{const s=crypto.randomBytes(16).toString('hex');return s+':'+(await scrypt(pw,s)).toString('hex')};
 const verify=async(pw,h)=>{const[s,k]=h.split(':');return crypto.timingSafeEqual(await scrypt(pw,s),Buffer.from(k,'hex'))};
 const sha=t=>crypto.createHash('sha256').update(t).digest('hex');
-const cache=new Map(),tries=new Map(),aiGames=new Map(),rogueGames=new Map();
+const cache=new Map(),tries=new Map(),aiGames=new Map(),rogueGames=new Map(),rangeGames=new Map();
 const AI_WIN=[30,100,150,200,250],AI_LOSE=10,MIN_SEC=Number(process.env.MIN_SEC??30);
 async function reward(uid,n){await q('UPDATE users SET coins=coins+$2 WHERE id=$1',[uid,n]);for(const[k,c]of cache)if(c.u.id==uid)cache.delete(k)}
 exports.reward=reward;
@@ -110,7 +110,7 @@ async function setup(){
   await q('ALTER TABLE users ADD COLUMN IF NOT EXISTS ws integer NOT NULL DEFAULT 0');
   await q('ALTER TABLE users ADD COLUMN IF NOT EXISTS xp integer NOT NULL DEFAULT 0');await q('ALTER TABLE users ADD COLUMN IF NOT EXISTS bio text');await q('ALTER TABLE users ADD COLUMN IF NOT EXISTS avatar text');await q('ALTER TABLE users ADD COLUMN IF NOT EXISTS showcase text'); // 프로필: 경험치·자기소개·얼굴 액자·대표 캐릭터
   await q('CREATE TABLE IF NOT EXISTS friends(a text NOT NULL,b text NOT NULL,st text NOT NULL,at bigint NOT NULL,PRIMARY KEY(a,b))'); // 친구: a→b 신청(req), 서로 친구면 양쪽 ok
-  await q('ALTER TABLE users ADD COLUMN IF NOT EXISTS xtal integer NOT NULL DEFAULT 0');await q('ALTER TABLE users ADD COLUMN IF NOT EXISTS rgrunes text');await q('ALTER TABLE users ADD COLUMN IF NOT EXISTS rgdex text');await q('ALTER TABLE users ADD COLUMN IF NOT EXISTS rgbest integer NOT NULL DEFAULT 0'); // 던전: 크리스탈, 던전 룬, 도감
+  await q('ALTER TABLE users ADD COLUMN IF NOT EXISTS xtal integer NOT NULL DEFAULT 0');await q('ALTER TABLE users ADD COLUMN IF NOT EXISTS rgrunes text');await q('ALTER TABLE users ADD COLUMN IF NOT EXISTS rgdex text');await q('ALTER TABLE users ADD COLUMN IF NOT EXISTS rgbest integer NOT NULL DEFAULT 0');await q('ALTER TABLE users ADD COLUMN IF NOT EXISTS srbest integer NOT NULL DEFAULT 0');await q('ALTER TABLE users ADD COLUMN IF NOT EXISTS srwin boolean NOT NULL DEFAULT false'); // 던전: 크리스탈, 던전 룬, 도감
   for(const r of await q('SELECT nick FROM users WHERE nick IS NOT NULL'))nicks.add(r.nick.toLowerCase());
   for(const r of await q('SELECT id FROM users WHERE nick IS NULL'))await randNick(r.id);
   if(!gmId)return console.log('GM_ID가 없어 GM 계정을 만들지 않았습니다.');
@@ -291,7 +291,7 @@ let lidLock=Promise.resolve();const lidRun=f=>{const p=lidLock.then(f,f);lidLock
 /* 비밀번호·아이디가 바뀌었을 때: keep 말고 다른 로그인은 모두 풀기 */
 const dropSess=async(uid,keep)=>{await q('DELETE FROM sessions WHERE uid=$1 AND token<>$2',[uid,keep||'']);for(const[k,c]of cache)if(c.u.id==uid)cache.delete(k)};
 const LID_MS=30*864e5;
-const pub=u=>({mch:u.mainch==null?null:+u.mainch,id:lidOf(u),lidAt:+u.lid_at||0,tmp:!!u.tmp_pw,hideOn:!!u.hide_on,ctix:u.ch_tix||0,tixNo:TIX_NO,tut:u.tut||0,tutGot:!!u.tut_got,xtal:u.xtal||0,xtalDia:XTAL_DIA,rgRunes:jsonL(u.rgrunes),rgRunePrice:RG_RUNE_PRICE,rgDex:jsonO(u.rgdex),rgBest:u.rgbest||0,runes:runeList(u),rune:u.rune||'',runePrice:RUNE_PRICE,tag:u.tag||null,daily:dlyBadge(u),nick:u.nick||'',nfree:u.nick_free!==false,ntix:u.nick_tix||0,role:u.role,coins:u.coins,chars:list(u),all:BETA||u.role=='gm',streak:u.streak||0,...pullsv.view(u),banned:u.banned,reason:u.reason,keys:u.keys||0,rel:relMs,dia:u.dia||0,skins:jsonL(u.skins),skinOn:jsonO(u.skinon),skinPrice:Object.fromEntries(Object.entries(SKINS).map(([k,v])=>[k,v.price])),...profOf(u,true)});
+const pub=u=>({mch:u.mainch==null?null:+u.mainch,id:lidOf(u),lidAt:+u.lid_at||0,tmp:!!u.tmp_pw,hideOn:!!u.hide_on,ctix:u.ch_tix||0,tixNo:TIX_NO,tut:u.tut||0,tutGot:!!u.tut_got,xtal:u.xtal||0,xtalDia:XTAL_DIA,rgRunes:jsonL(u.rgrunes),rgRunePrice:RG_RUNE_PRICE,rgDex:jsonO(u.rgdex),rgBest:u.rgbest||0,srBest:u.srbest||0,srWin:!!u.srwin,runes:runeList(u),rune:u.rune||'',runePrice:RUNE_PRICE,tag:u.tag||null,daily:dlyBadge(u),nick:u.nick||'',nfree:u.nick_free!==false,ntix:u.nick_tix||0,role:u.role,coins:u.coins,chars:list(u),all:BETA||u.role=='gm',streak:u.streak||0,...pullsv.view(u),banned:u.banned,reason:u.reason,keys:u.keys||0,rel:relMs,dia:u.dia||0,skins:jsonL(u.skins),skinOn:jsonO(u.skinon),skinPrice:Object.fromEntries(Object.entries(SKINS).map(([k,v])=>[k,v.price])),...profOf(u,true)});
 // 프로필 (친구에게 보여 주는 정보 포함). mine=true면 내 경험치 숫자까지
 /* 얼굴 액자를 안 고른 사람은 지금 쓰는 캐릭터(장착한 스킨)로, 아직 모르면 라라로 보임 */
 const faceOf=u=>{const i=u.mainch==null?7:+u.mainch,k=jsonO(u.skinon)[i];return k&&SKINS[k]&&SKINS[k].ch===i?k:'c'+i};
@@ -534,6 +534,22 @@ exports.handle=async function(m,req,kick){
     if(!won||valid)await exports.streak(c.u.id,won,g.com);
     if(!valid||!['win','lose'].includes(m.result))return{reward:0,rank};
     const n=await exports.gameReward(c.u.id,won?300:30,won);return{reward:n,rank};
+  }
+  if(a=='srstart'||a=='srend'||a=='srtop'){ // 더스틴의 사격장: 일반(5분) 최고 점수, 특수 모드(90초) 승리 시 더스틴(34). 출시일은 REL 의 char 34 를 따름
+    const id=c.u.id;if(!relOK('char',34)&&c.u.role!='gm')return{err:'아직 열리지 않았어요.'};
+    if(limited('sr'+id,150))return{err:'요청이 너무 많아요. 잠시 후 다시 해 주세요.'};
+    if(a=='srtop')return{top:(await q("SELECT id,nick,srbest,srwin FROM users WHERE srbest>0 AND role<>'gm' AND NOT COALESCE(banned,false) ORDER BY srbest DESC,id LIMIT 10")).map(x=>({n:x.nick||'이름 없음',s:x.srbest,w:!!x.srwin,me:x.id==id}))};
+    const one=async()=>(await q('SELECT * FROM users WHERE id=$1',[id]))[0],SR_OPEN=5500;
+    if(a=='srstart'){const m2=m.m==2;if(m2&&!((await one())?.srbest>=SR_OPEN))return{err:'일반 모드에서 5,500점을 넘기면 열려요.'};const ticket=crypto.randomBytes(12).toString('hex');rangeGames.set(id,{ticket,at:Date.now(),m2});return{ticket}}
+    const g=rangeGames.get(id);if(!g||g.ticket!==m.ticket)return{err:'기록을 확인하지 못해 저장되지 않았어요.'};rangeGames.delete(id);
+    const n=k=>Math.max(0,Math.floor(+m[k]||0)),sec=(Date.now()-g.at)/1000,sc=n('score'),hits=n('hits'),shots=n('shots'),R={};
+    // 시간·탄창으로 낼 수 있는 점수인지 확인
+    if(sc>hits*30||hits>shots||shots>sec*7+12||hits>Math.min(sec,g.m2?95:305)*2.6+12)return{err:'기록이 올바르지 않아 저장되지 않았어요.'};
+    if(!g.m2)await q('UPDATE users SET srbest=GREATEST(srbest,$2) WHERE id=$1',[id,sc]);
+    else if(m.win){const ds=n('ds');if(sec<88||n('bombs')>=3||ds<1200||sc<=ds)return{err:'기록이 올바르지 않아 저장되지 않았어요.'};
+      const u=await one();if(!u)return{err:'계정을 찾지 못했어요.'};R.got=!list(u).includes(34);await q('UPDATE users SET srwin=true,chars=$2 WHERE id=$1',[id,(R.got?[...list(u),34]:list(u)).join(',')])}
+    for(const[k,x]of cache)if(x.u.id==id)cache.delete(k);
+    return{...R,user:pub(await one())};
   }
   if(a=='roguestart'){ // 던전(로그라이크): 런 하나에 보상 한 번
     const ticket=crypto.randomBytes(12).toString('hex');rogueGames.set(c.u.id,{ticket,at:Date.now()});return{ticket};
