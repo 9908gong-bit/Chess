@@ -193,6 +193,10 @@ async function ladderTick(){if(!ladder.length)return;const fresh=await q("SELECT
 // 랭킹전 봇 상대: 내 점수 근처의 래더 봇 (없으면 null)
 exports.ladderPick=div=>{if(!ladder.length)return null;const target=div==null?800+Math.random()*600:div*100+50,pool=ladder.filter(x=>x.r.s===seasonNow()&&placed(x.r));if(!pool.length)return null;
   const x=pool.map(y=>[Math.abs(scoreOf(y.r)-target)+Math.random()*120,y]).sort((p,q)=>p[0]-q[0])[0][1];return{id:x.id,nick:x.nick,div:x.r.div,label:divLabel(x.r.div)}};
+/* 사격장 멀티 봇: 랭킹전 봇 중에서 고름. 사격 실력(0~1)은 봇마다 정해져 있어 같은 이름은 늘 같은 실력. 최근 15명은 다시 안 나옴 */
+const rgBotSeen=new Map(),rangeSkill=id=>{const h=crypto.createHash('md5').update('range'+id).digest();return +((h[0]+h[1])/510).toFixed(3)}; // 두 수의 평균: 보통 실력이 많고 아주 못하거나 잘하는 봇은 드묾
+function rangeBot(uid){const L=rgBotSeen.get(uid)||[],P=ladder.filter(x=>!L.includes(x.id)),x=P[Math.floor(Math.random()*P.length)];if(!x)return{n:exports.botNick(uid),s:+Math.random().toFixed(3)};L.push(x.id);if(L.length>15)L.shift();if(rgBotSeen.size>3000)rgBotSeen.clear();rgBotSeen.set(uid,L);return{n:x.nick,s:rangeSkill(x.id)}}
+exports.rangeBot=rangeBot;
 exports.ladderResult=(id,won,oppDiv)=>rkLock(id,async()=>{const x=ladder.find(y=>y.id==id);if(!x)return;const g=await rkGet(id);if(!g)return;x.r=g.r;rkApply(x.r,won,oppDiv,false);await rkPut(id,x.r)});
 // 랭킹 화면 정보
 async function rankInfo(uid,cn){const x=await rkGet(uid),r=x.r,all=await rkAll(),ch=champs(all),pos=all.findIndex(y=>y.id==uid);
@@ -538,7 +542,7 @@ exports.handle=async function(m,req,kick){
   if(a=='srmp'){ // 사격장 멀티: rangemp.js
     if(!relOK('char',34)&&c.u.role!='gm')return{err:'아직 열리지 않았어요.'};
     if(limited('srm'+c.u.id,900)||m.op=='join'&&limited('srj'+c.u.id,40))return{err:'요청이 너무 많아요. 잠시 후 다시 해 주세요.'};
-    return rangemp.api({id:c.u.id,n:c.u.nick||'이름 없음'},m)}
+    const o=rangemp.api({id:c.u.id,n:c.u.nick||'이름 없음'},m);if(m.op=='giveup'&&o.st!='play')o.bot=rangeBot(c.u.id);return o}
   if(a=='srstart'||a=='srend'||a=='srtop'){ // 더스틴의 사격장: 일반(5분) 최고 점수, 특수 모드(90초) 승리 시 더스틴(34). 출시일은 REL 의 char 34 를 따름
     const id=c.u.id;if(!relOK('char',34)&&c.u.role!='gm')return{err:'아직 열리지 않았어요.'};
     if(limited('sr'+id,150))return{err:'요청이 너무 많아요. 잠시 후 다시 해 주세요.'};
