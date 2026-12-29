@@ -5752,7 +5752,7 @@ function hit3Scene(el){cin5Run(el)||imp4Scan(el);try{if(document.hidden)return;c
  V.forEach((im,k)=>{const st=getComputedStyle(im),d=Math.max(...(st.animationDelay||'0s').split(',').map(v=>parseFloat(v)*1000||0));setTimeout(()=>{if(el.firstElementChild!==root||!im.isConnected)return;const cell=im.parentElement.getBoundingClientRect(),m=/p3_([wb])([a-z]+?)[af]?\.webp/.exec(im.src),T=(m?.[2]||'p').toUpperCase(),lv=n>=4?(k==0?3:1):Math.max(1,hit3Lv(T[0]));
   if(!cell.width)return;const src=im.getAttribute('src');im.style.visibility='hidden';const ty=m?T:hit3Px(im.src);if(ty[0]=='K'||ty=='JK'||ty=='DK')hit3.kd=Date.now();hit3Snd('break',lv,ty);hit3Shake(lv);if(lv>1&&stops<2){stops++;hit3Stop(el,lv>2?40:26)}hit3Burst(cell,src,m?.[1]||'w',Math.min(lv,n>8?1:3),0,0,ty)},d+90)})}catch(e){}}
 /* 킹이 쓰러질 때: 그 칸으로 확대. 기물에 잡혔으면 확대된 화면에서 잡는 순간까지 보여 주고, 킹만 부서짐 */
-function hit3King(i,src,c,dead,kg){try{const bd=document.getElementById('bd'),r=hit3Cell(i);if(!bd||!r||scr!='game'||G?.phase!='end'||document.hidden||document.querySelector('.hit3k')||dead&&Date.now()-hit3.kd<7000)return;const B=bd.getBoundingClientRect(),w=document.createElement('div'),cl=bd.cloneNode(true);w.className='hit3k';cl.querySelectorAll('[onclick]').forEach(e=>e.removeAttribute('onclick'));
+function hit3King(i,src,c,dead,kg){try{const bd=document.getElementById('bd'),r=hit3Cell(i);if(!bd||!r||scr!='game'||G?.phase!='end'||dusFell(c)||document.hidden||document.querySelector('.hit3k')||dead&&Date.now()-hit3.kd<7000)return;const B=bd.getBoundingClientRect(),w=document.createElement('div'),cl=bd.cloneNode(true);w.className='hit3k';cl.querySelectorAll('[onclick]').forEach(e=>e.removeAttribute('onclick'));
  const n=[...bd.children].findIndex(e=>e.getAttribute('onclick')==`tap(${i})`),cell=cl.children[n],ox=r.left-B.left+r.width/2,oy=r.top-B.top+r.height/2;cl.style.cssText=`position:absolute;margin:0;left:${B.left}px;top:${B.top}px;width:${B.width}px;height:${B.height}px;transform-origin:${ox}px ${oy}px`;w.append(cl);document.body.append(w);bd.style.visibility='hidden';
  const show=()=>{const e=document.getElementById('bd');if(e)e.style.visibility=''},off=()=>{show();w.remove()};w.onclick=off;setTimeout(off,2600);
  const here=[...cell.querySelectorAll('img')].filter(e=>!/gh|drk|hit3v/.test(e.className));let k=dead?null:here[0];if(!k){k=document.createElement('img');k.src=src;k.alt='';k.className='hit3v';cell.prepend(k)}cell.style.zIndex=8;
@@ -7953,6 +7953,8 @@ let dusEggHold=0;
 {const z=setG;setG=function(S){z(S);const e=S?.dsegg;if(e&&S.phase=='pick'&&e.r==S.r&&mode=='ai'&&dusOn(S,me)&&dusEggSeen!=S.id+':'+S.r){dusEggSeen=S.id+':'+S.r;dusEggHold=Date.now()+20000;const run=()=>{if(G?.id!=S.id||scr!='game'||G.phase!='pick'){dusEggHold=0;return}if(Date.now()<cardHold||busy)return setTimeout(run,100);dusEggHold=Date.now()+2900;const w=document.createElement('div');w.className='duseggw';document.body.append(w);dusEggGo(w,0,e.v,null);setTimeout(()=>w.remove(),2850)};setTimeout(run,250)}}}
 /* 카드를 다 쏜 뒤에 증강 고르기를 넘김 (연출이 겹치지 않게) */
 {const z=pickClock;pickClock=function(){if(cogSkip()&&Date.now()<dusEggHold)return;return z()}}
+/* 체력이 다해 쓰러졌으면 모자 장면이 끝. 공통 킹 부서짐은 안 나옴 */
+const dusFell=c=>dusOn(G,c)&&!(dusG(G,c)?.hp>0);
 /* 캐릭터 정보 */
 const dusInfo=()=>`<p>증강을 고르지 않고, 총 세 자루와 갈고리로 킹 혼자 싸워요.</p><div class="dusinf">${['r','f','s','n','h','l'].map(k=>`<div>${dusIco(k=='f'?'r':k=='l'?'br':k,64)}<p><b>${DUS_TX[k][0]}</b>${k=='r'?' <small>6발</small>':k=='s'?' <small>9발</small>':k=='n'?' <small>2발</small>':''}<br>${DUS_TX[k][1]}</p></div>`).join('')}</div>`;
 /* 연출 */
