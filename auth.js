@@ -4,7 +4,7 @@ const BETA=process.env.BETA==='on'; // on이면 모든 캐릭터 무료
 // 캐릭터는 뽑기·마일리지·개방권으로만 얻음 (골드 구매 없음). 아래 숫자는 예전 가격이고 지금은 캐릭터 수를 세는 데만 씀
 const PRICE=[1000,900,1000,1200,999,1000,1500,0,3000,5500,0,1350,1806,1700,1800,1900,2000,2100,2200,2300,2400,2500,0,2300,2400,0,0,0,0,0,0,0,0,0,0,0]; // 35 실비아: 마일리지 상점 600 34 더스틴 33 카이로 32 엘라 & 리스 31 리벳 30 시온 27 단하 28 현묵 29 청람 · 26 호연: 한정판 뽑기 전용 // 25 루시안: 뽑기 전용 // 24 음유시인 2400골드 // 23 주술사 2300골드 // 22 용사: 던전 20층 클리어 보상 (구매 불가) // 13 청부업자 // 10 별의 창조자(가격 미정), 11 게임마스터, 12 바텐더(1806: '칵테일'이 처음 정의된 해) // 9번 전뢰의 죄수
 /* 예약 출시: 날짜(한국 시간 0시)가 되면 자동으로 열려요. 예) char:{17:'2027-04-01'}, rune:{luck:'2027-05-01'}, common:{22:'2027-06-01'} */
-const REL={char:{34:'2026-12-29',35:'2026-12-29',36:'2026-12-30'}, /* 34 더스틴: 2026-12-29, 36 이졸라: 2026-12-30 출시. 사격장도 이 날짜를 따름 (4성이라 뽑기에는 안 나옴) */rune:{},common:{},mode:{duo:'2026-12-29'}, /* 2대2: 2026-12-29 전체 공개 */skin:{s0_ny:'2027-02-01',s12_vd:'2027-02-14',s8_fr:'2026-12-25',s14_xm:'2026-12-25',s16_rd:'2026-12-25'}};
+const REL={char:{34:'2026-12-29',35:'2026-12-29',36:'2026-12-30'}, /* 34 더스틴: 2026-12-29, 36 이졸라: 2026-12-30 출시. 사격장도 이 날짜를 따름 (4성이라 뽑기에는 안 나옴) */rune:{},common:{},mode:{duo:'2026-12-29',dol:'2099-01-01'}, /* 2대2: 2026-12-29 전체 공개 */skin:{s0_ny:'2027-02-01',s12_vd:'2027-02-14',s8_fr:'2026-12-25',s14_xm:'2026-12-25',s16_rd:'2026-12-25'}};
 /* 스킨: id:{ch,price(다이아)} */
 const SKINS={s0_ny:{ch:0,price:500},s12_vd:{ch:12,price:500},s8_fr:{ch:8,price:500},s14_xm:{ch:14,price:300},s16_rd:{ch:16,price:300}};
 const relMs=Object.fromEntries(Object.entries(REL).map(([k,o])=>[k,Object.fromEntries(Object.entries(o).map(([i,d])=>[i,Date.parse(d+'T00:00:00+09:00')]))]));
@@ -611,7 +611,7 @@ exports.handle=async function(m,req,kick){
     const old=lidOf(u),left=+u.lid_at+LID_MS-Date.now();if(n==old)return{err:'지금 쓰는 아이디예요.'};if(left>0)return{err:'아이디는 30일에 한 번만 바꿀 수 있어요. '+Math.ceil(left/864e5)+'일 뒤에 다시 해 주세요.'};
     const ok=await lidRun(async()=>{if(await lidTaken(n,u.id))return 0;await q('UPDATE users SET lid=$2,lid_at=$3 WHERE id=$1',[u.id,n,Date.now()]);await q('DELETE FROM lid_old WHERE id=$1',[n]);await q('INSERT INTO lid_old(id,uid,until) VALUES($1,$2,$3) ON CONFLICT (id) DO UPDATE SET uid=EXCLUDED.uid,until=EXCLUDED.until',[old,u.id,Date.now()+LID_MS]);return 1});
     if(!ok)return{err:'이미 있는 아이디예요.'};await dropSess(u.id,key);return{user:pub((await q('SELECT * FROM users WHERE id=$1',[u.id]))[0])}}
-  if(['pull','pulllog','tkbuy','g2d','milebuy','tix3go','cosbuy','coset'].includes(a)){ // 뽑기 방 (pullsv.js)
+  if(['pull','pulllog','tkbuy','g2d','milebuy','dolset','tix3go','cosbuy','coset'].includes(a)){ // 뽑기 방 (pullsv.js)
     if(limited('pl'+c.u.id,240))return{err:'요청이 너무 많아요. 5분 뒤에 다시 해 주세요.'};
     return pullsv.api({q,list,owns,relOK,pub,N:PRICE.length,fresh:id=>{for(const[k,x]of cache)if(x.u.id==id)cache.delete(k)}},c.u.id,m)}
   if(a=='skinbuy'){const id=String(m.id||''),sk=SKINS[id];if(!sk)return{err:'없는 스킨이에요.'};if(!relOK('skin',id)&&c.u.role!='gm')return{err:'아직 출시 전인 스킨이에요.'};
@@ -649,7 +649,7 @@ exports.handle=async function(m,req,kick){
   if(['dattend','dclaim','dreroll'].includes(a))return dailyApi(c.u,m);
   if(a=='match'&&m.rank){const pk=await rankPeek(c.u.id);const cn=rankChN((await q('SELECT * FROM users WHERE id=$1',[c.u.id]))[0]||c.u);if(cn<RANK_CH&&c.u.role!='gm')return{err:'랭킹전은 캐릭터가 '+RANK_CH+'명 이상이면 열려요. (지금 '+cn+'명)'};m.com=true;m.rkdiv=pk.div;m.rklabel=pk.label}
   if(a=='gm')return c.u.role=='gm'?gm(c.u,m,kick):{err:'권한이 없어요.'};
-  m.pid=c.u.id;m.nick=c.u.nick||'';m.lv=lvOf(c.u.xp);m.rune=c.u.rune||'';m.sk=jsonO(c.u.skinon);{const o=pullsv.cosOf(c.u);m.co=[o.fr,o.ti]}delete m.token;
+  m.pid=c.u.id;m.nick=c.u.nick||'';m.lv=lvOf(c.u.xp);m.rune=c.u.rune||'';m.sk=jsonO(c.u.skinon);{const o=pullsv.cosOf(c.u);m.co=[o.fr,o.ti,relOK('mode','dol')||c.u.role=='gm'?pullsv.dolStr(c.u):'']}delete m.token;
   if((['match','create','join'].includes(a)||a=='lobby'&&['sit','ready','join'].includes(m.op))&&!owns(c.u,Number(m.ch)))return{err:'보유하지 않은 캐릭터예요.'};
   return null;
 };

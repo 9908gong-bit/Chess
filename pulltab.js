@@ -16,6 +16,8 @@ const T={
  WIN:60,                                       // 한정 3성이 나올 때 픽업일 확률(%). 나머지는 픽업이 아닌 3성 중 무작위(픽뚫), 픽뚫 다음 3성은 무조건 픽업
  SOFT:70,HARD:90,                              // 70번째부터 확률 업, 90번째 확정
  MILE:{1:5,2:10,3:20},                         // 중복일 때 마일리지
+ /* 돌파: 되는 캐릭터(여기에 추가) / 별마다 돌파석 값(마일리지, 3성만) / 랭킹전 시즌 룰은 매달 차례로. ban: p 1돌파, 0~4 2~6돌파 */
+ DOLS:[7,4,0,5,11,6],DOLP:{3:300},SEAS:[{n:'돌파 모두 허용',ban:''},{n:'1돌파(패시브) 금지',ban:'p'},{n:'3돌파까지만 허용',ban:'234'},{n:'돌파 모두 금지',ban:'p01234'}],
  MSHOP:{c1:50,c2:100,c3:500,t3:1000,tks:15,tkp:25,tkl:20,key:40,nick:60},MCAP:{tkl:10,key:2}, // 마일리지 상점 가격 / 한 달 제한
  COS:{fr:{wall:['은빛 성벽',80],rose:['장미 무대',150],star:['별의 왕관',300],sasin:['사신의 수호',0,'신수의 인장 4개를 모으면 획득',1]},ti:{god:['뽑기의 신',60],dup:['중복 수집가',60],more:['한 번만 더',60],sky:['천장의 친구',60],lala:['라라의 단짝',60],bswin:['신을 이긴 자',0,'보스전에서 이기면 획득'],bslose:['신을 웃게 한 자',0,'보스전에서 지면 획득'],bsflee:['신에게서 도망친 자',0,'보스전에서 기권하면 획득'],sswin:['사신을 거느린 자',0,'사신수에게 이기면 획득',1],sslose:['제단의 제물',0,'사신수에게 지면 획득',1],ssflee:['네 문 밖의 도망자',0,'사신수전에서 기권하면 획득',1]}}, // 가격 0 = 상점에서 안 팜 (세 번째 글: 얻는 방법)
  BOSS:{min:10,win:150,lose:50,tks:3,tkl:[[1,50],[2,30],[3,15],[10,5]]}, // 보스전: 시간(분) / 이기면·지면 다이아 / 이기면 상시권 / 한정권 [장수,확률%]
@@ -42,10 +44,12 @@ T.roll=(b,n,B,r,g)=>{
   if(r()<T.p3(n))return{c:g||r()*100<T.WIN?B.lim:one(T.S3.filter(i=>i!=B.lim),r),pk:B.lim};
   let x=r()*(100-T.LIM[3]);const L=T.LIM;if((x-=L[2])<0)return{c:one(T.S2,r)};if((x-=L[1])<0)return{c:one(T.S1,r)};if((x-=L.t)<0)return{t:1};if((x-=L.g300)<0)return{g:300};if((x-=L.g200)<0)return{g:200};return{g:100}};
 // 여러 번 뽑기: 가진 캐릭터(have)와 한정 횟수(pity)를 이어 가며 계산
-T.run=(b,k,have,pity,B,r,g=0)=>{const h=new Set(have),res=[];let mile=0,coins=0,tks=0;for(let j=0;j<k;j++){const x=T.roll(b,pity+1,B,r,g);if(x.pk!=null)g=x.c==x.pk?0:1;
-    if(x.c!=null){const s=T.star(x.c);if(b=='l')pity=s==3?0:pity+1;if(h.has(x.c)){x.m=T.MILE[s];mile+=x.m}else{x.n=1;h.add(x.c)}}
+// dol: {캐릭터:돌파 단계}. 주면 중복이 마일리지 대신 돌파로 (6단계까지), 안 주면 예전처럼
+T.season=(now,d=0)=>{const t=new Date(now+9*36e5),m=t.getUTCFullYear()*12+t.getUTCMonth()+d-2027*12;return T.SEAS[m<0?0:m%T.SEAS.length]};
+T.run=(b,k,have,pity,B,r,g=0,dol=null)=>{const h=new Set(have),up={...dol},res=[];let mile=0,coins=0,tks=0;for(let j=0;j<k;j++){const x=T.roll(b,pity+1,B,r,g);if(x.pk!=null)g=x.c==x.pk?0:1;
+    if(x.c!=null){const s=T.star(x.c);if(b=='l')pity=s==3?0:pity+1;if(h.has(x.c)){if(dol&&T.DOLS.includes(x.c)&&(up[x.c]||0)<6)x.d=up[x.c]=(up[x.c]||0)+1;else{x.m=T.MILE[s];mile+=x.m}}else{x.n=1;h.add(x.c)}}
     else{pity++;if(x.g)coins+=x.g;else tks++}res.push(x)}
-  return{res,mile,coins,tks,pity,lose:g,have:[...h]}};
+  return{res,mile,coins,tks,pity,lose:g,have:[...h],dol:up}};
 // 결제: 뽑기권 먼저, 모자란 만큼 다이아
 /* 사신수 보상 계산: 가진 인장 문자열 have, 무작위 r() → {dia,tks,tkl,seal:새 인장,full:다 모음} */
 T.sasPay=(res,mv,have,r)=>{const B=T.SAS,win=res=='win',lose=!win&&res!='flee'&&mv,left=[...B.seals].filter(k=>!have.includes(k)),seal=win&&left.length?left[Math.min(left.length-1,Math.floor(r()*left.length))]:'',full=seal&&left.length==1?1:0;return{dia:win?B.win:lose?B.lose:0,tks:win?B.tks:0,tkl:win?full?B.full:left.length?0:T.bossTkl(r()):0,seal,full,sas:1}};
