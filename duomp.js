@@ -1,6 +1,6 @@
 // 2대2 친구 방: 코드로 모이고, 빈자리는 봇. 규칙(duoeng.js)을 서버가 돌리고, 화면에는 "누가 무엇을 했는지"만 보냄. 메모리에만 두고 보상은 없음
 const crypto=require('crypto'),E=require('./duoeng.js');
-const HOLD=8000,AWAY=26000,TURN=30000,LARA=15000,PICK=35000,WAIT_GONE=600000,FIND=15000;
+const HOLD=8000,AWAY=26000,TURN=30000,LARA=15000,PICK=35000,GUARD=12000,WAIT_GONE=600000,FIND=15000;
 const mats=new Map(),mine=new Map(),now=()=>Date.now();
 const BN=['느긋한곰','새벽세시','달토끼','국밥한그릇','번개손','붕어빵','민트초코','서쪽끝','고양이발','솜사탕','파도소리','감자튀김'];
 const wake=M=>{M.v++;const w=M.w;M.w=[];for(const f of w)f()};
@@ -16,7 +16,7 @@ function arm(M){clearTimeout(M.tm);const S=M.S;if(!S||S.phase=='end')return;cons
  else M.tm=setTimeout(()=>{const L=E.waiting(S);if(now()>=M.dl&&L.length)play(M,L[0],1);else arm(M)},Math.max(200,Math.min(M.dl-t+300,5000)));M.tm.unref?.()}
 function play(M,s,late){const S=M.S;if(M.S!==S||!E.waiting(S).includes(s))return arm(M);const a=E.bot(S,s,late?1:M.lv?.[s]??1);if(late&&M.p[s])M.p[s].idle=(M.p[s].idle||0)+1;if(!a||!push(M,s,a)){console.error('[2대2] 봇이 멈춤',S.phase);if(++M.bad>20)return drop(M);return arm(M)}}
 function push(M,s,a){const S=M.S,ph=S.phase+S.ply+(S.ask?S.ask.k:'')+E.waiting(S).length+S.turn;if(!E.act(S,s,a))return false;M.log.push([s,a]);const t=now();
- if(ph!=S.phase+S.ply+(S.ask?S.ask.k:'')+E.waiting(S).length+S.turn||a[0]=='m'){const fxt=Math.min(6000,300+S.fx.filter(f=>f.k!='take').length*750);M.busy=Math.max(M.busy,t)+(a[0]=='w'?0:fxt);M.dl=M.busy+(S.phase=='play'&&!S.ask?TURN+(S.ch[S.turn]==7?LARA:0):PICK)}
+ if(ph!=S.phase+S.ply+(S.ask?S.ask.k:'')+E.waiting(S).length+S.turn||a[0]=='m'){const fxt=Math.min(6000,300+S.fx.filter(f=>f.k!='take').length*750);M.busy=Math.max(M.busy,t)+(a[0]=='w'?0:fxt);M.dl=M.busy+(S.ask?.k=='tank'?GUARD:S.phase=='play'&&!S.ask?TURN+(S.ch[S.turn]==7?LARA:0):PICK)}
  if(S.phase=='end'){M.endAt=t;M.got={};for(const p of M.p)if(p&&t-p.seen<=AWAY&&p.idle<2)Promise.resolve(exports.onEnd?.(p.id)).then(g=>{if(g){M.got[p.id]=1;wake(M)}}).catch(e=>console.error('[2대2] 보상 실패',e.message))}wake(M);arm(M);return true}
 function begin(M){clearTimeout(M.ft);if(qm===M)qm=null;M.lv=[0,1,2,3].map(()=>[0,1,1,2][crypto.randomInt(4)]);M.g=(M.g||0)+1;M.ch=M.p.map(p=>p?p.ch:E.BCH[crypto.randomInt(E.BCH.length)]);const L=BN.slice().sort(()=>Math.random()-.5);M.nm=M.p.map(p=>p?p.n:L.pop());M.seed=crypto.randomInt(1,2e9);M.S=E.start(M.seed,M.ch);M.log=[];M.sig=[];M.bad=0;M.got=null;M.busy=now()+1500;M.dl=M.busy+PICK;for(const p of M.p)if(p)p.idle=0;wake(M);arm(M)}
 function view(M,id,g,from,sg){const s=seatOf(M,id);if(s<0||!mats.has(M.code))return{st:'none'};
