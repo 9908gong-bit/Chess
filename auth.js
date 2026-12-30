@@ -106,6 +106,7 @@ async function setup(){
   await q('ALTER TABLE users ADD COLUMN IF NOT EXISTS dly text');
   await q('ALTER TABLE users ADD COLUMN IF NOT EXISTS runes text');
   await q('ALTER TABLE users ADD COLUMN IF NOT EXISTS rune text');
+  if(relOK('mode','dol'))await twistBack();
   await q('ALTER TABLE users ADD COLUMN IF NOT EXISTS dia integer DEFAULT 0');await q('ALTER TABLE users ADD COLUMN IF NOT EXISTS skins text');await q('ALTER TABLE users ADD COLUMN IF NOT EXISTS skinon text');await q('ALTER TABLE users ADD COLUMN IF NOT EXISTS mainch integer');
   await q('ALTER TABLE users ADD COLUMN IF NOT EXISTS ws integer NOT NULL DEFAULT 0');
   await q('ALTER TABLE users ADD COLUMN IF NOT EXISTS xp integer NOT NULL DEFAULT 0');await q('ALTER TABLE users ADD COLUMN IF NOT EXISTS bio text');await q('ALTER TABLE users ADD COLUMN IF NOT EXISTS avatar text');await q('ALTER TABLE users ADD COLUMN IF NOT EXISTS showcase text'); // 프로필: 경험치·자기소개·얼굴 액자·대표 캐릭터
@@ -260,6 +261,8 @@ async function friendApi(me,m){const op=String(m.op||''),tag=parseInt(String(m.t
   if(op=='view'){if(await rel(me.id,x.id)!='ok')return{err:'친구만 프로필을 볼 수 있어요.'};return{prof:fCard(x)}}
   return{err:'알 수 없는 요청이에요.'}}
 // ===== 룬: 하나만 장착. 상점에서 구매(영구) =====
+/* 돌파가 열리면 뒤틀린 룬은 없어짐: 가진 사람에게 산 값(12000골드)을 1번 돌려주고 룬을 지움. 서버가 켜질 때마다 불러도 룬이 없으면 아무 일 없음 */
+const twistBack=async()=>{let n=0;for(const u of await q("SELECT id,runes FROM users WHERE runes LIKE '%\"twist\"%'",[])){const l=runeList(u).filter(x=>x!='twist'),r=await q("UPDATE users SET runes=$2,coins=coins+$3,rune=CASE WHEN rune='twist' THEN NULL ELSE rune END WHERE id=$1 AND runes=$4 RETURNING id",[u.id,JSON.stringify(l),RUNE_PRICE.twist,u.runes]);n+=r.length}if(n)console.log('뒤틀린 룬 환불',n)};exports.twistBack=twistBack;
 const RUNE_PRICE={guard:5000,dash:5000,swap:7000,streak:8000,gold:9000,rich:12000,twist:12000,dia:15000};
 const runeList=u=>{try{return JSON.parse(u.runes||'[]')}catch{return[]}};
 exports.RUNE_IDS=Object.keys(RUNE_PRICE);
@@ -628,7 +631,7 @@ exports.handle=async function(m,req,kick){
     const[u]=await q('SELECT * FROM users WHERE id=$1',[c.u.id]),l=jsonL(u.rgrunes);if(l.includes(id))return{err:'이미 가진 룬이에요.'};
     const done=await q('UPDATE users SET xtal=COALESCE(xtal,0)-$2,rgrunes=$3 WHERE id=$1 AND COALESCE(xtal,0)>=$2 AND COALESCE(rgrunes,\'\')=COALESCE($4,\'\') RETURNING id',[c.u.id,price,JSON.stringify([...l,id]),u.rgrunes]);if(!done.length)return{err:'크리스탈이 부족해요.'};
     for(const[k,x]of cache)if(x.u.id==c.u.id)cache.delete(k);return{user:pub((await q('SELECT * FROM users WHERE id=$1',[c.u.id]))[0])}}
-  if(a=='runebuy'){const id=String(m.id||''),price=RUNE_PRICE[id];if(!price)return{err:'없는 룬이에요.'};if(!relOK('rune',id)&&c.u.role!='gm')return{err:'아직 출시 전인 룬이에요.'};
+  if(a=='runebuy'){const id=String(m.id||''),price=RUNE_PRICE[id];if(!price||id=='twist'&&relOK('mode','dol'))return{err:'없는 룬이에요.'};if(!relOK('rune',id)&&c.u.role!='gm')return{err:'아직 출시 전인 룬이에요.'};
     const[u]=await q('SELECT * FROM users WHERE id=$1',[c.u.id]),l=runeList(u);if(l.includes(id))return{err:'이미 가진 룬이에요.'};
     const done=await q('UPDATE users SET coins=coins-$2,runes=$3 WHERE id=$1 AND coins>=$2 RETURNING id',[c.u.id,price,JSON.stringify([...l,id])]);if(!done.length)return{err:'골드가 부족해요.'};
     for(const[k,x]of cache)if(x.u.id==c.u.id)cache.delete(k);return{user:pub((await q('SELECT * FROM users WHERE id=$1',[c.u.id]))[0])}}
