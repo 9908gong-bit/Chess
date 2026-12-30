@@ -611,7 +611,7 @@ exports.handle=async function(m,req,kick){
     const old=lidOf(u),left=+u.lid_at+LID_MS-Date.now();if(n==old)return{err:'지금 쓰는 아이디예요.'};if(left>0)return{err:'아이디는 30일에 한 번만 바꿀 수 있어요. '+Math.ceil(left/864e5)+'일 뒤에 다시 해 주세요.'};
     const ok=await lidRun(async()=>{if(await lidTaken(n,u.id))return 0;await q('UPDATE users SET lid=$2,lid_at=$3 WHERE id=$1',[u.id,n,Date.now()]);await q('DELETE FROM lid_old WHERE id=$1',[n]);await q('INSERT INTO lid_old(id,uid,until) VALUES($1,$2,$3) ON CONFLICT (id) DO UPDATE SET uid=EXCLUDED.uid,until=EXCLUDED.until',[old,u.id,Date.now()+LID_MS]);return 1});
     if(!ok)return{err:'이미 있는 아이디예요.'};await dropSess(u.id,key);return{user:pub((await q('SELECT * FROM users WHERE id=$1',[u.id]))[0])}}
-  if(['pull','pulllog','tkbuy','g2d','milebuy','dolset','tix3go','cosbuy','coset'].includes(a)){ // 뽑기 방 (pullsv.js)
+  if(['pull','pulllog','tkbuy','g2d','milebuy','dolset','dolup','tix3go','cosbuy','coset'].includes(a)){ // 뽑기 방 (pullsv.js)
     if(limited('pl'+c.u.id,240))return{err:'요청이 너무 많아요. 5분 뒤에 다시 해 주세요.'};
     return pullsv.api({q,list,owns,relOK,pub,N:PRICE.length,fresh:id=>{for(const[k,x]of cache)if(x.u.id==id)cache.delete(k)}},c.u.id,m)}
   if(a=='skinbuy'){const id=String(m.id||''),sk=SKINS[id];if(!sk)return{err:'없는 스킨이에요.'};if(!relOK('skin',id)&&c.u.role!='gm')return{err:'아직 출시 전인 스킨이에요.'};

@@ -44,10 +44,10 @@ T.roll=(b,n,B,r,g)=>{
   if(r()<T.p3(n))return{c:g||r()*100<T.WIN?B.lim:one(T.S3.filter(i=>i!=B.lim),r),pk:B.lim};
   let x=r()*(100-T.LIM[3]);const L=T.LIM;if((x-=L[2])<0)return{c:one(T.S2,r)};if((x-=L[1])<0)return{c:one(T.S1,r)};if((x-=L.t)<0)return{t:1};if((x-=L.g300)<0)return{g:300};if((x-=L.g200)<0)return{g:200};return{g:100}};
 // 여러 번 뽑기: 가진 캐릭터(have)와 한정 횟수(pity)를 이어 가며 계산
-// dol: {캐릭터:돌파 단계}. 주면 중복이 마일리지 대신 돌파로 (6단계까지), 안 주면 예전처럼
+// dol: {캐릭터:돌파 단계+가진 별 조각}. 주면 중복이 마일리지 대신 별 조각으로 (합쳐서 6까지, x.d=1), 안 주면 예전처럼
 T.season=(now,d=0)=>{const t=new Date(now+9*36e5),m=t.getUTCFullYear()*12+t.getUTCMonth()+d-2027*12;return T.SEAS[m<0?0:m%T.SEAS.length]};
 T.run=(b,k,have,pity,B,r,g=0,dol=null)=>{const h=new Set(have),up={...dol},res=[];let mile=0,coins=0,tks=0;for(let j=0;j<k;j++){const x=T.roll(b,pity+1,B,r,g);if(x.pk!=null)g=x.c==x.pk?0:1;
-    if(x.c!=null){const s=T.star(x.c);if(b=='l')pity=s==3?0:pity+1;if(h.has(x.c)){if(dol&&T.DOLS.includes(x.c)&&(up[x.c]||0)<6)x.d=up[x.c]=(up[x.c]||0)+1;else{x.m=T.MILE[s];mile+=x.m}}else{x.n=1;h.add(x.c)}}
+    if(x.c!=null){const s=T.star(x.c);if(b=='l')pity=s==3?0:pity+1;if(h.has(x.c)){if(dol&&T.DOLS.includes(x.c)&&(up[x.c]||0)<6){x.d=1;up[x.c]=(up[x.c]||0)+1}else{x.m=T.MILE[s];mile+=x.m}}else{x.n=1;h.add(x.c)}}
     else{pity++;if(x.g)coins+=x.g;else tks++}res.push(x)}
   return{res,mile,coins,tks,pity,lose:g,have:[...h],dol:up}};
 // 결제: 뽑기권 먼저, 모자란 만큼 다이아

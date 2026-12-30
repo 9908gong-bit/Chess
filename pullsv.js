@@ -5,8 +5,8 @@ const monthKey=()=>new Date(Date.now()+9*36e5).toISOString().slice(0,7),dayOf=()
 const mcap=u=>{try{const o=JSON.parse(u.mile_m||'{}');return o.m==monthKey()?o:{m:monthKey()}}catch{return{m:monthKey()}}};
 exports.T=T;
 // 꾸미기: 가진 것(own)과 달고 있는 테두리·칭호
-/* 돌파: users.dol = {캐릭터:[단계, 꺼 둔 것]}. 방에 보내는 글자는 '7:p01;0:p' (켜 둔 것만) */
-const dolOf=u=>{let o={},r={};try{o=JSON.parse(u.dol||'{}')||{}}catch{}for(const i of T.DOLS){const v=o[i],n=u.role=='gm'?6:Math.min(6,Math.max(0,+v?.[0]||0));if(n)r[i]=[n,String(v?.[1]||'').replace(/[^p0-4]/g,'')]}return r};
+/* 돌파: users.dol = {캐릭터:[단계, 꺼 둔 것, 안 쓴 별 조각]}. 별 조각은 돌파 화면에서 직접 눌러야 단계가 됨(dolup). 방에 보내는 글자는 '7:p01;0:p' (켜 둔 것만) */
+const dolOf=u=>{let o={},r={};try{o=JSON.parse(u.dol||'{}')||{}}catch{}for(const i of T.DOLS){const v=o[i],n=u.role=='gm'?6:Math.min(6,Math.max(0,+v?.[0]||0));const st=Math.min(6-n,Math.max(0,+v?.[2]||0));if(n||st)r[i]=[n,String(v?.[1]||'').replace(/[^p0-4]/g,''),st]}return r};
 exports.dolStr=u=>Object.entries(dolOf(u)).map(([i,[n,f]])=>i+':'+[...'p01234'.slice(0,n)].filter(k=>!f.includes(k)).join('')).join(';');
 const cosOf=u=>{let o={};try{o=JSON.parse(u.cos||'{}')||{}}catch{}const own=(Array.isArray(o.own)?o.own:[]).filter(k=>T.COS.fr[k]||T.COS.ti[k]);const can=k=>own.includes(k)||u.role=='gm';return{own,fr:T.COS.fr[o.fr]&&can(o.fr)?o.fr:'',ti:T.COS.ti[o.ti]&&can(o.ti)?o.ti:''}};
 exports.cosOf=cosOf;
@@ -42,10 +42,10 @@ async function run(X,uid,m){const{q}=X,get=async()=>(await q('SELECT * FROM user
     const B=T.now(Date.now());if(b=='p'&&m.see!=null&&+m.see!==B.pick||b=='l'&&m.see!=null&&+m.see!==B.lim)return{err:'뽑기 기간이 바뀌었어요. 화면을 새로 고쳤으니 다시 확인해 주세요.',turn:1};
     for(let t=0;t<4;t++){const u=await get(),c=T.cost(b,k,u[TK[b]]);if((u.dia||0)<c.dia)return{err:'다이아가 부족해요. '+(c.dia-(u.dia||0))+'개가 더 필요해요.'};
       const own=[];for(let i=0;i<X.N;i++)if(X.owns(u,i))own.push(i);
-      const D0=dolOf({...u,role:''}),useD=X.relOK('mode','dol'),r=T.run(b,k,own,u.pity||0,B,rand,u.plose||0,useD?Object.fromEntries(T.DOLS.map(i=>[i,D0[i]?.[0]||0])):null);if(useD)for(const i of T.DOLS)if(r.dol[i])D0[i]=[r.dol[i],D0[i]?.[1]||''];const add=r.res.filter(x=>x.n).map(x=>x.c),chars=[...new Set([...X.list(u),...add])].join(',');
+      const D0=dolOf({...u,role:''}),useD=X.relOK('mode','dol'),r=T.run(b,k,own,u.pity||0,B,rand,u.plose||0,useD?Object.fromEntries(T.DOLS.map(i=>[i,(D0[i]?.[0]||0)+(D0[i]?.[2]||0)])):null);if(useD)for(const i of T.DOLS)if(r.dol[i])D0[i]=[D0[i]?.[0]||0,D0[i]?.[1]||'',r.dol[i]-(D0[i]?.[0]||0)];const add=r.res.filter(x=>x.n).map(x=>x.c),chars=[...new Set([...X.list(u),...add])].join(',');
       // 값 치르기와 결과 저장을 한 문장으로: 둘 다 되거나 둘 다 안 됨
-      const ok=await q(`WITH x AS (UPDATE users SET dia=COALESCE(dia,0)-$2,${TK[b]}=${TK[b]}-$3,coins=coins+$4,mile=mile+$5${r.tks?`,tk_s=tk_s+${Number(r.tks)}`:''},pity=$6,plose=${r.lose?1:0},chars=$7,dol=$14 WHERE id=$1 AND COALESCE(dia,0)>=$2 AND ${TK[b]}>=$3 AND pity=$8 AND plose=${u.plose?1:0} AND COALESCE(chars,'')=$9 RETURNING id) INSERT INTO pulls(rid,uid,at,b,res) SELECT $10::text,id,$11::bigint,$12::text,$13::text FROM x RETURNING rid`,
-        [uid,c.dia,c.t,r.coins,r.mile,r.pity,chars,u.pity||0,u.chars||'',rid,Date.now(),b,JSON.stringify(r.res),useD?JSON.stringify(D0):u.dol||null]);
+      const ok=await q(`WITH x AS (UPDATE users SET dia=COALESCE(dia,0)-$2,${TK[b]}=${TK[b]}-$3,coins=coins+$4,mile=mile+$5${r.tks?`,tk_s=tk_s+${Number(r.tks)}`:''},pity=$6,plose=${r.lose?1:0},chars=$7,dol=$14 WHERE id=$1 AND COALESCE(dia,0)>=$2 AND ${TK[b]}>=$3 AND pity=$8 AND plose=${u.plose?1:0} AND COALESCE(chars,'')=$9 AND COALESCE(dol,'')=$15 RETURNING id) INSERT INTO pulls(rid,uid,at,b,res) SELECT $10::text,id,$11::bigint,$12::text,$13::text FROM x RETURNING rid`,
+        [uid,c.dia,c.t,r.coins,r.mile,r.pity,chars,u.pity||0,u.chars||'',rid,Date.now(),b,JSON.stringify(r.res),useD?JSON.stringify(D0):u.dol||null,u.dol||'']);
       if(!ok.length)continue;
       q("DELETE FROM pulls WHERE uid=$1 AND (at<$2 OR b<>'l' AND at<$3)",[uid,Date.now()-730*864e5,Date.now()-90*864e5]).catch(()=>{});
       return done({res:r.res,b})}
@@ -62,9 +62,11 @@ async function run(X,uid,m){const{q}=X,get=async()=>(await q('SELECT * FROM user
   // 3성 확정 티켓 쓰기: 안 가진 3성 1명 (용사는 S3에 없음)
   if(m.a=='tix3go'){const i=Number(m.c),u=await get();if(!Number.isInteger(i)||T.star(i)!==3||X.relOK&&!X.relOK('char',i))return{err:'고를 수 없는 캐릭터예요.'};if(X.owns(u,i))return{err:'이미 가진 캐릭터예요.'};if(!(u.tix3>0))return{err:'3성 확정 티켓이 없어요.'};
     if(!(await q("UPDATE users SET tix3=tix3-1,chars=$2 WHERE id=$1 AND tix3>=1 AND COALESCE(chars,'')=$3 RETURNING id",[uid,[...X.list(u),i].join(','),u.chars||''])).length)return{err:'잠시 후 다시 눌러 주세요.'};return done()}
-  if(m.a=='dolset'){const i=Number(m.c),off=[...new Set(String(m.off||''))].join('');if(!T.DOLS.includes(i)||!/^[p0-4]{0,6}$/.test(off))return{err:'잘못된 요청이에요.'};const u=await get();if(!dolOf(u)[i])return{err:'아직 돌파하지 않은 캐릭터예요.'};let o={};try{o=JSON.parse(u.dol||'{}')||{}}catch{}o[i]=[+o[i]?.[0]||0,off];await q('UPDATE users SET dol=$2 WHERE id=$1',[uid,JSON.stringify(o)]);return done()}
-  // 돌파석: 마일리지로 바로 1단계 (값이 정해진 별만)
-  if(m.a=='milebuy'&&m.it=='dol'){const i=Number(m.c),p=T.DOLP[T.star(i)],u=await get();if(!X.relOK('mode','dol')||!T.DOLS.includes(i)||!p||!X.owns(u,i))return{err:'지금은 돌파할 수 없는 캐릭터예요.'};const o=dolOf({...u,role:''}),n=o[i]?.[0]||0;if(n>=6)return{err:'이미 끝까지 돌파했어요.'};o[i]=[n+1,o[i]?.[1]||''];
+  if(m.a=='dolset'){const i=Number(m.c),off=[...new Set(String(m.off||''))].join('');if(!T.DOLS.includes(i)||!/^[p0-4]{0,6}$/.test(off))return{err:'잘못된 요청이에요.'};for(let z=0;z<4;z++){const u=await get();if(!dolOf(u)[i]?.[0])return{err:'아직 돌파하지 않은 캐릭터예요.'};const o=dolOf({...u,role:''});o[i]=[o[i]?.[0]||0,off,o[i]?.[2]||0];if((await q("UPDATE users SET dol=$2 WHERE id=$1 AND COALESCE(dol,'')=$3 RETURNING id",[uid,JSON.stringify(o),u.dol||''])).length)return done()}return{err:'잠시 뒤에 다시 해 주세요.'}}
+  // 돌파하기: 별 조각 1개 → 1단계. n(누른 단계)이 다음 단계일 때만 → 두 번 눌러도 한 번만
+  if(m.a=='dolup'){const i=Number(m.c),k=Number(m.n);if(!X.relOK('mode','dol')||!T.DOLS.includes(i))return{err:'지금은 돌파할 수 없는 캐릭터예요.'};for(let z=0;z<4;z++){const u=await get(),o=dolOf({...u,role:''}),v=o[i];if(!X.owns(u,i))return{err:'먼저 캐릭터를 얻어야 해요.'};if((v?.[0]||0)+1!==k)return{err:'이미 열린 별이거나 차례가 아니에요.'};if(!v||v[2]<1)return{err:'별 조각이 없어요. 같은 캐릭터를 또 뽑으면 얻어요.'};o[i]=[v[0]+1,v[1],v[2]-1];if((await q("UPDATE users SET dol=$2 WHERE id=$1 AND COALESCE(dol,'')=$3 RETURNING id",[uid,JSON.stringify(o),u.dol||''])).length)return done()}return{err:'잠시 뒤에 다시 해 주세요.'}}
+  // 돌파석: 마일리지로 별 조각 1개 (값이 정해진 별만)
+  if(m.a=='milebuy'&&m.it=='dol'){const i=Number(m.c),p=T.DOLP[T.star(i)],u=await get();if(!X.relOK('mode','dol')||!T.DOLS.includes(i)||!p||!X.owns(u,i))return{err:'지금은 돌파할 수 없는 캐릭터예요.'};const o=dolOf({...u,role:''}),n=(o[i]?.[0]||0)+(o[i]?.[2]||0);if(n>=6)return{err:'별 조각이 더 필요하지 않아요.'};o[i]=[o[i]?.[0]||0,o[i]?.[1]||'',(o[i]?.[2]||0)+1];
     if(!(await q("UPDATE users SET mile=mile-$2,dol=$3 WHERE id=$1 AND mile>=$2 AND COALESCE(dol,'')=$4 RETURNING id",[uid,p,JSON.stringify(o),u.dol||''])).length)return{err:'마일리지가 부족해요.'};return done()}
   if(m.a=='milebuy'){const it=String(m.it||''),p=it=='c4'?T.S4M[Number(m.c)]:T.MSHOP[it];if(!p)return{err:'없는 상품이에요.'};const u=await get();if((u.mile||0)<p)return{err:'마일리지가 부족해요. '+(p-(u.mile||0))+'이 더 필요해요.'};
     if(it[0]=='c'){const i=Number(m.c),s=+it[1];if(!Number.isInteger(i)||!(s>=1&&s<=4)||T.star(i)!==s||s==3&&i!==T.now(Date.now()).lim||s==4&&!X.relOK('char',i))return{err:'지금은 고를 수 없는 캐릭터예요.'};if(X.owns(u,i))return{err:'이미 가진 캐릭터예요.'};
