@@ -546,7 +546,7 @@ exports.handle=async function(m,req,kick){
     duomp.onEnd??=async id=>{const u=(await q('SELECT * FROM users WHERE id=$1',[id]))[0];if(!u||list(u).includes(36)||!relOK('char',36)&&u.role!='gm')return false;await q('UPDATE users SET chars=$2 WHERE id=$1',[id,[...list(u),36].join(',')]);return true};
     if(!relOK('mode','duo')&&c.u.role!='gm')return{err:'아직 열리지 않았어요.'};
     if(limited('duo'+c.u.id,1500)||m.op=='join'&&limited('duj'+c.u.id,40))return{err:'요청이 너무 많아요. 잠시 후 다시 해 주세요.'};
-    return duomp.api({id:c.u.id,n:c.u.nick||'이름 없음',own:list(c.u)},m)}
+    return duomp.api({id:c.u.id,n:c.u.nick||'이름 없음',own:c.u.role=='gm'||BETA?[...Array(60).keys()]:list(c.u)},m)}
   if(a=='srmp'){ // 사격장 멀티: rangemp.js
     if(!relOK('char',34)&&c.u.role!='gm')return{err:'아직 열리지 않았어요.'};
     if(limited('srm'+c.u.id,900)||m.op=='join'&&limited('srj'+c.u.id,40))return{err:'요청이 너무 많아요. 잠시 후 다시 해 주세요.'};

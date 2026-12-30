@@ -28,6 +28,8 @@ exports.size=()=>mats.size;
 /* u {id,n,own:[가진 캐릭터]} */
 exports.api=async(u,m)=>{const op=m.op,cur=mine.get(u.id),okCh=c=>E.CHS.includes(+c)&&(+c==7||u.own.includes(+c))?+c:7;
  const mkP=()=>({id:u.id,n:u.n,ch:okCh(m.dch),seen:now(),idle:0});
+ /* 없는 캐릭터면 몰래 라라로 바꾸지 않고 알려 줌 */
+ if((op=='find'||op=='make'||op=='join')&&m.dch!=null&&okCh(m.dch)!=+m.dch)return{err:'이 캐릭터를 가지고 있는지 확인하지 못했어요. 새로고침한 뒤 다시 해 주세요.'};
  if(op=='find'){if(cur)out(cur,u.id);let M=qm;if(M&&(M.S||!M.p.some(p=>!p)))M=null;if(M){const s=[2,1,3,0].find(k=>!M.p[k]);M.p[s]=mkP();mine.set(u.id,M);if(M.p.every(Boolean))begin(M);else wake(M)}else{if(mats.size>200)return{err:'지금은 사람이 너무 많아요. 잠시 후 다시 해 주세요.'};const c='q'+crypto.randomBytes(6).toString('hex');M=qm={q:1,code:c,host:'',p:[mkP(),null,null,null],v:1,w:[],S:null,log:[],sig:[],busy:0,dl:0};mats.set(c,M);mine.set(u.id,M);M.ft=setTimeout(()=>{if(!M.S&&mats.has(c))begin(M)},FIND);M.ft.unref?.()}return view(M,u.id,0,0,0)}
  if(op=='make'){if(cur)out(cur,u.id);if(mats.size>200)return{err:'방이 너무 많아요. 잠시 후 다시 해 주세요.'};let c;do c=String(crypto.randomInt(1000,10000));while(mats.has(c));const M={code:c,host:u.id,p:[mkP(),null,null,null],v:1,w:[],S:null,log:[],sig:[],busy:0,dl:0};mats.set(c,M);mine.set(u.id,M);return view(M,u.id)}
  if(op=='join'){const M=mats.get(String(m.code||'').trim());if(!M||M.q)return{err:'그 코드의 방이 없어요.'};if(M===cur)return view(M,u.id,0,0,0);if(M.S&&M.S.phase!='end')return{err:'이미 시작한 방이에요.'};const s=[2,1,3,0].find(k=>!M.p[k]);if(s==null)return{err:'방이 가득 찼어요. (4명)'};if(cur)out(cur,u.id);M.p[s]=mkP();mine.set(u.id,M);wake(M);return view(M,u.id,0,0,0)}
