@@ -543,10 +543,10 @@ exports.handle=async function(m,req,kick){
     const n=await exports.gameReward(c.u.id,won?300:30,won);return{reward:n,rank};
   }
   if(a=='duo'){ // 2대2 친구 방: duomp.js. 끝까지 하면 이졸라(36)
-    duomp.onEnd??=async id=>{const u=(await q('SELECT * FROM users WHERE id=$1',[id]))[0];if(!u||list(u).includes(36)||!relOK('char',36)&&u.role!='gm')return false;await q('UPDATE users SET chars=$2 WHERE id=$1',[id,[...list(u),36].join(',')]);return true};
+    duomp.onEnd??=async id=>{const u=(await q('SELECT * FROM users WHERE id=$1',[id]))[0];if(!u||owns(u,36)||!relOK('char',36)&&u.role!='gm')return false;await q('UPDATE users SET chars=$2 WHERE id=$1',[id,[...list(u),36].join(',')]);return true};
     if(!relOK('mode','duo')&&c.u.role!='gm')return{err:'아직 열리지 않았어요.'};
     if(limited('duo'+c.u.id,1500)||m.op=='join'&&limited('duj'+c.u.id,40))return{err:'요청이 너무 많아요. 잠시 후 다시 해 주세요.'};
-    return duomp.api({id:c.u.id,n:c.u.nick||'이름 없음',own:c.u.role=='gm'||BETA?[...Array(60).keys()]:list(c.u)},m)}
+    return duomp.api({id:c.u.id,n:c.u.nick||'이름 없음',own:[...Array(100).keys()].filter(i=>owns(c.u,i))},m)}
   if(a=='srmp'){ // 사격장 멀티: rangemp.js
     if(!relOK('char',34)&&c.u.role!='gm')return{err:'아직 열리지 않았어요.'};
     if(limited('srm'+c.u.id,900)||m.op=='join'&&limited('srj'+c.u.id,40))return{err:'요청이 너무 많아요. 잠시 후 다시 해 주세요.'};
@@ -563,7 +563,7 @@ exports.handle=async function(m,req,kick){
     if(sc>hits*30||hits>shots||shots>sec*7+12||hits>Math.min(sec,g.m2?95:305)*2.6+12)return{err:'기록이 올바르지 않아 저장되지 않았어요.'};
     if(!g.m2)await q('UPDATE users SET srbest=GREATEST(srbest,$2) WHERE id=$1',[id,sc]);
     else if(m.win){const ds=n('ds');if(sec<88||n('bombs')>=3||ds<1200||sc<=ds)return{err:'기록이 올바르지 않아 저장되지 않았어요.'};
-      const u=await one();if(!u)return{err:'계정을 찾지 못했어요.'};R.got=!list(u).includes(34);await q('UPDATE users SET srwin=true,chars=$2 WHERE id=$1',[id,(R.got?[...list(u),34]:list(u)).join(',')]);
+      const u=await one();if(!u)return{err:'계정을 찾지 못했어요.'};R.got=!owns(u,34);await q('UPDATE users SET srwin=true,chars=$2 WHERE id=$1',[id,(R.got?[...list(u),34]:list(u)).join(',')]);
       if(!R.got){const d=pullsv.dayOf(),k=await q("UPDATE users SET dia=COALESCE(dia,0)+20,srdia_day=$2 WHERE id=$1 AND COALESCE(srdia_day,'')<>$2 RETURNING id",[id,d]);if(k.length)R.dia=20;else R.diaOver=1}} // 이미 보유 중이면 다이아 20 (하루 1번)
     for(const[k,x]of cache)if(x.u.id==id)cache.delete(k);
     return{...R,user:pub(await one())};
@@ -583,8 +583,8 @@ exports.handle=async function(m,req,kick){
     if(R.gold)await reward(c.u.id,R.gold);
     if(m.death&&n>=1&&Date.now()-g.at>=n*8000+30000){await reward(c.u.id,444);await q('UPDATE users SET xtal=COALESCE(xtal,0)+4 WHERE id=$1',[c.u.id]);R.gold=(R.gold||0)+444;R.dia=(R.dia||0)+44;R.xtal=4;R.death=1} // 죽음을 넘김: 4크리스탈·444골드·44다이아 (실패해도)
     if(R.dia){const d=pullsv.dayOf(),ok=await q("UPDATE users SET dia=COALESCE(dia,0)+$2,rgdia_day=$3 WHERE id=$1 AND COALESCE(rgdia_day,'')<>$3 RETURNING id",[c.u.id,R.dia,d]);if(!ok.length){R.dia=0;R.diaOver=1}} // 던전 다이아는 하루 1번
-    if(m.zenon&&n>=6){const u=(await q('SELECT * FROM users WHERE id=$1',[c.u.id]))[0];if(u&&!list(u).includes(1001)){await q('UPDATE users SET chars=$2 WHERE id=$1',[c.u.id,[...list(u),1001].join(',')]);R.zenon=1}} // 제논의 감옥 승리: 던전 모험가 제논 해금 (1001)
-    if(n>=20){const u=(await q('SELECT * FROM users WHERE id=$1',[c.u.id]))[0];if(u&&!list(u).includes(22)){await q('UPDATE users SET chars=$2 WHERE id=$1',[c.u.id,[...list(u),22].join(',')]);R.hero=1}} // 던전 20층 클리어: 용사 획득
+    if(m.zenon&&n>=6){const u=(await q('SELECT * FROM users WHERE id=$1',[c.u.id]))[0];if(u&&!owns(u,1001)){await q('UPDATE users SET chars=$2 WHERE id=$1',[c.u.id,[...list(u),1001].join(',')]);R.zenon=1}} // 제논의 감옥 승리: 던전 모험가 제논 해금 (1001)
+    if(n>=20){const u=(await q('SELECT * FROM users WHERE id=$1',[c.u.id]))[0];if(u&&!owns(u,22)){await q('UPDATE users SET chars=$2 WHERE id=$1',[c.u.id,[...list(u),22].join(',')]);R.hero=1}} // 던전 20층 클리어: 용사 획득
     for(const[k,x]of cache)if(x.u.id==c.u.id)cache.delete(k);
     return{reward:R,user:pub((await q('SELECT * FROM users WHERE id=$1',[c.u.id]))[0])};
   }
