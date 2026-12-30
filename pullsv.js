@@ -7,7 +7,7 @@ exports.T=T;
 // 꾸미기: 가진 것(own)과 달고 있는 테두리·칭호
 /* 돌파: users.dol = {캐릭터:[단계, 꺼 둔 것, 안 쓴 별 조각]}. 별 조각은 돌파 화면에서 직접 눌러야 단계가 됨(dolup). 방에 보내는 글자는 '7:p01;0:p' (켜 둔 것만) */
 const dolOf=u=>{let o={},r={};try{o=JSON.parse(u.dol||'{}')||{}}catch{}for(const i of T.DOLS){const v=o[i],n=u.role=='gm'?6:Math.min(6,Math.max(0,+v?.[0]||0));const st=Math.min(6-n,Math.max(0,+v?.[2]||0));if(n||st)r[i]=[n,String(v?.[1]||'').replace(/[^p0-4]/g,''),st]}return r};
-exports.dolStr=u=>Object.entries(dolOf(u)).map(([i,[n,f]])=>i+':'+[...'p01234'.slice(0,n)].filter(k=>!f.includes(k)).join('')).join(';');
+exports.dolStr=u=>Object.entries(dolOf(u)).map(([i,[n,f]])=>i+':'+[...(T.DOLO[i]||'p01234').slice(0,n)].filter(k=>!f.includes(k)).join('')).join(';');
 const cosOf=u=>{let o={};try{o=JSON.parse(u.cos||'{}')||{}}catch{}const own=(Array.isArray(o.own)?o.own:[]).filter(k=>T.COS.fr[k]||T.COS.ti[k]);const can=k=>own.includes(k)||u.role=='gm';return{own,fr:T.COS.fr[o.fr]&&can(o.fr)?o.fr:'',ti:T.COS.ti[o.ti]&&can(o.ti)?o.ti:''}};
 exports.cosOf=cosOf;
 exports.init=async q=>{
