@@ -2654,6 +2654,7 @@ html.lsm #ov .lsw .steal9{position:static!important;margin:0!important;padding:0
 @media (orientation:portrait){#ngend .ngrs img{height:auto;width:96vw;margin-left:-48vw;margin-top:-72vw}#ngend .ngbd .bl,#ngend .ngbd .mn{height:auto;width:74vw}}
 html.lsm .nghud{padding:3px 7px;margin:3px 0}html.lsm .ngbar{margin:3px 0}
 .ngpan{padding:6px 10px!important}.ngpan p{margin:2px 0 6px!important;font-size:14.5px;line-height:1.3}.ngpan .row{margin:0!important}.ngbar{flex-wrap:nowrap}.ngbar button{padding:6px 10px;flex:none}.ngbar>span{min-width:0;line-height:1.2}
+#ngend.win .ngbd .bl{bottom:3%}#ngend.win .kg{bottom:7%}
 /* 35 실비아: 붉은 달밤 */
 .lc35.hero{background:radial-gradient(circle at 50% 40%,#ff8a96,#b8243c 30%,#3c1026 66%,#0e0812)}
 .lc35{background:linear-gradient(#3a1428,#100810)}
@@ -5927,7 +5928,7 @@ CH.push({n:'카이로',t:'지는 것을 견디지 못해 시간을 되돌리는 
 CH.push({n:'더스틴',t:'총 솜씨는 전설, 농담 솜씨는 재앙인 총잡이',i:'ui/ds_face.webp#ill34',st:'ui/ds_stand.webp'});
 CH.push({n:'실비아',t:'붉은 달 아래 빛의 화살을 쏘는 궁수',i:'ui/sv_face.webp#ill35',st:'ui/sv_stand.webp'});
 CH.push({n:'[이졸라]',t:'공간을 지우고 판 뒤의 아공간을 여는 가면의 여자',i:'ui/is_face.webp#ill36',st:'ui/is_stand.webp'});
-CH.push({n:'악몽',t:'잠든 사람의 공포를 먹고 자라나는 괴물',i:'ui/ng_f1.webp#ill37',st:'ui/ng_s1.webp'});
+CH.push({n:'악몽',t:'잠든 사람의 공포를 먹고 자라나는 괴물',i:'ui/ng_f1.webp#ill37',st:'ui/nga_s1.webp'});
 /* 캐릭터 이름 (칭호는 CH[i].n) */
 const CNM=['세븐','루카','레온 왕','바렛','제로','메리','셀레나 공주','라라','녹스','제논','아스테리아','마스터G','진','레이븐','스카이','그레이브','캡틴 하운드','라일라','리비','카시엘','세나','EVE','용사','주술사','카논','루시안','호연','단하','현묵','청람','시온','리벳','엘라 & 리스','카이로','더스틴','실비아','[이졸라]'],cfull=i=>CNM[i]||CH[i].n;CNM.forEach((n,i)=>{CH[i].n=n});
 /* 스킨: id:{ch,n(이름),face,st(전신)} — 그림이 생기면 여기에 추가하고, 서버 SKINS에 가격, REL.skin에 출시일을 넣어요 */
@@ -9283,16 +9284,16 @@ document.addEventListener('click',e=>{if(!lsWas||!e.isTrusted)return;const c=e.t
 CNM[37]='악몽';TN.NG='악몽';
 const NGT_PSV={n:'자라나는 악몽'};
 let ngtUI=null,ngtPh=1,ngtPhAt=Date.now(),ngtWarm=0,ngtEndSeen='',ngtEndEl=null;
-const ngtMild=()=>!!CFG.mild||hit3Calm(),ngtFace=l=>'ui/ng_f'+ngtPic(l)+'.webp',ngtPcOf=p=>'ui/p3_'+p.c+'ng'+(typeof G=='object'&&G&&G.com?ngtPic(ngtLv(G,p.c)):1)+'.webp';
+const ngtMild=()=>!!CFG.mild||hit3Calm(),ngtFace=l=>'ui/ng_f'+ngtPic(l)+'.webp',ngtPcOf=p=>'ui/p3_'+p.c+'nga'+(typeof G=='object'&&G&&G.com?ngtPic(ngtLv(G,p.c)):1)+'.webp';
 /* 캐릭터 창·로비의 전신: 1단계 → 지지직 → 2단계 → 지지직 → 3단계 */
-Object.defineProperty(CH[37],'st',{get:()=>`ui/ng_s${ngtPh}.webp`,enumerable:true,configurable:true});
+Object.defineProperty(CH[37],'st',{get:()=>`ui/nga_s${ngtPh}.webp`,enumerable:true,configurable:true});
 /* 지지직: 그림을 가로로 찢고 색을 어긋나게 하면서 다음 그림으로 바꿈. 밝기는 안 번쩍임 */
 function ngtTear(img,src,ms=760){const w=img.parentNode;if(!w||img._ngt)return;img._ngt=1;const old=img.getAttribute('src'),L=[];const r=img.getBoundingClientRect(),q=w.getBoundingClientRect(),cs=getComputedStyle(img),st=`position:absolute;left:${img.offsetLeft}px;top:${img.offsetTop}px;width:${img.offsetWidth}px;height:${img.offsetHeight}px;object-fit:${cs.objectFit};object-position:${cs.objectPosition};pointer-events:none;margin:0;max-width:none;max-height:none;z-index:${cs.zIndex=='auto'?1:cs.zIndex};transform:${cs.transform}`;
  const calm=hit3Calm(),N=calm?0:9;let y=0;for(let k=0;k<N;k++){const h=k==N-1?100-y:Math.min(100-y,5+Math.random()*13),a=y,b=100-y-h;y+=h;for(const[s,f]of[[old,'hue-rotate(150deg) saturate(2)'],[src,'none']]){const e=document.createElement('img');e.src=s;e.alt='';e.className='ngtsl';e.style.cssText=st+`;clip-path:inset(${a}% -40% ${b}% -40%);filter:${f}`;const x=()=>(Math.random()-.5)*(f=='none'?26:44)+'%',late=s==src;e.animate([0,.14,.3,.46,.62,.8,1].map(t=>({offset:t,translate:t==1?'0':x(),opacity:late?(t<.3?0:t<.5?.75:1):t<.62?.8:0,easing:'steps(1,end)'})),{duration:ms,fill:'both'});w.append(e);L.push(e)}}
  if(getComputedStyle(w).position=='static')w.style.position='relative';if(N)img.style.opacity=0;setTimeout(()=>{if(img.isConnected)img.src=src;img.style.opacity='';for(const e of L)e.remove();delete img._ngt},calm?0:ms-30)}
 /* 화면에 떠 있는 악몽 전신을 시간에 맞춰 바꿈 */
-setInterval(()=>{try{const d=[0,5200,3600,2300][ngtPh],n=Date.now();const L=[...document.querySelectorAll('img[src*="ui/ng_s"]:not(.ngtsl):not(.ngfix)')];if(!L.length||document.hidden){if(ngtPh!=1){ngtPh=1;ngtPhAt=n}return}if(!ngtWarm){ngtWarm=1;for(const k of[1,2,3])new Image().src=`ui/ng_s${k}.webp`}
- if(n-ngtPhAt>=d){ngtPh=ngtPh%3+1;ngtPhAt=n;const src=`ui/ng_s${ngtPh}.webp`;let big=0;for(const e of L){if(e.offsetWidth>110){ngtTear(e,src);big=1}else e.src=src}if(big&&['char','info','menu'].includes(scr)&&!document.querySelector('#ngend'))ngtSfx('ngtear37',.22)}else for(const e of L)if(!e._ngt&&!e.src.endsWith(`ng_s${ngtPh}.webp`))e.src=`ui/ng_s${ngtPh}.webp`}catch{}},250);
+setInterval(()=>{try{const d=[0,5200,3600,2300][ngtPh],n=Date.now();const L=[...document.querySelectorAll('img[src*="ui/nga_s"]:not(.ngtsl):not(.ngfix)')];if(!L.length||document.hidden){if(ngtPh!=1){ngtPh=1;ngtPhAt=n}return}if(!ngtWarm){ngtWarm=1;for(const k of[1,2,3])new Image().src=`ui/nga_s${k}.webp`}
+ if(n-ngtPhAt>=d){ngtPh=ngtPh%3+1;ngtPhAt=n;const src=`ui/nga_s${ngtPh}.webp`;let big=0;for(const e of L){if(e.offsetWidth>110){ngtTear(e,src);big=1}else e.src=src}if(big&&['char','info','menu'].includes(scr)&&!document.querySelector('#ngend'))ngtSfx('ngtear37',.22)}else for(const e of L)if(!e._ngt&&!e.src.endsWith(`nga_s${ngtPh}.webp`))e.src=`ui/nga_s${ngtPh}.webp`}catch{}},250);
 const ngtSfx=(k,v=1)=>{try{imp4Snd(k,v)}catch{}};
 /* 버튼과 상태줄 */
 const ngtMe=()=>mode!='watch'&&!!G&&G.phase=='play'&&ngtOn(G,me)&&!!ngtG(G,me);
@@ -9312,7 +9313,7 @@ function ngtTap(i){if(!ngtUI||ngtUI.k=='w'){if(ngtUI){ngtUI=null}return false}if
 {const z=gkTargets;gkTargets=function(){const l=ngtCells();return l.length?l:z()}}
 {const z=skillOff;skillOff=function(){ngtUI=null;return z()}}
 {const z=umMarks;umMarks=function(i,p){let h=z(i,p);if(!G||!G.com)return h;if(p&&p.ngc&&p.c==me&&mode!='watch')h+='<i class="ngcl">분신</i>';if(ngtUI?.k=='b'&&ngtUI.a==i&&ngtMe())h+='<i class="ngcl a">본체</i>';return h}}
-{const z=umAuto;umAuto=function(S){z(S);if((ngtOn(S,'w')||ngtOn(S,'b'))&&ngtWarm<2){ngtWarm=2;try{if(voVol())voPkNeed(37,()=>0)}catch{}for(const k of[1,2,3])for(const u of[`ui/ng_s${k}.webp`,`ui/ng_f${k}.webp`,`ui/p3_wng${k}.webp`,`ui/p3_bng${k}.webp`])new Image().src=u}}}
+{const z=umAuto;umAuto=function(S){z(S);if((ngtOn(S,'w')||ngtOn(S,'b'))&&ngtWarm<2){ngtWarm=2;try{if(voVol())voPkNeed(37,()=>0)}catch{}for(const k of[1,2,3])for(const u of[`ui/nga_s${k}.webp`,`ui/ng_f${k}.webp`,`ui/p3_wnga${k}.webp`,`ui/p3_bnga${k}.webp`])new Image().src=u}}}
 const NGT_TX=[['가짜 꿈','눈 2개를 쓰고 턴을 끝내요. 상대 화면이 꺼진 사이 본체와 분신을 빈칸에 놓아요. 분신을 잡은 기물은 제거되고, 킹으로 잡으면 져요']];
 /* 캐릭터 정보 */
 const ngtInfo=()=>`<p>증강을 하나도 고르지 않는 캐릭터예요. 기물 1개로 버티면서 자라나요.</p><div class="nginf">${NGT_NM.map((n,k)=>`<div><img src="${ngtFace(k)}" alt=""><b>${n}</b><small>${k?NGT_AT[k-1]+'턴':'시작'}</small><span>${k==5?'어디 있든 기물 1개를 바로 제거 (킹은 직접 잡아야 해요)':NGT_MV[k]}</span></div>`).join('')}</div><div class="aug ngfk"><b>가짜 꿈</b><br>눈 2개를 쓰고 턴을 끝내요. 상대 화면이 잠시 꺼지고, 그사이 본체와 분신을 원하는 빈칸에 놓아요.<br>상대에게는 둘이 똑같이 보여요. <b>분신을 잡은 기물은 제거되고, 킹으로 잡으면 져요.</b><br><small>분신은 본체가 움직일 때 스스로 움직이고 기물은 못 잡아요. 본체나 분신이 잡히거나 상대가 8턴 두면 사라지고, 4턴 뒤 다시 쓸 수 있어요. 본체는 상대 킹 근처 5×5에 놓을 수 없어요.</small></div>`;
@@ -9346,13 +9347,13 @@ Object.assign(CIN5,{
 function ngtOff(){if(document.getElementById('ngoff'))return;const d=document.createElement('div');d.id='ngoff';d.innerHTML='<i></i>';document.body.append(d);setTimeout(()=>d.remove(),1750)}
 /* 끝나는 장면: 진 사람 lose · 악몽으로 이긴 사람 win · 악몽이 진 판 wake */
 function ngtEnding(kind,o={}){document.getElementById('ngend')?.remove();const mild=ngtMild(),d=ngtEndEl=document.createElement('div');d.id='ngend';d.className=kind+(mild?' mild':'');document.body.append(d);const T=[],at_=(s,f)=>T.push(setTimeout(()=>{if(d.isConnected)f()},s*1000)),add=h=>{d.insertAdjacentHTML('beforeend',h);return d.lastElementChild},done=(s,big,sub)=>at_(s,()=>{add(`<div class="ngtx"><b>${big}</b><span>${sub}</span></div>`);at_(1,()=>add('<button class="ngok" onclick="ngtShut()">확인</button>'));at_(12,ngtShut)});
- const img=(k,c='')=>`<img class="ngfix ${c}" src="ui/ng_s${k}.webp" alt="">`,eye=(x,y,s,w,e='')=>`<i class="nge ${e}" style="left:${x}%;top:${y}%;width:${s}vmin;animation-delay:${w}s">${NGT_EYE}</i>`;
+ const img=(k,c='')=>`<img class="ngfix ${c}" src="ui/nga_s${k}.webp" alt="">`,eye=(x,y,s,w,e='')=>`<i class="nge ${e}" style="left:${x}%;top:${y}%;width:${s}vmin;animation-delay:${w}s">${NGT_EYE}</i>`;
  if(kind=='lose'){at_(.1,()=>ngtSfx('ngheart37'));at_(1.1,()=>ngtSfx('ngheart37'));add('<div class="ngdk"></div>');at_(1.5,()=>{add(eye(50,46,30,0,'one'));ngtSfx('ngwake37')});
   at_(2.7,()=>{let h='';for(let k=0;k<(innerWidth>600?64:46);k++){const a=k*2.39996,r=8+Math.sqrt(k)*8.4;h+=eye(50+Math.cos(a)*r*.95,48+Math.sin(a)*r*.8,5+((k*7)%9)*1.2,(1.9*Math.sqrt(k/64)).toFixed(2),'many')}add(`<div class="ngall">${h}</div>`);ngtSfx('ngwhis37')});
   at_(1.9,()=>ngtSay('w'+(mild?1:o.v||3)));at_(6.9,()=>{d.classList.add('shut');ngtSfx('ngwake37')});
   if(mild)done(8.1,'깨어나세요',o.t);else{at_(8.3,()=>{d.classList.add('rush');add(`<div class="ngrs">${img(3)}</div>`);ngtSfx('ngroar37',1)});at_(9.45,()=>add('<div class="ngmw"></div>'));done(10.8,'깨어나세요',o.t)}}
  else if(kind=='win'){add(`<div class="ngdk"></div><div class="ngbd">${img(1,'bl')}${o.src?`<img class="kg" src="${o.src}" alt="">`:''}</div>`);at_(.2,()=>ngtSfx('ngbreath37'));at_(.9,()=>ngtSfx('ngdrag37'));at_(1.9,()=>ngtSfx('nggulp37'));at_(2.5,()=>ngtSay('w'+(o.v||3)));done(3.3,'잘 자요',o.t)}
- else{add('<div class="ngsun"></div>');const b=add(`<div class="ngbd">${img(o.l||3,'mn')}</div>`),m=b.querySelector('img');ngtSfx('ngtear37');let s=.5;for(let k=(o.l||3)-1;k>0;k--){at_(s,()=>{ngtTear(m,`ui/ng_s${k}.webp`,700);ngtSfx('ngtear37')});s+=1}at_(s+.3,()=>{d.classList.add('dawn');ngtSfx('ngmorn37')});at_(s+.9,()=>ngtSay('bye'));done(s+1.7,'아침이 왔어요',o.t)}
+ else{add('<div class="ngsun"></div>');const b=add(`<div class="ngbd">${img(o.l||3,'mn')}</div>`),m=b.querySelector('img');ngtSfx('ngtear37');let s=.5;for(let k=(o.l||3)-1;k>0;k--){at_(s,()=>{ngtTear(m,`ui/nga_s${k}.webp`,700);ngtSfx('ngtear37')});s+=1}at_(s+.3,()=>{d.classList.add('dawn');ngtSfx('ngmorn37')});at_(s+.9,()=>ngtSay('bye'));done(s+1.7,'아침이 왔어요',o.t)}
  d._T=T}
 const ngtSay=k=>{try{voSay(37,k)}catch{}};
 function ngtShut(){const d=document.getElementById('ngend');if(!d)return;for(const t of d._T||[])clearTimeout(t);d.classList.add('bye');try{if(voNow&&!voNow.paused&&/^data/.test(voNow.src))voNow.pause()}catch{};setTimeout(()=>d.remove(),420)}
