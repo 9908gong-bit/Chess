@@ -264,6 +264,7 @@ const server=http.createServer((q,s)=>{
     else{s.writeHead(200,{...h,'content-length':n});s.end(buf)}
   }else if(q.method=='GET'&&/^\/(beast3d|beast_dr|beast_sn|beast_ph|rogue|range|duo|duoeng|play|guide|tut|pull|shop|pulltab|lang_ja|vo[jk]_\d{1,3})\.(js|css)$/.test(q.url.split('?')[0])){ // 던전·놀이방 코드·스타일 (바뀌면 바로 반영되게 매번 확인)
     const f=q.url.split('?')[0].slice(1);sendPage(q,s,f,f.endsWith('.js')?'text/javascript; charset=utf-8':'text/css; charset=utf-8');
+  }else if(q.method=='GET'&&q.url.split('?')[0]=='/tower.html'){sendPage(q,s,'tower.html','text/html; charset=utf-8'); // 놀이방 '탑의 등불' (창 안에서 열림)
   }else if(q.method=='GET'&&app.serve(q,s)){ // 앱 설치: 이름표·아이콘·저장 담당(sw.js)
   }else if((q.method=='GET'||q.method=='HEAD')&&/^\/(index\.html)?$/.test(q.url.split('?')[0])){
     let small=null;try{small=inapp.page(q.headers['user-agent'],q.headers.host,q.url.split('?')[1])}catch(e){console.error(e.message)} // 카톡 등 앱 안에서 열었으면 기본 브라우저로 넘기는 화면

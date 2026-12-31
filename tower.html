@@ -1,0 +1,671 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>탑의 등불</title>
+<meta name="description" content="등불을 든 전사가 그림자탑 30층을 오르는 가로 화면 카드 게임">
+<meta name="theme-color" content="#140c24">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@500;700;900&display=swap">
+<style>
+:root{--ink:#fff3df;--dim:#cbb9dc;--wall:#3a2a55;--deep:#1c1230;--panel:#2b1e44;--line:#6b5190;--flame:#ffb347;--red:#ff6b62;--blue:#7cc7ff;--vio:#b48cff}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0}
+body{color-scheme:dark;background:#140c24;color:var(--ink);font:500 14px/1.45 "Noto Sans KR",sans-serif;overflow:hidden;user-select:none;-webkit-user-select:none;touch-action:none}
+#stage{position:absolute;left:0;top:0;height:420px;transform-origin:0 0;overflow:hidden;background:var(--deep)}
+h1,h2,h3,.j{font-family:Jua,"Noto Sans KR",sans-serif;font-weight:400;margin:0;line-height:1.15}
+button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:pointer}
+button:focus-visible{outline:3px solid var(--flame);outline-offset:2px}
+.btn{font-family:Jua,"Noto Sans KR",sans-serif;font-size:18px;min-height:46px;padding:8px 20px;border-radius:12px;background:var(--flame);color:#3a1c00;box-shadow:0 4px 0 #b86a14}
+.btn:active{transform:translateY(3px);box-shadow:0 1px 0 #b86a14}
+.btn.s{background:#573f80;color:var(--ink);box-shadow:0 4px 0 #38275a}
+.btn[disabled]{filter:grayscale(1);opacity:.5}
+b{font-weight:900}
+.scr{position:absolute;inset:0}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="stage"><div id="root" class="scr"></div><div id="over"></div><div id="toast" class="j"></div></div>
+<style>
+#toast{position:absolute;left:50%;top:96px;transform:translateX(-50%);background:#140c24ee;border:2px solid var(--line);border-radius:12px;padding:8px 18px;font-size:17px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:90;white-space:nowrap}
+#toast.on{opacity:1}
+.art svg{overflow:hidden!important;animation:none!important}
+/* 상단 */
+.top{position:absolute;left:0;right:0;top:0;height:40px;display:flex;align-items:center;gap:14px;padding:0 10px 0 16px;background:#1a1030e8;z-index:30;font-family:Jua,"Noto Sans KR",sans-serif;font-size:17px;white-space:nowrap}
+.top svg{width:18px;height:18px;vertical-align:-3px;margin-right:4px}
+.top .sp{flex:1}
+.top button{height:40px;min-width:44px;padding:0 10px;color:var(--dim)}
+.rel{display:flex;gap:3px}.rel button{min-width:32px;padding:0 4px}.rel svg{width:24px;height:24px;margin:0;vertical-align:middle}
+/* 제목 */
+.title{display:flex;align-items:center}
+.title .art{position:absolute;inset:0}
+.title .art>svg{width:100%;height:100%;display:block}
+.title .box{position:relative;padding-left:6%;display:grid;gap:12px;justify-items:start}
+.title h1{font-size:56px;text-shadow:0 4px 0 #1c1230}
+.title p{margin:0;max-width:300px;font-size:15px;color:#eadcf5}
+.row{display:flex;gap:10px;flex-wrap:wrap}
+/* 지도 */
+.map>svg{position:absolute;inset:40px 0 0;width:100%;height:380px}
+.node{position:absolute;width:52px;height:52px;margin:-26px;border-radius:50%;background:#4a3570;border:3px solid #7a5ea6;display:grid;place-items:center;opacity:.62}
+.node svg{width:32px;height:32px}
+.node.can{opacity:1;background:#7a4a1c;border-color:var(--flame);animation:pul 1.1s infinite alternate}
+.node.did{opacity:.95;background:#2a1d42;border-color:#a98a5a}
+.node.boss{width:84px;height:84px;margin:-42px;opacity:1}
+.node.boss svg{width:62px;height:62px}
+@keyframes pul{to{box-shadow:0 0 0 7px #ffb34744}}
+.fl{position:absolute;top:388px;transform:translateX(-50%);font-size:14px;color:var(--dim);white-space:nowrap}
+/* 전투 */
+.bt .bg,.bt .bg svg{position:absolute;inset:0;width:100%;height:100%}
+.unit{position:absolute;bottom:152px;width:130px;transform:translateX(-50%);text-align:center}
+.unit .sp{height:140px;display:flex;align-items:flex-end;justify-content:center;transform-origin:50% 100%}
+.unit .sp img{height:100%;filter:none}
+.unit .sp svg,.unit .sp img{height:100%;overflow:visible;animation:br 2.2s ease-in-out infinite alternate;transform-origin:50% 100%}
+#foes .sp::before,#uP .sp::before{content:"";position:absolute;left:14%;right:14%;bottom:-6px;height:14px;border-radius:50%;background:#0007}.unit.small .sp{height:100px}.unit.big .sp{height:158px}.unit.big{width:150px}
+@keyframes br{to{transform:scale(1.02,.97)}}
+.unit.hit .sp{animation:hit .3s}.unit.lunL .sp{animation:lunL .36s}.unit.lunR .sp{animation:lunR .36s}
+.unit.cast .sp{animation:cast .4s}
+.unit.dead{opacity:0;transform:translateX(-50%) scale(.7) translateY(20px);transition:.45s;pointer-events:none}
+@keyframes hit{25%{transform:translateX(9px)}60%{transform:translateX(-7px)}}
+@keyframes lunL{45%{transform:translateX(-46px)}}@keyframes lunR{45%{transform:translateX(46px)}}
+@keyframes cast{45%{transform:scale(1.09)}}
+.hp{position:relative;height:16px;border-radius:8px;background:#120a20;border:2px solid #120a20;margin:3px 8px 0;overflow:hidden;font:900 12px/12px "Noto Sans KR",sans-serif}
+.hp i{position:absolute;inset:0 auto 0 0;background:#d9434e;transition:width .25s}
+.hp.sh i{background:#3f88c9}.hp span{position:relative;text-shadow:0 1px 2px #000}
+.st{height:20px;font-size:12px;font-weight:700;display:flex;gap:4px;justify-content:center;white-space:nowrap}
+.st span{background:#120a20cc;border-radius:6px;padding:0 5px;line-height:18px}
+.int{position:absolute;left:50%;bottom:calc(100% - 2px);transform:translateX(-50%);white-space:nowrap;font-family:Jua,"Noto Sans KR",sans-serif;font-size:20px;display:flex;align-items:center;gap:4px;text-shadow:0 2px 4px #000}
+.int svg{width:24px;height:24px}
+.unit .sp,.unit .int{position:relative}.unit .int{position:absolute}
+.unit.aim .sp::after{content:"";position:absolute;left:12%;right:12%;bottom:-6px;height:16px;border-radius:50%;border:3px solid var(--flame)}
+#foes .unit{transition:opacity .4s}.unit.hid{opacity:.38}
+.bt.top3 .bg svg{filter:hue-rotate(62deg) saturate(1.25) brightness(.9)}
+.bt.hi .bg svg{filter:hue-rotate(-36deg) saturate(1.15)}
+.rel{overflow-x:auto;scrollbar-width:none;touch-action:pan-x pan-y}.rel button{flex:none}
+#hand .card.bound::after{content:"사슬에 묶임";position:absolute;left:-4px;right:-4px;top:58px;padding:5px 0;background:repeating-linear-gradient(90deg,#4a4458 0 12px,#8a8498 12px 18px);color:#fff;font:700 13px Jua,"Noto Sans KR",sans-serif;text-shadow:0 0 3px #000,0 0 3px #000;transform:rotate(-7deg)}
+.pre{position:absolute;right:-6px;top:34px;font-size:22px;color:#ffe08a;text-shadow:0 2px 4px #000;z-index:3}
+.dark{position:absolute;inset:0;pointer-events:none;transition:opacity .5s}
+.ui{position:absolute;inset:0;pointer-events:none}.ui>*{pointer-events:auto}
+.lamp{position:absolute;left:12px;top:48px;display:flex;align-items:center;gap:6px;background:#1a1030d9;border-radius:12px;padding:5px 10px 5px 6px}
+.lamp svg{width:26px;height:26px}.lamp .pips{display:flex;gap:3px}.lamp i{width:9px;height:16px;border-radius:4px;background:#46345f}.lamp i.on{background:var(--flame)}
+.lamp b{font-size:14px;min-width:16px}
+.en{position:absolute;left:12px;bottom:58px;width:66px;height:66px;border-radius:50%;background:#e8662f;border:4px solid #ffd08a;display:grid;place-items:center;font-size:26px}
+.pile{position:absolute;bottom:8px;height:44px;min-width:66px;font-size:13px;font-weight:700;background:#2b1e44;border:2px solid var(--line);border-radius:10px;line-height:1.2}
+.end{position:absolute;right:10px;bottom:62px;padding:8px 12px;width:100px}
+#hand{position:absolute;left:0;right:0;bottom:0;height:0}
+/* 카드 */
+.card{position:relative;display:flex;flex-direction:column;justify-content:flex-start;align-items:stretch;width:104px;height:148px;border-radius:11px;background:#f4e6cd;color:#2c1b3d;text-align:center;border:3px solid #8d7aa8;padding:0;overflow:hidden;box-shadow:0 3px 8px #0008}
+.card.r1{border-color:#4aa3e8}.card.r2{border-color:#c268f0}
+.card .nm{flex:none;font-family:Jua,"Noto Sans KR",sans-serif;font-size:14px;height:24px;line-height:25px;padding-left:20px;white-space:nowrap}
+.card .ct{position:absolute;left:0;top:0;width:25px;height:25px;border-radius:0 0 10px 0;background:#e8662f;color:#fff;font-family:Jua,sans-serif;font-size:17px;line-height:25px}
+.card .pic{height:46px;flex:none;display:grid;place-items:center}
+.card.k0 .pic{background:#b8413f}.card.k1 .pic{background:#32679c}.card.k2 .pic{background:#6d4a9e}
+.card.fire .pic{background:#dc6a1f}
+.card .pic svg{width:42px;height:42px}
+.card .tx{font-size:11.5px;line-height:1.28;font-weight:700;padding:4px 5px 0;word-break:keep-all}
+.card .tx b{color:#b3261e}
+.card .kd{position:absolute;left:0;right:0;bottom:2px;font-size:10px;font-weight:700;color:#775f8c}
+#hand .card{position:absolute;bottom:4px;transform-origin:50% 100%;transition:transform .14s;touch-action:none}
+#hand .card.no{filter:brightness(.62)}
+#hand .card.sel{box-shadow:0 0 0 4px var(--flame),0 8px 20px #000a}
+.fx{position:absolute;pointer-events:none;z-index:40;font-family:Jua,"Noto Sans KR",sans-serif;font-size:30px;transform:translate(-50%,0);animation:fl .85s forwards;text-shadow:0 2px 0 #000,0 0 6px #000;white-space:nowrap}
+@keyframes fl{0%{opacity:0;margin-top:14px}20%{opacity:1}100%{opacity:0;margin-top:-52px}}
+.sl{position:absolute;pointer-events:none;z-index:39;width:130px;height:130px;margin:-65px;animation:sl .34s forwards}
+@keyframes sl{0%{transform:rotate(-30deg) scale(.4);opacity:1}100%{transform:rotate(25deg) scale(1.25);opacity:0}}
+.ban{position:absolute;left:0;right:0;top:128px;text-align:center;font-size:34px;pointer-events:none;z-index:41;animation:ban 1s forwards;text-shadow:0 3px 0 #000}
+@keyframes ban{0%{opacity:0;transform:scale(.8)}25%,70%{opacity:1;transform:none}100%{opacity:0}}
+/* 창 */
+.pan{display:grid;place-content:center;justify-items:center;gap:12px;padding:44px 20px 10px;text-align:center;background:#2b1e44}
+.pan h2{font-size:28px}.pan p{margin:0;max-width:540px;word-break:keep-all;color:#eadcf5;font-size:15px}
+.cards{display:flex;gap:14px;justify-content:center;flex-wrap:wrap}
+.pan .sprite{height:120px}.pan .sprite svg,.pan .sprite img{height:100%}
+.shop{display:flex;gap:9px;justify-content:center;align-items:flex-start}
+.shop .it{display:grid;gap:4px;justify-items:center;font-size:15px}
+.shop .it.sold{visibility:hidden}
+.ric{width:104px;height:148px;border-radius:11px;background:#1c1230;border:3px solid #c9973f;padding:8px 6px;font-size:12px;line-height:1.3;word-break:keep-all}
+.ric svg{width:42px;height:42px;display:block;margin:0 auto 4px}
+.ov{position:absolute;inset:0;background:#140c24f5;z-index:60;padding:50px 20px 14px;overflow-y:auto;touch-action:pan-y pan-x}
+.ov .x{position:absolute;right:10px;top:6px}
+.ov h2{position:absolute;left:20px;top:12px;font-size:24px}
+.help{columns:2;column-gap:28px;font-size:14.5px;word-break:keep-all}.help p{margin:0 0 9px;break-inside:avoid}
+</style>
+
+<script>
+const HOST=(()=>{try{return parent!==window&&parent.LAMPTW||null}catch(e){return null}})();
+if(!HOST){document.body.innerHTML='<p style="padding:24px;font-size:18px">증강 체스의 놀이방에서 들어와 주세요.</p>';throw new Error('놀이방 밖')}
+/* ===== 게임 규칙 (화면과 분리) ===== */
+const R=Math.random, pick=a=>a[Math.floor(R()*a.length)], rnd=(a,b)=>a+Math.floor(R()*(b-a+1));
+const mix=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=rnd(0,i);[a[i],a[j]]=[a[j],a[i]]}return a};
+const RAR=['일반','희귀','에픽'], KIND=['공격','방어','능력'], LMAX=10, LSTART=4, SAVEV=2;
+// k 종류 0공격 1방어 2능력 / r 등급 / t 대상 one·all·self / ex 소멸 / st 시작 카드
+const CARDS={
+ strike:{n:'타격',c:1,k:0,t:'one',dmg:6,ic:'sword',st:1},
+ guard:{n:'방어',c:1,k:1,t:'self',blk:5,ic:'shield',st:1},
+ lampOn:{n:'등불 켜기',c:1,k:2,t:'self',light:3,ic:'lamp',st:1},
+ lampSwing:{n:'등불 휘두르기',c:1,k:0,t:'one',dmg:10,useL:1,fire:1,ic:'lampFire',st:1},
+ smash:{n:'내려치기',c:2,k:0,r:0,t:'one',dmg:14,crush:1,ic:'hammer'},
+ twin:{n:'연속 베기',c:1,k:0,r:0,t:'one',dmg:4,hits:2,ic:'twin'},
+ bash:{n:'방패 치기',c:1,k:0,r:0,t:'one',dmg:5,blk:5,ic:'shieldSword'},
+ sweep:{n:'넓게 베기',c:1,k:0,r:0,t:'all',dmg:7,ic:'arc'},
+ poke:{n:'빈틈 찌르기',c:0,k:0,r:0,t:'one',dmg:4,draw:1,ic:'dagger'},
+ flameCut:{n:'불꽃 베기',c:1,k:0,r:1,t:'one',dmg:16,useL:2,fire:1,ic:'flameSword'},
+ flash:{n:'섬광',c:1,k:0,r:1,t:'all',dmg:11,useL:2,ic:'star'},
+ shadeCut:{n:'그림자 가르기',c:1,k:0,r:1,t:'one',dmg:8,darkX2:1,ic:'moonSword'},
+ breaker:{n:'갑옷 부수기',c:2,k:0,r:1,t:'one',dmg:10,vuln:2,ic:'crack'},
+ ram:{n:'방패 돌진',c:1,k:0,r:1,t:'one',ram:1,ic:'ram'},
+ dawn:{n:'여명의 일격',c:3,k:0,r:2,t:'one',dawn:6,fire:1,ic:'sun'},
+ towerFall:{n:'탑 부수기',c:3,k:0,r:2,t:'one',dmg:30,killE:3,ic:'tower'},
+ bigGuard:{n:'방패 들기',c:2,k:1,r:0,t:'self',blk:14,later:1,ic:'bigShield'},
+ roll:{n:'구르기',c:1,k:1,r:0,t:'self',blk:7,draw:1,ic:'boot'},
+ lampGuard:{n:'등불 방패',c:1,k:1,r:0,t:'self',blk:6,light:1,ic:'lampShield'},
+ hold:{n:'버티기',c:0,k:1,r:0,t:'self',blk:4,lowX2:1,ic:'fist'},
+ darkBreath:{n:'어둠 속 호흡',c:1,k:1,r:0,t:'self',blk:7,darkBlk:5,ic:'moon'},
+ thorn:{n:'가시 방패',c:1,k:1,r:1,t:'self',blk:6,thorn:4,ic:'thorn'},
+ dazzle:{n:'눈부심',c:1,k:1,r:1,t:'all',useL:1,weak:2,ic:'eye'},
+ ironWall:{n:'철벽',c:2,k:1,r:1,t:'self',blk:12,keep:1,ic:'wall'},
+ aid:{n:'응급처치',c:1,k:1,r:1,t:'self',heal:5,ex:1,ic:'heart'},
+ veil:{n:'빛의 장막',c:2,k:1,r:2,t:'self',blk:20,useL:3,ic:'veil'},
+ oil:{n:'기름 붓기',c:0,k:2,r:0,t:'self',light:2,oil:1,ex:1,ic:'oil'},
+ ready:{n:'전투 준비',c:1,k:2,r:0,t:'self',draw:2,ic:'cards'},
+ shout:{n:'기합',c:1,k:2,r:1,t:'self',pw:'str',ex:1,ic:'fistUp'},
+ lightStep:{n:'가벼운 발걸음',c:1,k:2,r:1,t:'self',pw:'dex',ex:1,ic:'wing'},
+ focus:{n:'집중',c:0,k:2,r:1,t:'self',useL:1,gainE:1,ic:'bolt'},
+ adapt:{n:'어둠 적응',c:1,k:2,r:1,t:'self',pw:'adapt',ex:1,ic:'catEye'},
+ ember:{n:'꺼지지 않는 불씨',c:2,k:2,r:2,t:'self',pw:'ember',ex:1,ic:'ember'},
+ keeper:{n:'등불지기',c:2,k:2,r:2,t:'self',pw:'keeper',ex:1,ic:'keeper'}
+};
+const POOL=Object.keys(CARDS).filter(k=>!CARDS[k].st);
+const RELICS={
+ lantern:{n:'낡은 랜턴',d:'전투 시작 때 밝기 +2',ic:'lamp'},
+ band:{n:'전사의 완장',d:'공격 카드 피해 +1',ic:'fistUp'},
+ boots:{n:'가죽 장화',d:'방어도를 주는 카드의 방어도 +1',ic:'boot'},
+ glass:{n:'금 간 안경',d:'전투 시작 때 모든 적 취약 1턴',ic:'eye'},
+ flask:{n:'기름병',d:'[불] 카드 피해 +3',ic:'oil'},
+ soup:{n:'따뜻한 수프',d:'전투에서 이기면 체력 5 회복',ic:'heart'},
+ cloak:{n:'그림자 망토',d:'내 턴 시작 때 밝기가 0이면 방어도 5',ic:'moon'},
+ hour:{n:'모래시계',d:'첫 턴에 카드 2장 더 뽑기',ic:'cards'},
+ plate:{n:'낡은 흉갑',d:'전투 시작 때 방어도 8',ic:'shield'},
+ candle:{n:'여분의 양초',d:'전투마다 1번, 밝기가 0이 되면 밝기 +3',ic:'ember'},
+ coin:{n:'행운의 동전',d:'전투에서 이길 때 골드 +10',ic:'coin'},
+ fang:{n:'늑대 송곳니',d:'적을 쓰러뜨릴 때마다 체력 2 회복',ic:'dagger'}
+};
+const A=(nm,d,h=1)=>({k:'atk',nm,d,h}),B=(nm,b,all)=>({k:'blk',nm,b,all}),P=(nm,p,all)=>({k:'pow',nm,p,all}),D=(nm,l,d=0)=>({k:'dim',nm,l,d,h:1});
+const FOES={
+ soldier:{n:'그림자 병사',hp:[29,33],pat:[A('베기',9),A('찌르기',7),B('막기',7)]},
+ archer:{n:'그림자 궁수',hp:[20,24],pat:[A('연속 사격',4,2),P('조준',2),A('저격',11)]},
+ wolf:{n:'그림자 늑대',hp:[15,18],size:'small',pat:[A('물기',6),P('울부짖기',1,1),A('할퀴기',3,2)]},
+ shielder:{n:'그림자 방패병',hp:[33,37],pat:[B('방패 세우기',7,1),A('밀치기',7),A('내려찍기',10)]},
+ mage:{n:'그림자 마도사',hp:[23,27],pat:[A('그림자 구슬',9),D('어둠 뿌리기',2,3),A('그림자 구슬',9)]},
+ bat:{n:'그림자 박쥐',hp:[11,13],size:'small',pat:[{...A('흡혈',4),leech:1},A('덮치기',5)]},
+ knight:{n:'그림자 기사',hp:[66,72],size:'big',elite:1,pat:[A('대검 휘두르기',13),A('돌진 연격',6,2),{...B('어둠의 갑옷',11),p:2}]},
+ captain:{n:'그림자 기사단장',hp:[122,122],size:'big',boss:1,
+  pat:[{k:'sum',nm:'집결'},A('대참격',15),A('삼연격',4,3),D('등불 꺼뜨리기',2,6)],
+  pat2:[A('분노의 대참격',18),D('등불 꺼뜨리기',2,7),A('삼연격',5,3),{k:'sum',nm:'집결'}]},
+ // 11~20층
+ rider:{n:'섀도우 나이트',hp:[46,50],size:'big',pat:[A('창 돌격',12),{...A('잔상',6),b:8}]},
+ jailer:{n:'사슬 간수',hp:[52,56],pat:[A('사슬 휘두르기',10),{k:'bind',nm:'속박',bind:1,b:6},A('사슬 내려치기',12)]},
+ assassin:{n:'그림자 암살자',hp:[34,38],nightX2:1,pat:[A('쌍단검',5,2),A('급소 찌르기',9),A('쌍단검',5,2)]},
+ mirror:{n:'그림자 분신',hp:[84,84],size:'big',elite:1,pat:[{k:'copy',nm:'따라 하기'},{k:'copy',nm:'따라 하기'},{...B('그림자 두르기',10),p:2}]},
+ blade:{n:'그림자 검귀',hp:[190,190],size:'big',boss:1,swords:6,calm:1,
+  pat:[{...A('검 날리기',6,3),use:3},{k:'stance',nm:'발도 자세'},{...A('발도',28),breakAt:25},{...A('검 날리기',6,3),use:3},{k:'recall',nm:'검 회수'}],
+  pat2:[{...A('검 날리기',6,3),use:3,l:1},{k:'stance',nm:'발도 자세'},{...A('발도',28),breakAt:25},{...A('검 날리기',6,3),use:3,l:1},{k:'recall',nm:'검 회수'}]},
+ // 21~30층: 녹스의 친위대
+ gsoldier:{n:'친위 검병',hp:[36,40],pat:[A('검은 참격',10),{...A('막아 베기',6),b:7}]},
+ garcher:{n:'친위 궁수',hp:[27,31],pat:[A('그림자 연사',4,2),{...A('소등 사격',6),l:1},A('저격',11)]},
+ gmage:{n:'친위 마도사',hp:[30,34],pat:[A('저주의 구슬',9),{k:'mend',nm:'그림자 치유',mend:7},{...A('어둠의 파동',6),l:1}]},
+ gknight:{n:'친위대장',hp:[96,96],size:'big',elite:1,pat:[A('처형',15),A('삼연참',5,3),{...B('검은 갑주',10),p:2},{...A('등불 베기',10),l:2}]},
+ legion:{n:'그림자 군단병',art:'soldier',hp:[15,18],size:'small',pat:[A('베기',4),A('찌르기',3)]},
+ nox:{n:'그림자 군주 녹스',hp:[180,180],size:'big',boss:1,rage:'녹스가 어둠을 풀어 놓았다',
+  pat:[{k:'sum',nm:'그림자 군단',who:'legion',cnt:2},{...A('그림자 검',3,3),hr:6},{...A('속박',7),bind:2},{...A('그림자 검',3,3),hr:6}],
+  pat2:[{...A('빠른 이동',3,5),evade:1},{...A('그림자 검',3,3),hr:6},{k:'sum',nm:'그림자 군단',who:'legion',cnt:2},{...A('속박',8),bind:2}]},
+ recruit:{n:'그림자 신병',hp:[12,14],size:'small',pat:[A('베기',4),A('찌르기',3)]}
+};
+const EARLY=[['soldier'],['wolf','wolf'],['archer','bat'],['bat','bat']],
+ LATE=[['soldier','archer'],['shielder','archer'],['mage','bat','bat'],['wolf','wolf','wolf'],['shielder','mage'],['soldier','soldier']];
+// 이름 뒤의 +는 강화판 (체력 1.15배, 공격 +2)
+const EARLY2=[['rider'],['jailer'],['assassin','archer+'],['wolf+','wolf+','wolf+']],
+ LATE2=[['rider','archer+'],['jailer','mage+'],['assassin','assassin'],['shielder+','assassin'],['rider','mage+'],['jailer','bat+','bat+']];
+const EARLY3=[['gsoldier','garcher'],['rider+','assassin'],['gmage','gsoldier'],['jailer+','assassin']],
+ LATE3=[['gsoldier','gsoldier'],['garcher','gsoldier','bat+'],['rider+','gmage'],['jailer+','garcher'],['assassin+','gmage']];
+const ACTS=[{early:EARLY,late:LATE,n:3,x:['knight'],b:'captain'},{early:EARLY2,late:LATE2,n:4,x:['mirror'],b:'blade'},{early:EARLY3,late:LATE3,n:4,x:['gknight'],b:'nox'}];
+const EVENTS=[
+ {n:'꺼져 가는 모닥불',ic:'ember',p:'누군가 피워 둔 모닥불이 가늘게 남아 있다.',o:[['불을 쬔다 (체력 12 회복)',{hp:12}],['불씨를 등불에 담는다 (체력 -6, 무작위 [불] 카드 1장)',{hp:-6,card:'fire'}]]},
+ {n:'그림자 상자',ic:'chest',p:'검은 연기가 새어 나오는 상자가 놓여 있다.',o:[['손을 넣는다 (체력 -10, 유물 1개)',{hp:-10,relic:1}],['그냥 지나간다',{}]]},
+ {n:'낡은 훈련장',ic:'sword',p:'탑이 어두워지기 전, 병사들이 쓰던 훈련장이다.',o:[['검을 휘두른다 (체력 -8, 무작위 희귀 공격 카드 1장)',{hp:-8,card:'atk'}],['막는 법을 익힌다 (체력 -8, 무작위 희귀 방어 카드 1장)',{hp:-8,card:'def'}],['잠깐 쉰다 (체력 8 회복)',{hp:8}]]},
+ {n:'버려진 짐수레',ic:'bag',p:'주인 없는 수레에 쓸 만한 물건이 남아 있다.',o:[['골드를 챙긴다 (골드 +45)',{gold:45}],['필요 없는 짐을 내려놓는다 (카드 1장 제거)',{remove:1}]]}
+];
+let G=null, fx=[];
+const ev=(t,o)=>fx.push({t,...o});
+const atkUp=()=>((G.b&&G.b.str)||0)+(has('band')?1:0), blkUp=()=>((G.b&&G.b.dex)||0)+(has('boots')?1:0);
+const has=r=>G.rel.includes(r);
+
+function newRun(){
+ G={v:SAVEV,act:0,scr:'map',hp:70,mhp:70,gold:60,rel:[],floor:0,lane:-1,path:[],kills:0,
+  deck:['strike','strike','strike','strike','guard','guard','guard','guard','lampOn','lampSwing'],map:makeMap(),b:null,last:''};
+}
+function makeMap(){
+ const T={1:['f'],2:['f','f','e'],3:['f','e','s'],4:['f','f','x'],5:['r','f','e'],6:['x','f','e'],7:['s','f','e'],8:['f','f','x'],9:['r']},m=[];
+ for(let f=1;f<=9;f++){
+  const lanes=R()<.55?[0,1,2]:pick([[0,1],[1,2],[0,2]]), t=mix(T[f]);
+  m.push(lanes.map((l,i)=>({l,t:t[i%t.length],to:[]})));
+ }
+ m.push([{l:1,t:'b',to:[]}]);
+ for(let f=0;f<9;f++){
+  for(const a of m[f])a.to=m[f+1].filter(b=>f===8||Math.abs(a.l-b.l)<=1).map(b=>b.l);
+  if(f<8)for(const a of m[f])for(const l of a.to.slice())if(l!==a.l&&a.to.length>1&&m[f].filter(x=>x.to.includes(l)).length>1&&R()<.5)a.to=a.to.filter(x=>x!==l);
+ }
+ return m;
+}
+const towerFloor=()=>(G.act||0)*10+Math.max(1,G.floor);
+function climbAct(){G.act=(G.act||0)+1;G.floor=0;G.lane=-1;G.path=[];G.last='';G.map=makeMap();G.boon=null;G.scr='map'}
+// 테스트용: 11층(1) 또는 21층(2)부터 바로 시작
+function startLater(n=1){newRun();G.deck.push(...rollCards(5),...rollCards(n>1?5:4,true));if(n>1){G.deck.splice(0,2);G.deck.push(...rollCards(3,true))}for(let i=0;i<(n>1?5:3);i++)gainRelic(newRelic());G.gold=90;G.act=n-1;climbAct()}
+const canGo=(f,l)=>f===G.floor&&(f===0||G.map[f-1].find(n=>n.l===G.lane).to.includes(l));
+function goNode(f,l){
+ const n=G.map[f].find(x=>x.l===l);G.floor=f+1;G.lane=l;G.path.push(l);
+ if(n.t==='f'){let s;do s=pick(f<ACTS[G.act||0].n?ACTS[G.act||0].early:ACTS[G.act||0].late);while(s.join()===G.last);G.last=s.join();startBattle(s,'f')}
+ else if(n.t==='x')startBattle([pick(ACTS[G.act||0].x)],'x');
+ else if(n.t==='b')startBattle([ACTS[G.act||0].b],'b');
+ else if(n.t==='r')G.scr='rest';
+ else if(n.t==='s'){G.scr='shop';const p=[35,55,90];
+  G.shop={c:rollCards(4,!!G.act).map(id=>({id,p:p[CARDS[id].r]+rnd(-4,4)})),r:newRelic(),rp:110,x:50}}
+ else{G.scr='event';let i;do i=rnd(0,EVENTS.length-1);while((G.seen||[]).includes(i)&&G.seen.length<EVENTS.length);G.seen=[...(G.seen||[]),i];G.ev=i}
+}
+function rollCards(n,rich){const o=[];while(o.length<n){const x=R(),r=rich?(x<.35?0:x<.82?1:2):(x<.6?0:x<.92?1:2),id=pick(POOL.filter(k=>CARDS[k].r===r));if(!o.includes(id))o.push(id)}return o}
+const newRelic=()=>{const l=Object.keys(RELICS).filter(r=>!has(r));return l.length?pick(l):null};
+function gainRelic(r){if(!r)return;G.rel.push(r)}
+
+let UID=1;
+function spawn(nm){const up=nm.endsWith('+'),id=nm.replace('+',''),d=FOES[id],hp=Math.floor(rnd(...d.hp)*(up?1.15:1)),e={u:UID++,id,hp,mhp:hp,blk:0,pow:0,vuln:0,weak:0,mi:d.boss?0:rnd(0,d.pat.length-1),ph:1};if(up){e.up=1;e.pow=2}if(d.swords)e.sw=d.swords;plan(e);return e}
+function plan(e){
+ const d=FOES[e.id];
+ if(d.boss&&e.ph===1&&e.hp<=e.mhp/2){e.ph=2;if(!d.calm){e.mi=0;e.blk+=12}ev('rage',{to:e.u,nm:d.rage||(d.calm?'검귀의 눈이 타오른다!':'기사단장이 분노했다!')})}
+ const p=e.ph===2?d.pat2:d.pat;let m=p[e.mi++%p.length];
+ if(m.k==='sum'&&alive().length>=3)m=p[e.mi++%p.length];
+ if(m.k==='blk'&&m.all&&alive().length<2)m=p[e.mi++%p.length];
+ if(m.hr)m={...m,h:rnd(m.h,m.hr)};
+ e.mv=m;e.brk=0;e.dodge=m.evade?1:0;
+}
+// 녹스: 군단병이 있으면 받는 카드 피해 절반
+const noxGuarded=e=>e.id==='nox'&&alive().length>1;
+// 분신은 내가 마지막에 쓴 공격 카드에 따라 행동이 정해짐
+const mvView=e=>{const m=e.mv;if(m.k!=='copy')return m;const c=G.b.lastHit;return c?{k:'atk',nm:'따라 하기: '+c.n,d:c.d,h:c.h}:{k:'dim',nm:'등불 가리기',l:2}};
+const isBound=i=>(G.b.locked||[]).includes(i);
+const alive=()=>G.b?G.b.foes.filter(e=>e.hp>0):[];
+// 밝기 0이면 맨 뒤 적은 어둠에 숨어 공격이 닿지 않음 (혼자 남으면 때릴 수 있음, 보스는 항상 맨 뒤)
+const hiddenFoe=()=>{const a=alive();return G.b&&G.b.L===0&&!G.b.adapt&&a.length>1?(a.find(e=>FOES[e.id].boss)||a[a.length-1]):null};
+const reachFoes=()=>{const h=hiddenFoe();return alive().filter(e=>e!==h)};
+function startBattle(ids,type){
+ UID=1;G.scr='battle';
+ G.b={type,foes:[],turn:0,en:3,blk:0,L:0,str:0,dex:0,draw:mix(G.deck),hand:[],disc:[],gone:[],oil:0,thorn:0,keep:0,adapt:0,ember:0,keeper:0};
+ ids.forEach(i=>G.b.foes.push(spawn(i)));
+ if(has('glass'))G.b.foes.forEach(e=>e.vuln=1);
+ G.b.L=Math.min(LMAX,LSTART+(has('lantern')?2:0));
+ startTurn();if(has('plate'))G.b.blk+=8;
+}
+function draw(n){const b=G.b;while(n-->0&&b.hand.length<10){if(!b.draw.length){if(!b.disc.length)return;b.draw=mix(b.disc);b.disc=[]}b.hand.push(b.draw.pop())}}
+function startTurn(){const b=G.b;b.turn++;b.en=3;if(b.keep)b.keep=0;else b.blk=0;b.thorn=0;b.oil=0;
+ if(b.L===0&&has('cloak')){b.blk+=5;ev('blk',{to:'p',n:5})}
+ draw(5+(b.turn===1&&has('hour')?2:0)+(b.nextDraw||0));b.nextDraw=0;b.lastHit=null;
+ b.locked=b.bindNext?mix(b.hand.map((_,i)=>i)).slice(0,b.bindNext):[];b.bindNext=0}
+const canPlay=id=>{const c=CARDS[id],b=G.b;return b.en>=c.c&&b.L>=(c.dawn?1:c.useL||0)};
+function cardDmg(id,e){
+ const c=CARDS[id],b=G.b,dark=b&&b.L===0;
+ let d=c.dawn?c.dawn*(b?b.L:1):c.ram?(b?b.blk:0):c.dmg+atkUp();
+ if(c.darkX2&&dark)d*=2;
+ if(b&&b.adapt&&dark)d+=3*b.adapt;
+ if(c.fire&&has('flask'))d+=3;
+ if(c.fire&&b&&b.oil)d=Math.floor(d*1.5);
+ if(e&&e.vuln)d=Math.floor(d*1.5);
+ if(e&&e.dodge)return 0;
+ if(e&&noxGuarded(e))d=Math.ceil(d/2);
+ return d;
+}
+const cardBlk=id=>{const c=CARDS[id];return c.blk==null?0:(c.blk+blkUp()+(c.darkBlk&&G.b&&G.b.L===0?c.darkBlk:0))*(c.lowX2&&G.hp<=G.mhp/2?2:1)};
+function hurt(e,d,o={}){
+ if(e.hp<=0)return;const a=Math.min(e.blk,d);e.blk-=a;d-=a;e.hp=Math.max(0,e.hp-d);ev('hit',{to:e.u,n:d,b:a,...o});
+ if(e.mv.breakAt&&e.hp>0){e.brk=(e.brk||0)+d;if(e.brk>=e.mv.breakAt){e.mv={k:'stun',nm:'비틀거림'};ev('cut',{to:e.u})}}
+ if(e.hp===0){ev('die',{to:e.u});G.kills++;if(has('fang'))heal(2);if(FOES[e.id].boss)alive().forEach(x=>{x.hp=0;ev('die',{to:x.u})})}
+}
+function addLight(n){if(!n)return;const b=G.b,o=b.L;b.L=Math.max(0,Math.min(LMAX,b.L+n));const g=b.L-o;if(g)ev('light',{n:g});if(g>0)alive().forEach(e=>{if(e.echo){e.echo=null;ev('fade',{to:e.u})}});if(b.L===0&&g<0&&has('candle')&&!b.candle){b.candle=1;b.L=3;ev('light',{n:3})}if(g>0&&b.keeper)alive().forEach(e=>hurt(e,3*b.keeper,{fire:1}))}
+const addBlk=n=>{G.b.blk+=n;ev('blk',{to:'p',n})};
+const heal=n=>{const o=G.hp;G.hp=Math.min(G.mhp,G.hp+n);if(G.hp>o)ev('heal',{n:G.hp-o})};
+function play(i,uid){
+ const b=G.b,id=b.hand[i],c=CARDS[id];if(!canPlay(id)||isBound(i))return false;
+ const tg=c.t==='one'?reachFoes().find(e=>e.u===uid):null;if(c.t==='one'&&!tg)return false;
+ b.en-=c.c;b.hand.splice(i,1);b.locked=(b.locked||[]).map(x=>x>i?x-1:x);
+ if(c.k===0)b.lastHit={n:c.n,d:cardDmg(id),h:c.hits||1};
+ const list=c.k===0||c.weak?(c.t==='one'?[tg]:reachFoes()):[];
+ if(c.k===0)ev('swing',{});else ev('cast',{});
+ const dm=list.map(e=>c.k===0?cardDmg(id,e):0),bk=cardBlk(id); // 밝기를 쓰기 전 상태로 계산
+ if(c.crush&&tg.blk){tg.blk=0;ev('crush',{to:tg.u})}
+ if(c.dawn)addLight(-b.L);else if(c.useL)addLight(-c.useL);
+ if(c.k===0)for(let h=0;h<(c.hits||1);h++)list.forEach((e,j)=>{if(!e.dodge)hurt(e,dm[j],{fire:c.fire})});
+ if(c.k===0)list.forEach(e=>{if(e.dodge){e.dodge=0;ev('miss',{to:e.u})}});
+ list.forEach(e=>{if(e.hp>0){if(c.vuln)e.vuln+=c.vuln;if(c.weak)e.weak+=c.weak}});
+ if(c.blk!=null)addBlk(bk);
+ if(c.light)addLight(c.light);
+ if(c.oil)b.oil=1;if(c.thorn)b.thorn+=c.thorn;if(c.keep)b.keep=1;if(c.heal)heal(c.heal);if(c.gainE)b.en+=c.gainE;if(c.killE&&tg.hp<=0){b.en+=c.killE;ev('energy',{n:c.killE})}if(c.later)b.nextDraw=(b.nextDraw||0)+c.later;
+ if(c.pw==='str'||c.pw==='dex')b[c.pw]+=2;else if(c.pw)b[c.pw]++;
+ if(c.draw)draw(c.draw);
+ (c.ex?b.gone:b.disc).push(id);
+ return true;
+}
+const foeDmg=(e,m=mvView(e))=>{let d=m.d+e.pow;if(e.weak)d=Math.floor(d*.75);if(G.b.L===0&&!G.b.adapt)d=Math.floor(d*(FOES[e.id].nightX2?2:1.25));return d};
+function foeAct(e){
+ if(e.hp<=0||G.hp<=0)return;const m=mvView(e),b=G.b;ev('foe',{to:e.u,nm:m.nm,k:m.d?'atk':m.k});
+ e.blk=0;
+ if(m.d){const dd=foeDmg(e,m);for(let h=0;h<m.h&&e.hp>0&&G.hp>0;h++){let d=dd;const a=Math.min(b.blk,d);b.blk-=a;d-=a;G.hp=Math.max(0,G.hp-d);ev('hit',{to:'p',n:d,b:a});
+  if(m.leech&&d&&e.hp<e.mhp)e.hp=Math.min(e.mhp,e.hp+d);if(b.thorn)hurt(e,b.thorn)}}
+ if(m.b)(m.all?alive():[e]).forEach(x=>{x.blk+=m.b;ev('blk',{to:x.u,n:m.b})});
+ if(m.p)(m.all?alive():[e]).forEach(x=>{x.pow+=m.p;ev('pow',{to:x.u,n:m.p})});
+ if(m.l)addLight(-m.l);
+ if(m.use)e.sw=Math.max(0,e.sw-m.use);if(m.k==='recall')e.sw=FOES[e.id].swords;if(m.bind)b.bindNext=(b.bindNext||0)+m.bind;
+ if(m.k==='sum')for(let q=m.cnt||1;q>0&&alive().length<3;q--){b.foes=b.foes.filter(x=>x.hp>0);const s=spawn(m.who||'recruit');b.foes.push(s);ev('new',{to:s.u})}
+ if(m.mend)alive().forEach(x=>{x.hp=Math.min(x.mhp,x.hp+m.mend);ev('mend',{to:x.u,n:m.mend})});
+ // 녹스 2페이즈: 지난 공격의 잔상이 절반 피해로 한 번 더. 밝기를 얻으면 사라짐
+ if(e.id==='nox'&&e.ph===2){const old=e.echo;e.echo=null;
+  if(old){ev('foe',{to:e.u,nm:'잔상',k:'atk'});for(let h=0;h<old.h&&G.hp>0;h++){let d=old.d;const a=Math.min(b.blk,d);b.blk-=a;d-=a;G.hp=Math.max(0,G.hp-d);ev('hit',{to:'p',n:d,b:a})}}
+  if(m.d)e.echo={d:Math.max(1,Math.floor(foeDmg(e,m)/2)),h:m.h}}
+}
+function endPlayer(){const b=G.b;b.locked=[];b.disc.push(...b.hand);b.hand=[]}
+function endFoes(){alive().forEach(e=>{if(e.vuln)e.vuln--;if(e.weak)e.weak--;plan(e)});const nx=alive().some(e=>e.id==='nox'&&e.ph===2)?1:0;addLight(-((G.b.ember?0:1)+nx));startTurn()}
+const won=()=>G.b&&!alive().length;
+function finish(){
+ const t=G.b.type;G.b=null;
+ if(has('soup'))G.hp=Math.min(G.mhp,G.hp+5);
+ if(t==='b'){if(G.act>=2){G.scr='win';return}G.hp=G.mhp;G.boon=mix(Object.keys(RELICS).filter(x=>!has(x))).slice(0,3);G.scr='boon';return}
+ const g=(t==='x'?rnd(42,52):rnd(16,24))+(G.act||0)*6+(has('coin')?10:0);G.gold+=g;
+ G.rw={g,c:rollCards(3,t==='x'||!!G.act),r:t==='x'?newRelic():null};if(G.rw.r)gainRelic(G.rw.r);G.scr='reward';
+}
+function doEvent(o){let msg=[];
+ if(o.hp)G.hp=Math.max(1,Math.min(G.mhp,G.hp+o.hp));
+ if(o.card){const id=pick(POOL.filter(k=>{const c=CARDS[k];return o.card==='fire'?c.fire:c.r===1&&c.k===(o.card==='atk'?0:1)}));G.deck.push(id);msg=CARDS[id].n+' 카드 획득!'}
+ if(o.gold)G.gold+=o.gold;
+ if(o.relic){const r=newRelic();gainRelic(r);if(r)msg=RELICS[r].n+' 획득!'}
+ return msg;
+}
+/* ===== 규칙 끝 ===== */
+
+/* ===== 그림 ===== */
+const S=(b,v='0 0 48 48')=>`<svg viewBox="${v}" aria-hidden="true">${b}</svg>`;
+const sw=(c='#fff')=>`<path d="M36 5l6 1 1 6-19 20-7-7z" fill="${c}"/><path d="M42 6L20 29l4 3 19-20z" fill="#0002"/><path d="M12 24l12 12-3 3-5-4-7 8-4-4 8-7-4-5z" fill="#6b4630"/>`;
+const shd=(c='#dfeaf5',x='')=>`<path d="M24 5l16 5v13c0 11-8 17-16 21C16 40 8 34 8 23V10z" fill="${c}"/><path d="M24 5l16 5v13c0 11-8 17-16 21z" fill="#0002"/>${x}`;
+const fla=(x=0,y=0,s=1)=>`<g transform="translate(${x} ${y}) scale(${s})"><path d="M24 4c3 9 13 13 13 25a13 13 0 01-26 0c0-7 4-9 5-15 3 2 4 4 4 7 4-4 5-10 4-17z" fill="#ff8a2b"/><path d="M24 20c2 5 7 7 7 13a7 7 0 01-14 0c0-6 5-7 7-13z" fill="#ffe27a"/></g>`;
+const lam=`<path d="M17 11a7 7 0 0114 0" fill="none" stroke="#5b3b22" stroke-width="3"/><path d="M14 12h20l3 6H11z" fill="#8a5a2e"/><path d="M13 18h22v18H13z" fill="#ffd36b"/><path d="M24 20c1 5 6 6 6 11a6 6 0 01-12 0c0-5 5-6 6-11z" fill="#ff8a2b"/><path d="M13 18h3v18h-3zM32 18h3v18h-3zM10 36h28v6H10z" fill="#6b4320"/>`;
+const mn=`<path d="M31 6a19 19 0 100 36 21 21 0 010-36z" fill="#e6d8ff"/>`;
+const boo=`<path d="M15 6h14v20l12 6c3 2 3 8 0 9H13V20z" fill="#b87a45"/><path d="M13 38h29v4H13z" fill="#5b3820"/><path d="M15 6h14v6H15z" fill="#e0b07a"/>`;
+const fis=`<rect x="11" y="14" width="26" height="20" rx="7" fill="#ffd2ab"/><path d="M18 14v9M24 14v9M30 14v9" stroke="#c98d63" stroke-width="2"/><rect x="15" y="33" width="18" height="10" fill="#2f8f8a"/>`;
+const eyeI=(c)=>`<path d="M4 24c10-15 30-15 40 0-10 15-30 15-40 0z" fill="#fff"/><circle cx="24" cy="24" r="9" fill="${c}"/>`;
+const crd=`<rect x="8" y="12" width="20" height="28" rx="3" fill="#c9b3ea" transform="rotate(-12 18 26)"/><rect x="20" y="10" width="20" height="28" rx="3" fill="#fff" transform="rotate(9 30 24)"/>`;
+const IC={
+ sword:sw(),shield:shd(),lamp:lam,lampFire:`<g transform="translate(-3 4) scale(.86)">${lam}</g>${fla(20,-3,.62)}`,
+ hammer:`<path d="M10 8h28v15H10z" fill="#e4ebf2"/><path d="M10 17h28v6H10z" fill="#0002"/><path d="M21 23h6v20h-6z" fill="#6b4630"/>`,
+ twin:sw()+`<g transform="matrix(-1 0 0 1 48 0)">${sw('#ffe3e0')}</g>`,
+ shieldSword:`<g transform="translate(12 2) scale(.8)">${sw()}</g><g transform="translate(-2 10) scale(.75)">${shd()}</g>`,
+ arc:`<path d="M5 34C10 10 34 4 44 12 32 10 18 18 14 40z" fill="#fff"/><path d="M20 42c2-14 12-22 22-22-9 3-15 11-15 22z" fill="#ffd6d2"/>`,
+ dagger:`<path d="M24 3l6 10v16H18V13z" fill="#fff"/><path d="M24 3l6 10v16h-6z" fill="#0002"/><path d="M12 29h24v5H12zM21 34h6v11h-6z" fill="#6b4630"/>`,
+ flameSword:`${fla(8,-4,1)}${sw('#fff3cf')}`,star:`<path d="M24 2l5 15 17 7-17 6-5 16-5-16-17-6 17-7z" fill="#fff6c9"/>`,
+ moonSword:mn+`<g transform="translate(6 6) scale(.86)">${sw()}</g>`,
+ crack:shd('#c7b6a8',`<path d="M26 5l-7 14 9 5-8 18" fill="none" stroke="#5a1d1c" stroke-width="4"/>`),
+ ram:`<g transform="translate(9 0)">${shd()}</g><path d="M2 14h10M0 24h11M2 34h12" stroke="#fff" stroke-width="4"/>`,
+ sun:`<path d="M24 0l4 11 11-5-5 11 12 5-12 4 5 12-11-5-4 12-4-12-11 5 5-12-12-4 12-5-5-11 11 5z" fill="#ffd34d"/><circle cx="24" cy="22" r="10" fill="#fff4c4"/>`,
+ tower:`<path d="M13 14h5v-5h4v5h4v-5h4v5h5v29H13z" fill="#d9cdea"/><path d="M27 9l-5 13 7 6-6 15" stroke="#7a2a28" stroke-width="4" fill="none"/>`,
+ bigShield:shd('#ffe6a8',`<path d="M24 13v22M14 21h20" stroke="#b8791f" stroke-width="5"/>`),boot:boo,
+ lampShield:shd('#dfeaf5',`<g transform="translate(9 8) scale(.62)">${lam}</g>`),fist:fis,moon:mn,
+ thorn:`<path d="M24 0l4 8 10-4-1 10 10 3-7 8 5 9-10 1-2 10-9-5-9 5-2-10-10-1 5-9-7-8 10-3L10 4l10 4z" fill="#8fd08a"/><g transform="translate(8 7) scale(.68)">${shd()}</g>`,
+ eye:eyeI('#ffb347')+`<path d="M24 1v7M9 6l4 6M39 6l-4 6" stroke="#fff" stroke-width="3"/>`,
+ wall:[0,1,2].map(y=>[0,1,2].map(x=>`<rect x="${x*16-(y%2)*8+2}" y="${y*12+7}" width="14" height="10" rx="2" fill="${(x+y)%2?'#cdd9e6':'#eef4fa'}"/>`).join('')).join(''),
+ heart:`<path d="M24 43C4 28 6 8 18 9c4 0 6 4 6 6 0-2 2-6 6-6 12-1 14 19-6 34z" fill="#ff7d86"/><path d="M21 16h6v6h6v6h-6v6h-6v-6h-6v-6h6z" fill="#fff"/>`,
+ veil:`<path d="M24 4L44 44H4z" fill="#fff3b8"/><path d="M24 4l9 40H15z" fill="#fffbe6"/>`,
+ oil:`<path d="M19 4h10v9l6 8v20a3 3 0 01-3 3H16a3 3 0 01-3-3V21l6-8z" fill="#6f4a2a"/><path d="M13 28h22v13a3 3 0 01-3 3H16a3 3 0 01-3-3z" fill="#f0a02e"/><path d="M19 4h10v5H19z" fill="#e8d3b0"/>`,
+ cards:crd,fistUp:fis+`<path d="M24 1l6 9H18zM8 3l4 8H4zM40 3l4 8h-8z" fill="#ffd34d"/>`,
+ wing:`<g transform="translate(9 9) scale(.78)">${boo}</g><path d="M22 20C10 20 3 12 3 3c5 5 9 4 12 6 4 2 7 6 7 11z" fill="#fff"/>`,
+ bolt:`<path d="M28 2L9 27h12l-3 19 21-27H26z" fill="#ffd34d"/>`,catEye:eyeI('#a56bff')+`<path d="M24 15c4 6 4 12 0 18-4-6-4-12 0-18z" fill="#1c1230"/>`,
+ ember:fla(),keeper:`<circle cx="24" cy="25" r="22" fill="#ffd34d55"/><circle cx="24" cy="25" r="16" fill="#ffd34d66"/><g transform="translate(7 7) scale(.72)">${lam}</g>`,
+ skull:`<path d="M24 5c12 0 18 8 18 18 0 6-3 9-6 11v8H12v-8c-3-2-6-5-6-11C6 13 12 5 24 5z" fill="#efe4ff"/><circle cx="17" cy="24" r="5" fill="#3a1c5a"/><circle cx="31" cy="24" r="5" fill="#3a1c5a"/><path d="M20 35v7M28 35v7" stroke="#3a1c5a" stroke-width="2"/>`,
+ q:`<path d="M15 17c0-14 20-13 20-1 0 8-9 8-9 16" fill="none" stroke="#ffe3a8" stroke-width="7" stroke-linecap="round"/><circle cx="26" cy="42" r="4" fill="#ffe3a8"/>`,
+ bag:`<path d="M17 6h14l-3 8c10 5 14 14 13 22-1 5-4 7-8 7H15c-4 0-7-2-8-7-1-8 3-17 13-22z" fill="#d9a13b"/><circle cx="24" cy="29" r="7" fill="#ffe08a"/>`,
+ fire:fla(0,-4,.9)+`<path d="M6 40l34-8 2 5-34 8zM42 40L8 32l-2 5 34 8z" fill="#8a5a2e"/>`,
+ chest:`<path d="M6 20c0-14 36-14 36 0v5H6z" fill="#7b5a9e"/><path d="M6 25h36v17H6z" fill="#553b78"/><path d="M20 21h8v11h-8z" fill="#e6b54a"/>`,
+ coin:`<circle cx="24" cy="24" r="19" fill="#e6a52f"/><circle cx="24" cy="24" r="13" fill="#ffd76a"/>`,
+ up:`<path d="M24 4l17 19H31v20H17V23H7z" fill="#ff8d6b"/>`,call:`<path d="M10 4h5v40h-5z" fill="#8a6aa8"/><path d="M15 6h26l-7 9 7 9H15z" fill="#b48cff"/>`
+};
+IC.chain='<g fill="none" stroke="#d5cfe2" stroke-width="5"><rect x="4" y="17" width="18" height="12" rx="6"/><rect x="26" y="17" width="18" height="12" rx="6"/><path d="M17 23h14"/></g>';
+IC.focusUp='<path d="M24 3v42" stroke="#ff7d86" stroke-width="5"/><path d="M10 12L24 3l14 9M12 34h24" stroke="#ffd0d4" stroke-width="5" fill="none"/>';
+IC.zz='<path d="M8 10h18L8 32h18M28 24h13L28 41h13" fill="none" stroke="#a8f0a0" stroke-width="5"/>';
+const ico=n=>S(IC[n]);
+// 캐릭터 그림: art 폴더
+const ART_SET=new Set(['hero','soldier','archer','wolf','shielder','mage','bat','knight','captain','recruit','nox','rider','jailer','assassin','mirror','blade','gsoldier','garcher','gmage','gknight']);
+const spr=n=>{const [,,w,h]=ART_RECT[n];return `<svg class="art" viewBox="0 0 ${w} ${h}" aria-hidden="true">${artCrop(n,`width="${w}" height="${h}"`)}</svg>`};
+// 그림: tower-art.webp 한 장에서 캐릭터가 있는 부분만 보여 줌 (다른 주소에서 와도 동작)
+let artSrc='ui/tw_art.webp',artOn=false;
+const ART_W=1600,ART_H=1351,ART_RECT={"nox":[0,0,513,594],"hero":[517,0,460,560],"blade":[981,0,514,554],"captain":[0,598,276,278],"gknight":[280,598,264,274],"knight":[548,598,254,264],"rider":[806,598,189,263],"gsoldier":[999,598,205,263],"garcher":[1208,598,258,263],"gmage":[0,880,226,258],"archer":[230,880,248,253],"soldier":[482,880,195,253],"shielder":[681,880,227,252],"mage":[912,880,216,248],"recruit":[1132,880,157,227],"mirror":[1293,880,171,210],"jailer":[0,1142,170,209],"wolf":[174,1142,245,202],"assassin":[423,1142,182,196],"bat":[609,1142,273,179]};
+const artCrop=(n,at='')=>{const [x,y,w,h]=ART_RECT[n];return artOn?`<svg viewBox="${x} ${y} ${w} ${h}" ${at} aria-hidden="true"><image href="${artSrc}" width="${ART_W}" height="${ART_H}"/></svg>`:''};
+async function loadArt(){
+ try{const r=await fetch(artSrc);if(r.ok)artSrc=URL.createObjectURL(await r.blob())}catch(e){}
+ const im=new Image();im.src=artSrc;await im.decode();loadArt.keep=im;artOn=true;
+}
+const WALL=(w)=>`<svg viewBox="0 0 960 420" preserveAspectRatio="xMidYMax slice"><path d="M0 0h960v420H0z" fill="#4a3569"/>${Array.from({length:7},(_,y)=>Array.from({length:13},(_,x)=>((x*7+y*5)%4<2)?`<rect x="${x*80-(y%2)*40}" y="${y*38}" width="76" height="34" rx="4" fill="${(x+y)%3?'#523c74':'#432f61'}"/>`:'').join('')).join('')}
+ ${[190,480,770].map(x=>`<path d="M${x-46} 250V110a46 46 0 0192 0v140z" fill="#2c1e47"/><path d="M${x-36} 250V112a36 36 0 0172 0v138z" fill="#7b6bb5"/><path d="M${x-36} 250V170l22-26 18 16 24-30 8 14v106z" fill="#54468a"/><circle cx="${x+12}" cy="112" r="11" fill="#f3e8ff"/><path d="M${x-3} 76h6v174h-6zM${x-36} 150h72v6h-72z" fill="#2c1e47"/>`).join('')}
+ ${[335,625].map(x=>`<path d="M${x-24} 0h48v270h-48z" fill="#5f4785"/><path d="M${x-24} 0h16v270h-16z" fill="#3b2a56"/><path d="M${x-32} 246h64v24h-64z" fill="#6e549a"/>`).join('')}
+ <path d="M0 266h960v154H0z" fill="#33234e"/><path d="M0 266h960v10H0z" fill="#6e549a"/>${[0,1,2,3,4,5,6,7,8].map(i=>`<path d="M${480+(i-4)*110} 276L${480+(i-4)*190} 420" stroke="#281a40" stroke-width="4"/>`).join('')}<path d="M0 314h960M0 366h960" stroke="#281a40" stroke-width="4"/></svg>`;
+const TITLE=()=>`<svg viewBox="0 0 960 420" preserveAspectRatio="xMaxYMax slice"><defs><linearGradient id="sk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2b1a55"/><stop offset="1" stop-color="#b0577f"/></linearGradient><radialGradient id="gl"><stop offset="0" stop-color="#ffd27a"/><stop offset="1" stop-color="#ffb34700"/></radialGradient></defs>
+ <path d="M0 0h960v420H0z" fill="url(#sk)"/><circle cx="700" cy="92" r="58" fill="#ffe9d6"/><path d="M0 330l130-90 90 60 130-110 120 120 150-90 130 80 210-110v230H0z" fill="#7d3f78"/>
+ <path d="M640 420V96l-14-6V54h18v14h16V54h18v14h20V54h18v14h16V54h18v36l-14 6v324z" fill="#2a1b48"/><path d="M700 420V68h-2V54h18v14h16V54h18v36l-14 6v324z" fill="#3a2763"/><path d="M685 54l-3-44h5l28 13-26 12 2 19z" fill="#8a54d6"/>
+ ${[120,190,260].map((y,i)=>`<path d="M${672+i%2*28} ${y+34}v-22a11 11 0 0122 0v22z" fill="#c08bff"/>`).join('')}
+ <path d="M0 372c160-34 330-20 480-6s320-4 480-26v80H0z" fill="#3b1f4c"/><path d="M0 396c200-20 400-6 560 2s280-8 400-18v40H0z" fill="#27143a"/>
+ <circle cx="592" cy="314" r="150" fill="url(#gl)" opacity=".75"/><ellipse cx="540" cy="386" rx="62" ry="8" fill="#0006"/>${artCrop('hero','x="466" y="186" width="168" height="204"')}${artCrop('soldier','x="752" y="236" width="116" height="150"')}${artCrop('recruit','x="856" y="276" width="77" height="112"')}</svg>`;
+
+/* ===== 소리 ===== */
+let AC=null,mute=false;try{mute=localStorage.getItem('lantern-mute')==='1'}catch(e){}
+function snd(k){
+ if(mute)return;try{AC=AC||new(self.AudioContext||self.webkitAudioContext)();if(AC.state==='suspended')AC.resume();
+ const t=AC.currentTime,tone=(f,f2,d,ty='triangle',v=.16,w=0)=>{const o=AC.createOscillator(),g=AC.createGain();o.type=ty;o.frequency.setValueAtTime(f,t+w);o.frequency.exponentialRampToValueAtTime(f2,t+w+d);g.gain.setValueAtTime(v,t+w);g.gain.exponentialRampToValueAtTime(.001,t+w+d);o.connect(g).connect(AC.destination);o.start(t+w);o.stop(t+w+d)},
+ noise=(d,fr,v=.25)=>{const b=AC.createBuffer(1,AC.sampleRate*d,AC.sampleRate),a=b.getChannelData(0);for(let i=0;i<a.length;i++)a[i]=(R()*2-1)*(1-i/a.length);const s=AC.createBufferSource(),f=AC.createBiquadFilter(),g=AC.createGain();s.buffer=b;f.type='bandpass';f.frequency.value=fr;g.gain.value=v;s.connect(f).connect(g).connect(AC.destination);s.start()};
+ ({hit(){noise(.12,1400,.5);tone(180,60,.14,'square',.09)},fire(){noise(.35,600,.6);tone(120,50,.3,'sawtooth',.07)},blk(){tone(520,390,.12,'square',.06);tone(900,700,.1)},light(){tone(660,880,.16);tone(990,1320,.22,'sine',.1,.08)},dim(){tone(420,110,.35,'sine',.18)},heal(){tone(520,780,.2,'sine');tone(780,1040,.25,'sine',.12,.12)},tap(){tone(620,560,.05,'triangle',.07)},ouch(){noise(.16,500,.6);tone(140,55,.2,'square',.1)},win(){[523,659,784,1047].forEach((f,i)=>tone(f,f,.22,'triangle',.14,i*.11))},lose(){[392,330,262,196].forEach((f,i)=>tone(f,f*.97,.35,'triangle',.14,i*.2))},rage(){tone(70,190,.7,'sawtooth',.13)}})[k]()}catch(e){}
+}
+/* ===== 화면 크기: 세로로 든 폰에서는 게임을 눕혀 보여줌 ===== */
+const $=(q,e=document)=>e.querySelector(q),stage=$('#stage'),root=$('#root'),over=$('#over');
+let W=900,sc=1,rot=false;
+function fit(){
+ const w=innerWidth,h=innerHeight;rot=h>w&&matchMedia('(pointer:coarse)').matches;
+ const lw=rot?h:w,lh=rot?w:h;W=Math.round(Math.max(740,Math.min(960,420*lw/lh)));sc=Math.min(lw/W,lh/420);
+ stage.style.width=W+'px';const ox=(lw-W*sc)/2,oy=(lh-420*sc)/2;
+ stage.style.transform=rot?`translate(${w-oy}px,${ox}px) rotate(90deg) scale(${sc})`:`translate(${ox}px,${oy}px) scale(${sc})`;
+}
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+let toastT;function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>e.classList.remove('on'),1500)}
+function save(){try{HOST.put(G&&!['win','lose'].includes(G.scr)?JSON.stringify(G):'')}catch(e){}}
+function load(){try{const g=JSON.parse(HOST.get()||'null');return g&&g.v===SAVEV?g:null}catch(e){return null}}
+
+/* ===== 카드 ===== */
+function cardText(id){
+ const c=CARDS[id],o=[];
+ if(c.dawn)o.push(`밝기 전부 소모, 1당 피해 ${c.dawn}`+(G.b?` (<b>${cardDmg(id)}</b>)`:''));
+ else if(c.useL)o.push(`밝기 ${c.useL} 소모`);
+ if(c.ram)o.push('내 방어도만큼 피해'+(G.b?` (<b>${cardDmg(id)}</b>)`:''));
+ if(c.dmg!=null)o.push(`${c.t==='all'?'모든 적 ':''}피해 <b>${cardDmg(id)}</b>${c.hits?`, ${c.hits}번`:''}`);
+ if(c.darkX2)o.push('밝기 0이면 2배');
+ if(c.blk!=null)o.push(`방어도 <b>${cardBlk(id)}</b>`);
+ if(c.crush)o.unshift('적의 방어도를 먼저 부숨');if(c.killE)o.push(`쓰러뜨리면 에너지 +${c.killE}`);if(c.lowX2)o.push('체력이 절반 이하면 2배');if(c.later)o.push('다음 턴 카드 1장 더 뽑기');
+ if(c.darkBlk)o.push('밝기 0이면 +5');
+ if(c.light)o.push(`밝기 +${c.light}`);
+ if(c.oil)o.push('이번 턴 [불] 피해 +50%');
+ if(c.vuln)o.push(`취약 ${c.vuln}턴`);if(c.weak)o.push(`모든 적 약화 ${c.weak}턴`);
+ if(c.thorn)o.push(`이번 턴 맞을 때마다 피해 ${c.thorn}`);if(c.keep)o.push('다음 턴까지 방어도 유지');
+ if(c.heal)o.push(`체력 ${c.heal} 회복`);if(c.gainE)o.push(`에너지 +${c.gainE}`);if(c.draw)o.push(`카드 ${c.draw}장 뽑기`);
+ const pw={str:'이번 전투 공격 카드 피해 +2',dex:'이번 전투 방어 카드 방어도 +2',adapt:'이번 전투 어둠 불이익 무시, 어두우면 공격 +3',ember:'이번 전투 턴이 끝나도 밝기 유지',keeper:'이번 전투 밝기 얻을 때마다 모든 적 피해 3'};
+ if(c.pw)o.push(pw[c.pw]);
+ return o.join('<br>');
+}
+const cardH=(id,at='',cls='')=>{const c=CARDS[id];return `<button class="card k${c.k} r${c.r||0} ${c.fire?'fire':''} ${cls}" ${at}><span class="ct">${c.c}</span><div class="nm"${c.n.length>7?' style="letter-spacing:-.4px;font-size:10px"':c.n.length>5?' style="letter-spacing:-.3px;font-size:11.5px"':''}>${c.n}</div><div class="pic">${ico(c.ic)}</div><div class="tx">${cardText(id)}</div><div class="kd">${c.st?'기본':RAR[c.r]} ${KIND[c.k]}${c.fire?' · 불':''}${c.ex?' · 소멸':''}</div></button>`};
+const topH=()=>`<div class="top"><span id="tHp">${S(IC.heart)}${G.hp}/${G.mhp}</span><span>${ico('coin')}${G.gold}</span><span>그림자탑 ${towerFloor()}층</span><div class="rel">${G.rel.map(r=>`<button data-a="rel" data-v="${r}" aria-label="${RELICS[r].n}">${ico(RELICS[r].ic)}</button>`).join('')}</div><span class="sp"></span><button data-a="deck">덱 ${G.deck.length}</button><button data-a="menu">메뉴</button></div>`;
+
+/* ===== 화면들 ===== */
+const NI={f:'sword',x:'skull',e:'q',s:'bag',r:'fire',b:'skull'},NN={f:'전투',x:'정예',e:'사건',s:'상점',r:'휴식',b:'보스'};
+let sel=-1,busy=false;
+const VIEW={
+ title(){const s=load();return `<div class="scr title"><div class="art">${TITLE()}</div><div class="box"><h1>탑의 등불</h1><p>그림자 부대가 지키는 탑. 등불 하나를 들고 꼭대기의 그림자 군주에게 도전한다.</p><div class="row">${s?'<button class="btn" data-a="cont">이어 하기</button>':''}<button class="btn ${s?'s':''}" data-a="new">새로 시작</button><button class="btn s" data-a="help">게임 방법</button></div>${HOST.gm?`<div class="row"><button class="btn s" style="font-size:15px" data-a="later" data-v="1">11층부터 (테스트)</button><button class="btn s" style="font-size:15px" data-a="later" data-v="2">21층부터 (테스트)</button></div>`:''}<button class="btn s" data-a="exit">놀이방으로 나가기</button></div></div>`},
+ map(){
+  const X=f=>70+(W-190)*f/9+(f===9?20:0),Y=l=>118+l*112;let ln='',nd='';
+  G.map.forEach((ns,f)=>ns.forEach(n=>{
+   n.to.forEach(l=>{const d=G.path[f]===n.l&&(G.path[f+1]===l||(G.floor===f+1));ln+=`<path d="M${X(f)} ${Y(n.l)-40}L${X(f+1)} ${Y(l)-40}" stroke="${d?'#ffb347':'#7a5ea6'}" stroke-width="${d?5:3}" stroke-dasharray="${d?'':'3 9'}" stroke-linecap="round"/>`});
+   const can=canGo(f,n.l),did=G.path[f]===n.l;
+   nd+=`<button class="node ${can?'can':''} ${did?'did':''} ${n.t==='b'?'boss':''}" style="left:${X(f)}px;top:${Y(n.l)}px" data-a="node" data-v="${f},${n.l}" aria-label="${f+1+(G.act||0)*10}층 ${NN[n.t]}">${n.t==='b'?`${spr(ACTS[G.act||0].b).replace('<svg','<svg style="width:74px;height:74px"')}`:ico(NI[n.t])}</button>`;
+  }));
+  return `<div class="scr map" style="background:${['#33234e','#1f2c55','#4a1c33'][G.act||0]}"><svg viewBox="0 0 ${W} 380">${ln}</svg>${nd}${G.map.map((_,f)=>`<span class="fl j" style="left:${X(f)}px">${f+1+(G.act||0)*10}층</span>`).join('')}<div class="j" style="position:absolute;left:20px;top:50px;font-size:20px">올라갈 길을 고르세요</div><div class="row" style="position:absolute;right:16px;top:50px;font-size:13px;color:var(--dim);gap:12px">${['f','x','e','s','r'].map(k=>`<span style="display:flex;align-items:center;gap:3px"><i style="width:18px;display:block">${ico(NI[k])}</i>${NN[k]}</span>`).join('')}</div>${topH()}</div>`;
+ },
+ battle(){return `<div class="scr bt ${['','hi','top3'][G.act||0]}" data-a="field"><div class="bg">${WALL()}</div><div class="unit" id="uP" style="left:${W*.17}px"><div class="sp">${spr('hero')}</div></div><div id="foes"></div><div class="dark"></div><div id="bars"></div><div class="ui"><div class="lamp">${ico('lamp')}<div class="pips"></div><b></b></div><div class="en j"></div><button class="pile" style="left:10px" data-a="pd"></button><button class="pile" style="right:10px;min-width:100px" data-a="pc"></button><button class="btn end" data-a="end">턴 끝내기</button></div><div id="hand"></div>${topH()}</div>`},
+ reward(){const r=G.rw;return `<div class="scr pan"><h2>승리!</h2><p>골드 ${r.g} 획득${r.r?` · 유물 <b>${RELICS[r.r].n}</b> 획득 (${RELICS[r.r].d})`:''}<br>덱에 넣을 카드를 1장 고르세요.</p><div class="cards">${r.c.map(id=>cardH(id,`data-a="take" data-v="${id}"`)).join('')}</div><button class="btn s" data-a="skip">받지 않기</button>${topH()}</div>`},
+ rest(){const h=Math.floor(G.mhp*.35);return `<div class="scr pan"><div style="width:110px">${ico('fire')}</div><h2>모닥불</h2><p>잠깐 숨을 돌릴 수 있다. 하나만 고르세요.</p><div class="row"><button class="btn" data-a="sleep">쉬기 (체력 ${h} 회복)</button><button class="btn s" data-a="rm">덱 정리 (카드 1장 제거)</button></div>${topH()}</div>`},
+ shop(){const s=G.shop;return `<div class="scr pan" style="gap:8px"><h2>떠돌이 상점</h2><div class="shop">${s.c.map((x,i)=>`<div class="it j ${x.sold?'sold':''}">${cardH(x.id,`data-a="buyc" data-v="${i}"`)}<span>${x.p} 골드</span></div>`).join('')}${s.r?`<div class="it j ${s.rs?'sold':''}"><button class="ric" data-a="buyr">${ico(RELICS[s.r].ic)}<b>${RELICS[s.r].n}</b><br>${RELICS[s.r].d}</button><span>${s.rp} 골드</span></div>`:''}</div><div class="row"><button class="btn s" data-a="buyx" ${s.xs?'disabled':''}>카드 1장 제거 (${s.x} 골드)</button><button class="btn" data-a="leave">나가기</button></div>${topH()}</div>`},
+ event(){const e=EVENTS[G.ev];return `<div class="scr pan"><div style="width:84px">${ico(e.ic)}</div><h2>${e.n}</h2><p>${e.p}</p><div style="display:grid;gap:9px">${e.o.map((o,i)=>`<button class="btn s" data-a="ev" data-v="${i}">${o[0]}</button>`).join('')}</div>${topH()}</div>`},
+ lose(){return `<div class="scr pan" style="background:#1c1230"><div class="sprite" style="opacity:.6">${spr('hero')}</div><h2>등불이 꺼졌다</h2><p>${towerFloor()}층에서 쓰러졌습니다. 쓰러뜨린 적 ${G.kills}마리</p><div class="row"><button class="btn" data-a="new2">다시 도전</button><button class="btn s" data-a="home">처음 화면</button></div></div>`},
+ boon(){const a=G.act||0;return `<div class="scr pan" style="background:${a?'#141c3a':'#1c1230'};gap:8px"><div class="sprite" style="height:112px;background:radial-gradient(#7a45c9,${a?'#141c3a':'#1c1230'} 70%)">${spr('nox')}</div><h2>${a?20:10}층 돌파!</h2><p>${a?'검귀의 검이 모두 부서졌다. 꼭대기에서 보랏빛 눈이 이쪽을 내려다본다.':'검은 갑주의 그림자가 말없이 지켜보다 연기처럼 사라졌다.'}<br>체력을 모두 회복했다.${G.boon.length?' 유물을 1개 고르세요.':''}</p><div class="shop">${G.boon.map(x=>`<button class="ric" style="width:128px;height:122px" data-a="boon" data-v="${x}">${ico(RELICS[x].ic)}<b>${RELICS[x].n}</b><br>${RELICS[x].d}</button>`).join('')||`<button class="btn" data-a="boon">${a?21:11}층으로</button>`}</div>${topH()}</div>`},
+ win(){return `<div class="scr pan" style="background:linear-gradient(#5b4a9c,#e88a6a 62%,#ffd08a)"><div class="row" style="align-items:flex-end;gap:50px"><div class="sprite" style="height:150px">${spr('hero')}</div><div class="sprite" style="height:128px;opacity:.55">${spr('nox')}</div></div><h2>그림자탑 정복!</h2><p style="color:#fff">녹스는 말없이 검을 내려놓고 그림자 속으로 흩어졌다. 탑에 처음으로 아침이 왔다.</p><p style="color:#3a1230;font-weight:700">남은 체력 ${G.hp} · 쓰러뜨린 적 ${G.kills}마리 · 덱 ${G.deck.length}장 · 유물 ${G.rel.length}개</p><div class="row"><button class="btn" data-a="new2">한 번 더</button><button class="btn s" data-a="home">처음 화면</button></div></div>`}
+};
+function show(){sel=-1;root.innerHTML=(G?VIEW[G.scr]:VIEW.title)();if(G&&G.scr==='battle')paint();if(G)save()}
+
+/* ===== 전투 화면 ===== */
+const IK={atk:'sword',blk:'shield',pow:'up',dim:'moon',sum:'call',bind:'chain',stance:'focusUp',recall:'zz',stun:'zz',mend:'heart'};
+function intent(e){
+ if(G.b.L===0)return ico('q');const m=mvView(e);let t='';
+ if(m.d)t=foeDmg(e)+(m.h>1?`×${m.h}`:'');
+ return ico(IK[m.k])+(m.k==='dim'&&m.d?ico('sword'):'')+t+(m.k==='atk'&&m.l?ico('moon'):'')+(m.k==='atk'&&m.b?ico('shield'):'')+(m.k==='atk'&&m.bind?ico('chain'):'');
+}
+const posX=(i,n)=>{const big=G.b.foes.some(e=>FOES[e.id].size==='big'),a=W*.47,b=W-(big?92:78);return n===1?(a+b)/2+20:a+(b-a)*i/(n-1)};
+function paint(){
+ const b=G.b,box=$('#foes'),bars=$('#bars'),sc_=sel>=0?CARDS[b.hand[sel]]:null;if(!box)return;
+ b.foes.forEach((e,i)=>{
+  let u=$('#u'+e.u);const f=FOES[e.id],bi=b.foes.findIndex(x=>FOES[x.id].boss);let k=i;
+  if(bi===0&&b.foes.length>1)k=i===0?b.foes.length-1:i-1; // 보스는 맨 뒤
+  if(!u){u=document.createElement('div');u.id='u'+e.u;u.className='unit '+(f.size||'');u.dataset.a='foe';u.dataset.v=e.u;u.innerHTML=`<div class="sp">${spr(f.art||e.id)}</div>`;box.append(u);
+   const r=document.createElement('div');r.id='r'+e.u;r.className='unit '+(f.size||'');r.dataset.a='foe';r.dataset.v=e.u;r.innerHTML='<div class="sp"></div><div class="int"></div><div class="inf"></div>';bars.append(r)}
+  const r=$('#r'+e.u),x=posX(k,b.foes.length);u.style.left=r.style.left=x+'px';u.style.paddingBottom='42px';
+  const dead=e.hp<=0;u.classList.toggle('dead',dead);r.classList.toggle('dead',dead);
+  const hid=hiddenFoe()===e;u.classList.toggle('hid',hid);const aim=sc_&&!dead&&!hid&&(sc_.k===0||sc_.weak);r.classList.toggle('aim',!!aim);
+  $('.int',r).innerHTML=dead?'':intent(e);$('.int',r).style.bottom=f.size==='small'?'142px':f.size==='big'?'200px':'180px';
+  $('.sp',r).innerHTML=aim&&sc_.k===0?`<span class="pre j">-${cardDmg(b.hand[sel],e)}${sc_.hits?'×'+sc_.hits:''}</span>`:'';
+  $('.inf',r).innerHTML=bar(e.hp,e.mhp,e.blk)+`<div class="st">${hid?'<span style="color:#d0b0ff">어둠에 숨음</span>':''}${e.sw!=null?`<span style="color:#d0b0ff">검 ${e.sw}</span>`:''}${e.mv.breakAt?`<span style="color:#ff9aa2">끊기 ${e.brk||0}/${e.mv.breakAt}</span>`:''}${e.dodge?'<span style="color:#9fe3ff">회피 태세</span>':''}${noxGuarded(e)?'<span style="color:#9fd6ff">피해 절반</span>':''}${e.echo?`<span style="color:#ff9aa2">잔상 ${e.echo.d}×${e.echo.h}</span>`:''}${e.up?'<span style="color:#ffd76a">강화</span>':''}${e.pow?`<span style="color:#ffab8f">공격 +${e.pow}</span>`:''}${e.vuln?`<span style="color:#ffd76a">취약 ${e.vuln}</span>`:''}${e.weak?`<span style="color:#9fe3ff">약화 ${e.weak}</span>`:''}</div>`;
+ });
+ box.querySelectorAll('.unit').forEach(u=>{if(!b.foes.some(e=>'u'+e.u===u.id)){$('#r'+u.id.slice(1))?.remove();u.remove()}});
+ let p=$('#rP');if(!p){p=document.createElement('div');p.id='rP';p.className='unit';p.style.left=W*.17+'px';p.style.pointerEvents='none';bars.append(p);$('#uP').style.paddingBottom='42px'}
+ const st=[b.str&&['#ffab8f',`공격 +${b.str}`],b.dex&&['#9fe3ff',`방어 +${b.dex}`],b.oil&&['#ffb347','기름'],b.thorn&&['#a8e6a1',`가시 ${b.thorn}`],b.keep&&['#cdd9e6','철벽'],b.adapt&&['#d0b0ff','어둠 적응'],b.ember&&['#ffb347','불씨'],b.keeper&&['#ffe08a','등불지기']].filter(Boolean);
+ p.innerHTML='<div class="sp"></div>'+bar(G.hp,G.mhp,b.blk)+`<div class="st">${st.map(s=>`<span style="color:${s[0]}">${s[1]}</span>`).join('')}</div>`;
+ const L=b.L,r=90+L*70,cx=W*.17+45;$('.dark').style.background=`radial-gradient(circle ${r+260}px at ${cx}px 215px,#ffb34730 0,#ffb34712 ${r*.45}px,#12082200 ${r*.6}px,#120822${L?'4d':'b8'} ${r+200}px)`;
+ $('.pips').innerHTML=Array.from({length:LMAX},(_,i)=>`<i class="${i<L?'on':''}"></i>`).join('');$('.lamp b').textContent=L?L:'어둠! 피해 증가, 맨 뒤 적 숨음';
+ if(!L&&b.adapt)$('.lamp b').textContent='어둠 적응 중';
+ $('.en').textContent=b.en+'/3';$('[data-a=pd]').innerHTML=`뽑을 덱<br>${b.draw.length}`;$('[data-a=pc]').innerHTML=`버린 카드 ${b.disc.length}<br>소멸 ${b.gone.length}`;
+ $('#tHp').innerHTML=S(IC.heart)+G.hp+'/'+G.mhp;
+ hand();
+}
+const bar=(h,m,b)=>`<div class="hp ${b?'sh':''}"><i style="width:${100*h/m}%"></i><span>${h}/${m}${b?` · 방어 ${b}`:''}</span></div>`;
+function hand(){
+ const h=G.b.hand,n=h.length,L=86,Rr=W-116,sp=Math.min(100,(Rr-L-104)/Math.max(1,n-1)),x0=(L+Rr)/2-(sp*(n-1)+104)/2;
+ $('#hand').innerHTML=h.map((id,i)=>{const s=i===sel,a=(i-(n-1)/2);let x=x0+sp*i;
+  return cardH(id,`data-a="card" data-v="${i}" style="left:${x}px;z-index:${s?50:i+1};transform:${s?'translateY(-10px) scale(1.26)':`translateY(${Math.abs(a)*3}px) rotate(${a*1.6}deg)`}"`,(canPlay(id)&&!isBound(i)?'':'no ')+(isBound(i)?'bound ':'')+(s?'sel':''))}).join('');
+}
+const at=to=>{if(to==='p')return[W*.17,170];const e=$('#u'+to);if(!e)return[W*.7,170];return[parseFloat(e.style.left),e.classList.contains('big')?140:e.classList.contains('small')?190:165]};
+function pop(to,t,c,dx=0){const[x,y]=at(to),e=document.createElement('div');e.className='fx';e.style.cssText=`left:${x+dx}px;top:${y-20}px;color:${c}`;e.textContent=t;root.append(e);setTimeout(()=>e.remove(),880)}
+function slash(to,fire){const[x,y]=at(to),e=document.createElement('div');e.className='sl';e.style.cssText=`left:${x}px;top:${y+10}px`;e.innerHTML=S(fire?fla():`<path d="M2 30C12 4 36 2 47 14 34 9 18 16 12 38z" fill="#fff"/>`);root.append(e);setTimeout(()=>e.remove(),340)}
+const kick=(id,c)=>{const e=$('#u'+id);if(!e)return;e.classList.remove(c);void e.offsetWidth;e.classList.add(c);setTimeout(()=>e.classList.remove(c),420)};
+async function playFx(){
+ const q=fx;fx=[];let i=0;paint();
+ for(const f of q){
+  if(f.t==='swing'){kick('P','lunR');await wait(110)}
+  else if(f.t==='cast')kick('P','cast');
+  else if(f.t==='foe'){pop(f.to,f.nm,'#e6d3ff');kick(f.to,f.k==='atk'?'lunL':'cast');await wait(180)}
+  else if(f.t==='hit'){const me=f.to==='p';slash(f.to,f.fire);if(f.b&&!f.n){pop(f.to,'막음','#9fd6ff');snd('blk')}else{pop(f.to,'-'+f.n,me?'#ff8a80':f.fire?'#ffb347':'#fff',(i++%3-1)*16);snd(me?'ouch':f.fire?'fire':'hit');kick(me?'P':f.to,'hit')}await wait(f.fire?90:130)}
+  else if(f.t==='blk'){pop(f.to,'방어 +'+f.n,'#9fd6ff');snd('blk')}
+  else if(f.t==='light'){pop('p',(f.n>0?'밝기 +':'밝기 ')+f.n,f.n>0?'#ffe08a':'#b99ae0',46);snd(f.n>0?'light':'dim')}
+  else if(f.t==='miss'){pop(f.to,'회피!','#9fe3ff');snd('tap');await wait(200)}
+  else if(f.t==='fade'){pop(f.to,'잔상이 사라졌다','#ffe08a')}
+  else if(f.t==='mend'){pop(f.to,'+'+f.n,'#a8f0a0')}
+  else if(f.t==='cut'){pop(f.to,'발도를 끊었다!','#a8f0a0');snd('win');await wait(350)}
+  else if(f.t==='crush'){pop(f.to,'방어 파괴!','#ffd76a');snd('blk');await wait(150)}
+  else if(f.t==='energy'){pop('p','에너지 +'+f.n,'#ffb347');snd('light')}
+  else if(f.t==='heal'){pop('p','+'+f.n,'#a8f0a0');snd('heal')}
+  else if(f.t==='pow')pop(f.to,'공격 +'+f.n,'#ffab8f');
+  else if(f.t==='rage'){banner(f.nm);snd('rage');await wait(700)}
+ }
+}
+function banner(t){const e=document.createElement('div');e.className='ban j';e.textContent=t;root.append(e);setTimeout(()=>e.remove(),1000)}
+let foePh=false;
+async function after(){
+ await playFx();
+ if(G.hp<=0){await wait(600);G.b=null;G.scr='lose';snd('lose');show();return true}
+ if(won()){await wait(650);finish();snd('win');show();return true}
+ if(!foePh)save();return false;
+}
+async function useCard(i,uid){
+ if(busy)return;const id=G.b.hand[i],c=CARDS[id],hf=hiddenFoe();
+ if(c.t==='one'&&hf&&uid===hf.u){toast('어둠에 숨어 있어요. 앞의 적부터 공격하세요');return}
+ if(isBound(i)){toast('사슬에 묶여 이번 턴에는 못 써요');sel=-1;paint();return}
+ if(!canPlay(id)){toast(G.b.en<c.c?'에너지가 부족해요':'밝기가 부족해요');sel=-1;hand();paint();return}
+ if(c.t==='one'&&uid==null){const a=reachFoes();if(a.length===1)uid=a[0].u;else{sel=i;paint();toast('공격할 적을 누르세요');return}}
+ busy=true;sel=-1;if(play(i,uid))await after();else paint();busy=false;
+}
+async function endTurn(){
+ if(busy)return;busy=true;sel=-1;endPlayer();paint();foePh=true;
+ for(const e of alive()){foeAct(e);if(await after()){busy=foePh=false;return}await wait(240)}
+ foePh=false;endFoes();await after();if(G.b){banner(G.b.L===0?'어둠 속, 내 턴':'내 턴')}busy=false;
+}
+/* ===== 덧창 ===== */
+function openO(t,h){over.innerHTML=`<div class="ov"><h2>${t}</h2><button class="btn s x" data-a="close" style="min-height:40px;padding:4px 16px">닫기</button>${h}</div>`}
+const closeO=()=>{over.innerHTML=''};
+const deckO=(t,l,a)=>openO(t,l.length?`<div class="cards">${l.map((x,i)=>[x,i]).sort((p,q)=>Object.keys(CARDS).indexOf(p[0])-Object.keys(CARDS).indexOf(q[0])).map(([id,i])=>cardH(id,a?`data-a="${a}" data-v="${i}"`:'data-a="none"')).join('')}</div>`:'<p>카드가 없어요.</p>');
+const HELP=`<div class="help"><p><b>카드 쓰기</b> 카드를 누르면 커져요. 적을 누르거나, 카드를 한 번 더 누르거나, 위로 끌어 올리면 써요.</p><p><b>에너지</b> 매 턴 3. 카드 왼쪽 위 숫자만큼 써요.</p><p><b>방어도</b> 적의 공격을 막아 주고, 내 다음 턴이 시작되면 사라져요.</p><p><b>등불 밝기</b> 4로 시작해서 매 턴 1씩 줄어요. 1 이상이면 적의 다음 행동이 보이고, 0이면 안 보이는 데다 받는 피해가 25% 늘고, 맨 뒤의 적은 어둠에 숨어 때릴 수 없어요. 적이 하나만 남으면 때릴 수 있어요.</p><p><b>불 카드</b> 주황색 카드예요. 기름 붓기를 쓴 턴에 피해가 50% 늘어요.</p><p><b>소멸</b> 그 전투에서 1번만 쓸 수 있어요.</p><p><b>취약</b> 받는 피해 50% 증가. <b>약화</b> 주는 피해 25% 감소.</p><p><b>적의 행동</b> 적을 누르면 이름과 다음 행동을 자세히 볼 수 있어요.</p><p><b>저장</b> 진행 상황은 체스 계정에 자동으로 저장돼요. 다른 폰에서도 이어서 할 수 있어요.</p></div>`;
+let rmCb=null;
+const toMap=()=>{G.scr='map';show()};
+const ACT={
+ new(){newRun();show()},new2(){newRun();show()},later(v){startLater(+v);show()},boon(v){if(v)gainRelic(v);climbAct();snd('light');show()},cont(){G=load();fx=[];UID=G.b?Math.max(0,...G.b.foes.map(e=>e.u))+1:1;show()},
+ home(){G=null;show()},help(){openO('게임 방법',HELP)},close(){closeO();rmCb=null},none(){},
+ async full(){try{await document.documentElement.requestFullscreen();await screen.orientation.lock('landscape')}catch(e){if(!document.fullscreenElement)toast('여기서는 전체 화면을 쓸 수 없어요')}setTimeout(fit,200)},
+ node(v){const[f,l]=v.split(',').map(Number);if(!canGo(f,l))return;goNode(f,l);show();if(G.b){fx=[];banner(G.b.type==='f'?'전투 시작':(G.b.type==='x'?'정예: ':'')+FOES[G.b.foes[0].id].n)}},
+ rel(v){toast(RELICS[v].n+': '+RELICS[v].d)},
+ deck(){if(!busy)deckO('내 덱',G.deck)},pd(){if(!busy)deckO('뽑을 덱 (순서는 섞여 있음)',G.b.draw)},pc(){if(!busy)deckO('버린 카드와 소멸한 카드',[...G.b.disc,...G.b.gone])},
+ menu(){openO('메뉴',`<div style="display:grid;gap:12px;justify-content:center;padding-top:16px"><button class="btn s" data-a="help">게임 방법</button><button class="btn s" data-a="mute">소리 ${mute?'켜기':'끄기'}</button><button class="btn s" data-a="quit">저장하고 처음 화면으로</button><button class="btn s" data-a="exit">저장하고 놀이방으로 나가기</button></div>`)},
+ mute(){mute=!mute;try{localStorage.setItem('lantern-mute',mute?'1':'0')}catch(e){}ACT.menu()},
+ exit(){if(busy)return;if(G)save();HOST.exit()},
+ quit(){if(busy)return;closeO();save();G=null;show()},
+ card(v){if(busy)return;v=+v;if(sel===v){useCard(v);return}snd('tap');sel=v;paint()},
+ foe(v){if(busy)return;if(sel>=0)useCard(sel,CARDS[G.b.hand[sel]].t==='one'?+v:null);else{const e=G.b.foes.find(x=>x.u===+v);if(e)toast(G.b.L===0?'어두워서 행동이 안 보여요':FOES[e.id].n+': '+moveText(e))}},
+ field(){if(busy)return;if(sel>=0){if(CARDS[G.b.hand[sel]].t!=='one')useCard(sel);else{sel=-1;paint()}}},
+ end(){endTurn()},
+ take(v){G.deck.push(v);snd('light');toMap()},skip(){toMap()},
+ sleep(){G.hp=Math.min(G.mhp,G.hp+Math.floor(G.mhp*.35));snd('heal');toMap()},
+ rm(){askRm(toMap)},rmc(v){G.deck.splice(+v,1);closeO();const f=rmCb;rmCb=null;f()},
+ buyc(v){const x=G.shop.c[+v];if(G.gold<x.p)return toast('골드가 부족해요');G.gold-=x.p;x.sold=1;G.deck.push(x.id);snd('light');show()},
+ buyr(){const s=G.shop;if(G.gold<s.rp)return toast('골드가 부족해요');G.gold-=s.rp;s.rs=1;gainRelic(s.r);snd('light');show()},
+ buyx(){const s=G.shop;if(G.gold<s.x)return toast('골드가 부족해요');askRm(()=>{G.gold-=s.x;s.xs=1;show()})},
+ leave(){toMap()},
+ ev(v){const o=EVENTS[G.ev].o[+v][1];if(o.remove)return askRm(toMap);const m=doEvent(o);toMap();if(m.length)toast(m)}
+};
+const moveText=e=>{const m=mvView(e),o=[];if(m.d)o.push(`피해 ${foeDmg(e)}${m.h>1?` ${m.h}번`:''}`);if(m.b)o.push(`${m.all?'모두 ':''}방어도 ${m.b}`);if(m.p)o.push(`${m.all?'모두 ':''}공격 +${m.p}`);if(m.l)o.push(`밝기 -${m.l}`);if(m.evade)o.push('이번 턴 첫 공격 카드를 피함');if(m.mend)o.push(`모두 체력 ${m.mend} 회복`);if(m.leech)o.push('준 피해만큼 회복');if(m.bind)o.push(`다음 턴 내 카드 ${m.bind}장을 묶음`);if(m.breakAt)o.push(`피해 ${m.breakAt}을 주면 끊김`);if(m.k==='stance')o.push('다음 턴에 큰 공격');if(m.k==='recall')o.push('검 6자루를 되찾으며 쉼');if(m.k==='stun')o.push('이번 턴 행동 못 함');if(m.k==='sum')o.push('신병을 부름');return m.nm+' ('+o.join(', ')+')'};
+function askRm(cb){rmCb=cb;deckO('제거할 카드를 고르세요',G.deck,'rmc')}
+/* ===== 입력: 누르기 + 카드 끌어 올리기 ===== */
+let dg=null,skip=false;
+stage.addEventListener('pointerdown',e=>{const c=e.target.closest('#hand .card');if(c&&!busy)dg={c,i:+c.dataset.v,x:e.clientX,y:e.clientY,on:false,id:e.pointerId}});
+addEventListener('pointermove',e=>{
+ if(!dg||e.pointerId!==dg.id)return;const sx=(e.clientX-dg.x)/sc,sy=(e.clientY-dg.y)/sc,dx=rot?sy:sx,dy=rot?-sx:sy;
+ if(!dg.on&&Math.hypot(dx,dy)>14){dg.on=true;if(sel!==dg.i){sel=dg.i;paint()}dg.c=$(`#hand [data-v="${dg.i}"]`);dg.c.style.transition='none';dg.c.style.pointerEvents='none'}
+ if(dg.on){dg.dy=dy;dg.c.style.transform=`translate(${dx}px,${dy}px) scale(1.05)`}
+});
+const drop=e=>{
+ if(!dg||e.pointerId!==dg.id)return;const d=dg;dg=null;if(!d.on)return;skip=true;setTimeout(()=>skip=false,60);
+ if(e.type==='pointercancel'||d.dy>-50){sel=-1;paint();return}
+ const t=document.elementFromPoint(e.clientX,e.clientY)?.closest('[data-a=foe]');useCard(d.i,CARDS[G.b.hand[d.i]].t==='one'&&t?+t.dataset.v:null);
+};
+addEventListener('pointerup',drop);addEventListener('pointercancel',drop);
+stage.addEventListener('click',e=>{if(skip){skip=false;return}const b=e.target.closest('[data-a]');if(!b||b.disabled)return;const a=b.dataset.a;if(!['card','field','foe','none'].includes(a))snd('tap');ACT[a]&&ACT[a](b.dataset.v)});
+addEventListener('keydown',e=>{if(!G||G.scr!=='battle'||over.innerHTML)return;if(e.key==='e')endTurn();else if(/^[0-9]$/.test(e.key)){const i=(+e.key+9)%10;if(i<G.b.hand.length)ACT.card(i)}});
+let shownW=W;
+function relay(){fit();if(shownW===W)return;if(busy){setTimeout(relay,500);return}shownW=W;show()}
+addEventListener('resize',relay);
+fit();shownW=W;root.innerHTML='<div class="scr pan j" style="font-size:22px">등불을 켜는 중…</div>';
+loadArt().catch(()=>setTimeout(()=>toast('그림 파일을 아직 불러올 수 없어요'),300)).finally(()=>{show();HOST.up()});
+
+</script>
+</body>
+</html>

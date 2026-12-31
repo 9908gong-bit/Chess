@@ -6,7 +6,7 @@ const BETA=process.env.BETA==='on'; // on이면 모든 캐릭터 무료
 // 캐릭터는 뽑기·마일리지·개방권으로만 얻음 (골드 구매 없음). 아래 숫자는 예전 가격이고 지금은 캐릭터 수를 세는 데만 씀
 const PRICE=[1000,900,1000,1200,999,1000,1500,0,3000,5500,0,1350,1806,1700,1800,1900,2000,2100,2200,2300,2400,2500,0,2300,2400,0,0,0,0,0,0,0,0,0,0,0]; // 35 실비아: 마일리지 상점 600 34 더스틴 33 카이로 32 엘라 & 리스 31 리벳 30 시온 27 단하 28 현묵 29 청람 · 26 호연: 한정판 뽑기 전용 // 25 루시안: 뽑기 전용 // 24 음유시인 2400골드 // 23 주술사 2300골드 // 22 용사: 던전 20층 클리어 보상 (구매 불가) // 13 청부업자 // 10 별의 창조자(가격 미정), 11 게임마스터, 12 바텐더(1806: '칵테일'이 처음 정의된 해) // 9번 전뢰의 죄수
 /* 예약 출시: 날짜(한국 시간 0시)가 되면 자동으로 열려요. 예) char:{17:'2027-04-01'}, rune:{luck:'2027-05-01'}, common:{22:'2027-06-01'} */
-const REL={char:{34:'2026-12-29',35:'2026-12-29',36:'2026-12-30'}, /* 34 더스틴: 2026-12-29, 36 이졸라: 2026-12-30 출시. 사격장도 이 날짜를 따름 (4성이라 뽑기에는 안 나옴) */rune:{},common:{},mode:{duo:'2026-12-29',dol:'2099-01-01'}, /* 2대2: 2026-12-29 전체 공개 */skin:{s0_ny:'2027-02-01',s12_vd:'2027-02-14',s8_fr:'2026-12-25',s14_xm:'2026-12-25',s16_rd:'2026-12-25'}};
+const REL={char:{34:'2026-12-29',35:'2026-12-29',36:'2026-12-30'}, /* 34 더스틴: 2026-12-29, 36 이졸라: 2026-12-30 출시. 사격장도 이 날짜를 따름 (4성이라 뽑기에는 안 나옴) */rune:{},common:{},mode:{duo:'2026-12-29',dol:'2099-01-01',tower:'2099-01-01'}, /* 2대2: 2026-12-29 전체 공개 */skin:{s0_ny:'2027-02-01',s12_vd:'2027-02-14',s8_fr:'2026-12-25',s14_xm:'2026-12-25',s16_rd:'2026-12-25'}};
 /* 스킨: id:{ch,price(다이아)} */
 const SKINS={s0_ny:{ch:0,price:500},s12_vd:{ch:12,price:500},s8_fr:{ch:8,price:500},s14_xm:{ch:14,price:300},s16_rd:{ch:16,price:300}};
 const relMs=Object.fromEntries(Object.entries(REL).map(([k,o])=>[k,Object.fromEntries(Object.entries(o).map(([i,d])=>[i,Date.parse(d+'T00:00:00+09:00')]))]));
@@ -68,6 +68,7 @@ for(const[k,c]of cache)if(c.u.id==uid)cache.delete(k)};exports.MIN_SEC=MIN_SEC;
 
 async function setup(){
   await q("CREATE TABLE IF NOT EXISTS users(id text PRIMARY KEY,pass text NOT NULL,role text NOT NULL DEFAULT 'user',coins integer NOT NULL DEFAULT 0,chars text NOT NULL DEFAULT '',banned boolean NOT NULL DEFAULT false,reason text NOT NULL DEFAULT '')");
+  await q('CREATE TABLE IF NOT EXISTS lamp_saves(uid text PRIMARY KEY,at bigint NOT NULL,data text NOT NULL)'); // 놀이방 탑의 등불: 하던 판
   await q('CREATE TABLE IF NOT EXISTS sessions(token text PRIMARY KEY,uid text NOT NULL,expires bigint NOT NULL)');
   await q('CREATE TABLE IF NOT EXISTS gm_logs(at bigint NOT NULL,gm text NOT NULL,target text NOT NULL,act text NOT NULL,val text NOT NULL)');
   // 우편함: uid='*'는 전체 우편. 받은(확인한) 기록은 mail_got
@@ -554,6 +555,14 @@ exports.handle=async function(m,req,kick){
     if(!relOK('char',34)&&c.u.role!='gm')return{err:'아직 열리지 않았어요.'};
     if(limited('srm'+c.u.id,900)||m.op=='join'&&limited('srj'+c.u.id,40))return{err:'요청이 너무 많아요. 잠시 후 다시 해 주세요.'};
     const o=rangemp.api({id:c.u.id,n:c.u.nick||'이름 없음'},m);if(m.op=='giveup'&&o.st!='play')o.bot=rangeBot(c.u.id);return o}
+  if(a=='lampload'||a=='lampsave'){ // 탑의 등불: 하던 판 불러오기·저장 (보상 없음, 자기 것만)
+    const id=c.u.id;if(!relOK('mode','tower')&&c.u.role!='gm')return{err:'아직 열리지 않았어요.'};
+    if(limited('lamp'+id,120))return{err:'요청이 너무 많아요. 잠시 후 다시 해 주세요.'};
+    if(a=='lampload'){const x=(await q('SELECT at,data FROM lamp_saves WHERE uid=$1',[id]))[0];return{at:x?+x.at:0,data:x?x.data:''}}
+    const d=typeof m.data=='string'?m.data:null,at=Math.min(Math.floor(+m.at||0),Date.now()+60000);if(d==null||d.length>20000||at<=0)return{err:'저장하지 못했어요.'};
+    if(d)try{const o=JSON.parse(d);if(!o||typeof o!='object'||Array.isArray(o))throw 0}catch{return{err:'저장하지 못했어요.'}}
+    await q('INSERT INTO lamp_saves(uid,at,data) VALUES($1,$2,$3) ON CONFLICT (uid) DO UPDATE SET at=EXCLUDED.at,data=EXCLUDED.data WHERE lamp_saves.at<EXCLUDED.at',[id,at,d]);return{ok:1};
+  }
   if(a=='srstart'||a=='srend'||a=='srtop'){ // 더스틴의 사격장: 일반(5분) 최고 점수, 특수 모드(90초) 승리 시 더스틴(34). 출시일은 REL 의 char 34 를 따름
     const id=c.u.id;if(!relOK('char',34)&&c.u.role!='gm')return{err:'아직 열리지 않았어요.'};
     if(limited('sr'+id,150))return{err:'요청이 너무 많아요. 잠시 후 다시 해 주세요.'};
