@@ -431,7 +431,7 @@ function gdBoardHtml(){let c='';for(let y=7;y>=0;y--)for(let x=0;x<8;x++)c+=`<i 
   <div class="gdvc"><button id="gdvs" onclick="GUIDE.vStop()" aria-label="멈춤">${GDV_IC.stop}</button><button onclick="GUIDE.vRe()" aria-label="처음부터">${GDV_IC.re}</button><button id="gdvx" onclick="GUIDE.vSp()" aria-label="빠르기">${GDV.sp}×</button><span class="gdvt" id="gdvt"></span></div>
   <div class="gdvn"><p id="gdnow"></p><p class="gdcap" id="gdcap"></p></div>`}
 /* 말 만들기: 누가 무엇을 어떻게 했는지 기물 이름으로 설명 */
-const GDN={e:'불씨 알',T:'백호',f:'빠른 개',w:'사나운 개',K:'킹',Q:'퀸',R:'룩',B:'비숍',N:'나이트',P:'폰',S:'프린세스',U:'천마',E:'드래곤알',A:'앵무새',F:'개구리',H:'섀도우 나이트',O:'바둑돌',V:'EVE',I:'영웅'},GDJ={車:'차',馬:'마',象:'상',士:'사',楚:'왕',卒:'졸',包:'포'};
+const GDN={j:'프린스',e:'불씨 알',T:'백호',f:'빠른 개',w:'사나운 개',K:'킹',Q:'퀸',R:'룩',B:'비숍',N:'나이트',P:'폰',S:'프린세스',U:'천마',E:'드래곤알',A:'앵무새',F:'개구리',H:'섀도우 나이트',O:'바둑돌',V:'EVE',I:'영웅'},GDJ={車:'차',馬:'마',象:'상',士:'사',楚:'왕',卒:'졸',包:'포'};
 const gdNm=k=>k.length==3&&k[1]=='V'?(k[2]=='c'?'분신':'악몽'):k.length==3&&k[1]=='Y'?(k[2]=='k'?'실비아':'폰'):k.length==3&&k[1]=='G'?'더스틴':k.length==3&&'12'.includes(k[1])?(k[2]=='e'?'엘라':k[2]=='l'?'리스':(k[1]=='1'?'새하얀 ':'검은 ')+({p:'폰',r:'룩',n:'나이트',b:'비숍',q:'퀸'})[k[2]]):k[1]=='C'&&k.length==3?({b:'베이스',i:'이그니스',h:'하이드로',g:'가이아',t:'터빈',d:'움브라',l:'루멘',v:'볼트'})[k[2]]+' 폼 킹':k[0]=='#'?GDJ[k.slice(1)]||k.slice(1):GDN[k.slice(-1)]||'기물';
 const gdWho=k=>(k[0]=='b'?'상대 ':'내 ')+gdNm(k);
 const gdJo=(w,a,b)=>{const c=w.charCodeAt(w.length-1)-44032,j=c>=0&&c<11172?c%28:0;return w+(a=='으로'?(j&&j!=8?'으로':'로'):j?a:b)};
@@ -584,6 +584,24 @@ const GDI_S={
   {ti:'② 상대가 있을 때',t:GDI_T,ex:{1:[1,1,1,2],2:[4,1,3,3],3:[6,3,6,2]},g:1,p:'a:wN 4 1 s,k:bK 7 0 m,w:wK 0 4 m,q:bQ 3 3 m,p:wP 6 2 m',s:[['out','a',2,'q'],['cap','잡으면서 나와요. 단, 킹은 못 잡아요']]},
   {ti:'③ 막혀 있을 때',t:GDI_T,ex:{1:[1,1,1,2],2:[4,1,3,3],3:[6,3,6,2]},g:1,p:'a:wB 6 3 s,k:bK 7 0 m,w:wK 0 4 m,p:wP 6 2 m',s:[['out','a',3,null,[5,2]],['cap','바로 옆 빈칸으로 나와요. 새 구멍이 열리면 출구 자리가 바뀌고, 한 번 나온 기물은 그때 다시 들어갈 수 있어요']]}]};
 for(const k in GDI_S)GD_SCENE[k]={p:'',s:[],iso:1};
+// 새 공용 증강 14장
+Object.assign(GD_SCENE,{
+ '27n':{p:'wK g1,wP:f2 g2 h2,bK g8,bR a2,bP:f7 h7',s:[['say','상대에게는 드래곤알을 고른 것처럼 보여요',500],['put','h1','wE'],['lab','h1','가짜','y'],['say','상대가 급하게 깨러 와요',400],['out','h1'],['mv','a2','a1'],['mv','a1','h1'],['big','블러핑!'],['cap','가짜라서 그냥 통과돼요. 효과는 없지만 상대가 시간을 날려요. 나에게만 "가짜"라고 보여요']]},
+ '28n':{p:'wR d1,wK g1,bN d5,bQ d6,bK h8',s:[['mv','d1','d5'],['say','룩이 잡으면 바로 뒤 칸까지!',300],['del','d6','boom'],['cap','2번까지 쓸 수 있어요. 킹은 제외돼요']]},
+ '29n':{p:'wB d3,wK g1,bK g8',s:[['say','비숍은 원래 같은 색 칸만 다녀요',300],['hl',['c3','e3','d2','d4'],'g'],['mv','d3','d4'],['say','이제 색을 바꿀 수 있어요',400],['mv','d4','g7'],['cap','상하좌우로는 빈칸에만 1칸. 잡기는 원래대로 대각선만 돼요']]},
+ '30n':{p:'wQ d4,wP:c5 d5 e5 a4,wK g1,bR:d8 a8,bK g8',s:[['hl',['c3','d3','e3','c4','e4','c5','d5','e5'],'y'],['bump','d8','d5','호위!'],['say','퀸 옆의 폰은 잡히지 않아요',400],['mv','a8','a4'],['cap','퀸에게서 떨어진 폰은 그대로 잡혀요']]},
+ '31n':{p:'wK g1,wP:f2 g2,bK g8,bQ d8,bR:a8 f8,bN c6,bP:f7 g7 h7',s:[['say','상대보다 기물이 4개 이상 적어지면',600],['put','f1','wR','ghost'],['cap','잃은 기물 중 가장 강한 1개가 돌아와요 (퀸 제외, 1번)']]},
+ '32n':{p:'wK g1,wP:a2 b2 c2 f2,bK g8,bP:a7 b7 f7',s:[['say','둘 다 몰래 폰을 걸어요',400],['big','나 2개 : 상대 1개'],['say','더 많이 건 내가 낙찰!',300],['del',['a2','b2'],'pay'],['put',['b1','c1'],'wN'],['cap','진 쪽은 폰을 잃지 않아요. 똑같이 걸면 아무 일도 없어요']]},
+ '33n':{p:'wK g1,wR a4,bN c4,bB h4,bK g8',s:[['hl',['a4','b4','c4','d4','e4','f4','g4','h4'],'y'],['say','가로줄 하나가 통째로 흔들려요',300],['par',['mv','a4','b4','오른쪽으로 밀려나요'],['mv','c4','d4','오른쪽으로 밀려나요']],['mv','h4','a4','반대쪽 끝으로 넘어가요'],['clr'],['cap','아군·적군 모두 오른쪽으로 1칸. 킹은 그대로예요']]},
+ '34n':{p:'wK e1,wN:b1 g1,wP:b2 g2,bK e8',s:[['say','나이트가 기도를 올려요',300],['to',['b1','g1'],'wB'],['cap','내 나이트가 모두 비숍이 돼요']]},
+ '35n':{p:'wR a1,wN b1,wB c1,wQ d1,wK e1,bK e8',s:[['say','왼쪽부터 둘씩 손을 잡아요',300],['swap','a1','b1'],['swap','c1','d1'],['cap','고르자마자 바로 바뀌어요. 킹은 손을 안 잡아요']]},
+ '36n':{p:'wK e1,wP:d2 e2 f2,bK e8',s:[['say','훈련병 집합!',300],['put',['a3','b3'],'wP'],['put',['g3','h3'],'wP'],['cap','내 진영 3줄 안에 왼쪽 2개, 오른쪽 2개 생겨요']]},
+ '37n':{p:'wK e1,wP:c2 d2 e2,bN d6,bP e4,bK g8',s:[['to','d2','wj'],['say','나이트처럼 뛰고',300],['mv','d2','e4'],['say','룩처럼 4칸까지 가요',300],['mv','e4','e7'],['cap','프린스 = 나이트 + 4칸까지 가는 룩']]},
+ '38n':{p:'wK e1,wP:c2 d2 e2 f2,bB a6,bR d8,bK g8',s:[['to','d2','wS'],['to',['c2','e2','f2'],'wj'],['say','프린세스 1명을 왕자들이 지켜요',500],['mv','d8','d2'],['say','프린세스를 잃으면…',400],['to',['c2','e2','f2'],'wP'],['cap','왕자들은 다시 폰이 돼요. 변한 뒤 내 차례 2번 동안은 못 움직여요']]},
+ '39n':{p:'wK e1,wP:c2 d2 e2 f2,bB a6,bR d8,bK g8',s:[['to','d2','wj'],['to',['c2','e2','f2'],'wS'],['say','프린스 1명을 프린세스들이 둘러싸요',500],['mv','d8','d2'],['say','프린스를 잃으면…',400],['to',['c2','e2','f2'],'wP'],['cap','프린세스들은 다시 폰이 돼요. 변한 뒤 내 차례 2번 동안은 못 움직여요']]},
+ '40n':{p:'wK g1,wQ d1,wR a1,wP:f2 g2 h2,bK g8,bQ d8,bR a8,bP:f7 g7 h7',s:[['say','사이렌이 울리고 9턴 뒤…',400],['cnt','d4',['3','2','1']],['big','핵폭탄 투하!'],['del',['f2','g2','h2','f7','g7','h7'],'boom'],['cap','양쪽 모두 가장 싼 기물 3개씩. 폰이 없으면 비싼 기물이 사라져요 (킹 면역)']]}
+});
+
 async function gdIso(key,run){const box=document.getElementById('gdb');if(!box)return;GDV.key=key;const el=i=>document.getElementById(i),HT=11.4,TOP={m:.7,s:6.4},alive=()=>run==GS.run&&box.isConnected,cap=el('gdcap'),now=el('gdnow'),bar=el('gdvp'),tal=el('gdvt'),fast=window.__gdFast;
   box.classList.add('gdzz-on');let R=box.querySelector('.gdzz');if(!R){R=document.createElement('div');R.className='gdzz';box.append(R)}
   const pop=(e,t)=>{e.textContent=t;e.classList.remove('gq-pop');void e.offsetWidth;e.classList.add('gq-pop')},at=(x,y,L)=>`left:${x*12.5}%;top:${(TOP[L]+y)/HT*100}%`,bad=(...a)=>fast&&console.error('이졸라 장면',key,...a);
@@ -629,7 +647,7 @@ async function gdIso(key,run){const box=document.getElementById('gdb');if(!box)r
    GDV.loop++;box.dataset.lp=GDV.loop}}
 
 /* ───── 화면 ───── */
-function gdList(){const{C,OF}=API;return C.map(([n,d],k)=>({n,d,k,c:OF[n]||'etc'}))}
+function gdList(){const{C,OF}=API;return C.map(([n,d],k)=>({n,d,k,cs:(OF[n]||'etc').split(' '),c:(OF[n]||'etc').split(' ')[0]}))}
 function gdTiersOf(k){const{GOLD,DIA,NODIA}=API,L=[['n','일반']];if(GOLD[k])L.push(['g','골드']);if(DIA[k]&&!NODIA.includes(k))L.push(['d','다이아']);return L}
 function gdText(k,t){const{C,GOLD,DIA}=API;const v=t=='g'?GOLD[k]:t=='d'?DIA[k]:C[k];return v||C[k]}
 const gdIcon=n=>`<svg viewBox="0 0 24 24" fill="currentColor">${API.IC[n]||'<circle cx="12" cy="12" r="6"/>'}</svg>`;
@@ -641,7 +659,7 @@ function gdHome(){return`<div class="gdw gdhome">
   <button onclick="tutOpen(0,'guide')"><b>튜토리얼</b><small>마스터G와 직접 두면서 배우기</small></button>
   <button onclick="GUIDE.open('boss')"><b>보스</b><small>별의 창조자 · 사신수의 기술과 공략</small></button></div>
   <p class="gdnote">증강전에서는 킹만 남으면 패배해요.</p></div>`}
-function gdCommon(){const L=gdList(),{CAT}=API,show=L.filter(x=>GS.tab=='all'||x.c==GS.tab),cur=L[GS.k]||L[0],tiers=gdTiersOf(cur.k);
+function gdCommon(){const L=gdList(),{CAT}=API,show=L.filter(x=>GS.tab=='all'||x.cs.includes(GS.tab)),cur=L[GS.k]||L[0],tiers=gdTiersOf(cur.k);
   if(!tiers.some(([t])=>t==GS.tier))GS.tier='n';
   const[nm,txt]=gdText(cur.k,GS.tier),i=show.indexOf(cur),hide=GD_HIDE.includes(cur.k),[cn,col]=CAT[cur.c];
   return`<div class="gdw gdcom">
@@ -652,7 +670,7 @@ function gdCommon(){const L=gdList(),{CAT}=API,show=L.filter(x=>GS.tab=='all'||x
     <div class="gdrib" style="--gc:${col}"><i>${gdIcon(cur.n)}</i><b>${gdEsc(nm)}</b><span class="gdlive"><i></i>시연 중</span></div>
     <div class="gdtier">${tiers.map(([t,l])=>`<button class="t${t} ${GS.tier==t?'on':''}" onclick="GUIDE.tier('${t}')">${l}</button>`).join('')}</div>
     ${hide?'<div class="gdb gdnone"><span>?</span></div>':gdBoardHtml()}</div>
-  <div class="gdtalk"><img class="gdmg" src="ui/guide_g.webp" alt="마스터G"><div class="gdsay">${hide||typeof augPic=='undefined'?'':`<img class="gdaugp" src="${augPic(cur.k+(GS.tier=='d'?200:GS.tier=='g'?100:0))}" alt="" onerror="this.remove()">`}<em style="--gc:${col}">${cn}</em><b>${gdEsc(nm)}</b><p>${gdEsc(txt)}</p></div></div></div>
+  <div class="gdtalk"><img class="gdmg" src="ui/guide_g.webp" alt="마스터G"><div class="gdsay">${hide||typeof augPic=='undefined'?'':`<img class="gdaugp" src="${augPic(cur.k+(GS.tier=='d'?200:GS.tier=='g'?100:0))}" alt="" onerror="this.remove()">`}${cur.cs.map(k=>`<em class="gdct" style="--gc:${CAT[k][1]}">${CAT[k][0]}</em>`).join(' ')}<b>${gdEsc(nm)}</b><p>${gdEsc(txt)}</p></div></div></div>
   <div class="gdnav"><button ${i<=0?'disabled':''} onclick="GUIDE.step(-1)">‹ 이전</button><button ${i>=show.length-1?'disabled':''} onclick="GUIDE.step(1)">다음 ›</button></div></div>`}
 // 캐릭터 고유 증강: 캐릭터 고르기 → 그 캐릭터의 고유 증강
 function gdChars(){const L=API.chars();return`<div class="gdw gdcom">
@@ -687,10 +705,10 @@ window.GUIDE={view,paint,
   vRe(){const b=document.getElementById('gdb');if(!b||!GDV.key)return;GDV.stop=0;gdVset();const r=++GS.run;b.dataset.on=r;gdPlay(GDV.key,r)},
   back(){GS.run++;GS.page='home';API.back()},
   open(p){GS.page=p;if(p=='common'){GS.tab='all'}redraw()},
-  tab(t){GS.tab=t;const L=gdList().filter(x=>t=='all'||x.c==t);if(L.length&&!L.some(x=>x.k==GS.k))GS.k=L[0].k;GS.tier='n';redraw()},
+  tab(t){GS.tab=t;const L=gdList().filter(x=>t=='all'||x.cs.includes(t));if(L.length&&!L.some(x=>x.k==GS.k))GS.k=L[0].k;GS.tier='n';redraw()},
   pick(k){GS.k=k;GS.tier='n';redraw()},
   tier(t){GS.tier=t;redraw()},
-  step(d){const L=gdList().filter(x=>GS.tab=='all'||x.c==GS.tab),i=L.findIndex(x=>x.k==GS.k),n=L[i+d];if(n){GS.k=n.k;GS.tier='n';redraw()}},
+  step(d){const L=gdList().filter(x=>GS.tab=='all'||x.cs.includes(GS.tab)),i=L.findIndex(x=>x.k==GS.k),n=L[i+d];if(n){GS.k=n.k;GS.tier='n';redraw()}},
   ch(i){GS.ch=i;GS.uk=-1;GS.ut='n';GS.page='char';redraw()},
   uk(j){GS.uk=Math.max(-1,j);GS.ut='n';redraw()},
   ut(t){GS.ut=t;redraw()},
