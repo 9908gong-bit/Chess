@@ -70,7 +70,7 @@ function pxDraw(f,t){const{g,W,H,best}=f,cx=W/2,cy=H*.46,c=PXC[best],pre='#dbe6f
   if(f.b=='s'){ // 성문
     const o=pxE(1.35+K,2.35+K,t),z=1+pxE(0,1.4,t)*.12+pxE(2+K,2.9+K,t)*.9;pxOnce(f,t,.05,'chain');pxOnce(f,t,.85,'steel');pxOnce(f,t,1.35+K,'gong');pxOnce(f,t,1.6+K,big?'holy':'rise');
     g.fillStyle='#060b18';g.fillRect(0,0,W,H);g.save();g.translate(cx,cy);g.scale(z,z);if(big&&t>1.1&&t<1.35+K){g.translate(Math.random()*5-2.5,Math.random()*5-2.5)}
-    const w=Math.min(W*.82,360),h=w*1.36,x=-w/2,y=-h*.55;
+    const w=Math.min(W*.82,360,H*.62),h=w*1.36,x=-w/2,y=-h*.55;
     // 돌벽
     const gr=g.createLinearGradient(0,y-60,0,y+h);gr.addColorStop(0,'#2a3550');gr.addColorStop(1,'#121a2e');g.fillStyle=gr;g.fillRect(-W,y-H,W*2,H*2.4);g.strokeStyle='#0a1020';g.lineWidth=2;for(let r=-9;r<16;r++)for(let q=-7;q<7;q++){g.strokeRect(q*64+(r%2?32:0),y+r*32,64,32)}
     // 문 안쪽 빛
@@ -107,7 +107,7 @@ function pxDraw(f,t){const{g,W,H,best}=f,cx=W/2,cy=H*.46,c=PXC[best],pre='#dbe6f
     else{const u=t-hit;if(!f.k1){f.k1=1;pxSpark(f,cx,cy,big?170:90,c,big?13:9,.03);pxSpark(f,cx,cy,40,'#ffffff',6,.02);try{navigator.vibrate?.(big?[40,60,90]:35)}catch(e){}}
       g.globalCompositeOperation='lighter';pxRays(g,cx,cy,H,c,.2*pxE(0,.5,u),t*.4,16);pxGlow(g,cx,cy,H*(.25+u*.35),c,.95);for(const d of[0,.16,.32]){const r=(u-d)*W*1.1;if(r>0){g.globalAlpha=Math.max(0,.8-(u-d)*.9);g.strokeStyle=c;g.lineWidth=5;g.beginPath();g.arc(cx,cy,r,0,7);g.stroke()}}
       // 별자리가 별 모양으로 이어짐
-      const S=W*.27;g.globalAlpha=.9;g.strokeStyle='#fff';g.lineWidth=2;const P=[...Array(10)].map((_,i)=>{const a=-1.571+i*.6283,r=i%2?S*.42:S;return[cx+Math.cos(a)*r,cy+Math.sin(a)*r]}),dn=pxE(.05,.75,u)*10;g.beginPath();for(let i=0;i<=dn;i++){const[a,b]=P[i%10];i?g.lineTo(a,b):g.moveTo(a,b)}g.stroke();for(let i=0;i<Math.min(10,dn);i++)pxGlow(g,P[i][0],P[i][1],12,'#ffffff',1);g.globalAlpha=1;g.globalCompositeOperation='source-over';if(big&&Math.random()<.7)pxSpark(f,cx,cy,5,['#ffd447','#ff8ad0','#8ad8ff'][t*9%3|0],9,.02)}}
+      const S=Math.min(W*.27,H*.3);g.globalAlpha=.9;g.strokeStyle='#fff';g.lineWidth=2;const P=[...Array(10)].map((_,i)=>{const a=-1.571+i*.6283,r=i%2?S*.42:S;return[cx+Math.cos(a)*r,cy+Math.sin(a)*r]}),dn=pxE(.05,.75,u)*10;g.beginPath();for(let i=0;i<=dn;i++){const[a,b]=P[i%10];i?g.lineTo(a,b):g.moveTo(a,b)}g.stroke();for(let i=0;i<Math.min(10,dn);i++)pxGlow(g,P[i][0],P[i][1],12,'#ffffff',1);g.globalAlpha=1;g.globalCompositeOperation='source-over';if(big&&Math.random()<.7)pxSpark(f,cx,cy,5,['#ffd447','#ff8ad0','#8ad8ff'][t*9%3|0],9,.02)}}
   pxParts(f);const w=pxE(f.T-.45,f.T-.02,t);if(w>0){g.globalAlpha=w;g.fillStyle='#fff';g.fillRect(0,0,W,H);g.globalAlpha=1}}
 /* 2단계: 캐릭터가 한 명씩 나타남 → 마지막에 한눈에 보기 */
 function pxStage2(){const f=PX.fx;if(!f||f.st)return;f.st=1;clearTimeout(f.guard);cancelAnimationFrame(f.raf);f.cv.remove();f.q=f.res.length==1?[...f.res]:f.res.filter(x=>x.c!=null&&(T.star(x.c)==3||x.n&&T.star(x.c)==2));if(f.skip&&f.res.length>1)f.q=f.q.filter(x=>x.c!=null&&T.star(x.c)==3);pxNext()}
