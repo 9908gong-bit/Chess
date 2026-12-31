@@ -1,0 +1,25 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>증강 체스</title><meta name="theme-color" content="#0a0f2a"><link rel="manifest" href="/manifest.webmanifest"><link rel="icon" href="/icon-192.png"><link rel="apple-touch-icon" href="/icon-180.png">
+<style>html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;background:#0a0f2a}#z{position:fixed;left:0;right:0;top:env(safe-area-inset-top,0px);bottom:env(safe-area-inset-bottom,0px)}#f{position:absolute;left:0;top:0;border:0;display:block;transform-origin:0 0;background:#0a0f2a}</style></head><body><div id="z"></div><script>
+/* 가로 껍데기: 화면 방향이 '가로'인 폰에서만 서버가 이 작은 화면을 먼저 줌. 폰이 세로로 서 있으면 게임(/index.html) 창을 옆으로 눕혀서 보여 줌 */
+(function(){
+ var pf='l',z=document.getElementById('z'),f,W0=0;
+ function pref(){try{return localStorage.getItem('chess_ori')=='p'?'p':'l'}catch(e){return pf}}
+ function touch(){return matchMedia('(pointer:coarse)').matches||matchMedia('(hover:none)').matches}
+ if(pref()=='p'||!touch()){document.cookie='lsl=;path=/;max-age=0';location.reload();return}
+ function up(){var o=screen.orientation&&screen.orientation.type;return o?o.indexOf('portrait')==0:innerHeight>innerWidth}
+ var L=window.LSH={rot:false,ev:null,
+  kb:function(){var v=window.visualViewport;return !v||L.rot?0:Math.max(0,Math.round(innerHeight-v.height-v.offsetTop))},
+  fit:function(){var w=z.clientWidth,h=z.clientHeight,r=pref()=='l'&&up();
+   /* 방향 값과 실제 크기가 잠깐 어긋나는 때(돌아가는 중)는 크기를 따름. 자판이 올라와 납작해진 것은 폭이 그대로라 제외 */
+   if(r&&w>h&&w!=W0)r=false;if(!r)W0=0;else if(h>w)W0=w;
+   L.rot=r;f.style.width=(r?h:w)+'px';f.style.height=(r?w:h)+'px';f.style.transform=r?'translate('+w+'px,0) rotate(90deg)':'none'}};
+ f=document.createElement('iframe');f.id='f';f.title='증강 체스';f.allow='fullscreen; autoplay; clipboard-write; clipboard-read; web-share; screen-wake-lock';f.allowFullscreen=true;f.src='/index.html'+location.search+location.hash;
+ L.fit();z.appendChild(f);
+ function later(){L.fit();setTimeout(L.fit,120);setTimeout(L.fit,400)}
+ addEventListener('resize',L.fit);addEventListener('orientationchange',later);document.addEventListener('fullscreenchange',later);try{screen.orientation.addEventListener('change',later)}catch(e){}
+ function tell(n){try{f.contentWindow[n]&&f.contentWindow[n]()}catch(e){}}
+ try{visualViewport.addEventListener('resize',function(){tell('lsShKb')})}catch(e){}
+ addEventListener('beforeinstallprompt',function(e){e.preventDefault();L.ev=e;tell('lsShApp')});
+ addEventListener('appinstalled',function(){L.ev=null;L.inst=true;tell('lsShApp')});
+})();
+</script></body></html>
