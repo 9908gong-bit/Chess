@@ -451,7 +451,7 @@ function show(n){scrn=n;if(!root)return;let h='';const ch=pickCh;
 /* 2대2 안에서 여는 캐릭터 창: 역할별. 고르면 게임 전체에서 쓰는 캐릭터도 같이 바뀜 */
 let cast={r:'t',c:7};const castL=r=>E.CHS.filter(c=>E.RLE[c]==r&&(own(c)||typeof relShow!='function'||relShow('char',c))).sort((a,b)=>own(b)-own(a)||a-b);
 const castPg=()=>{const e=root.querySelector('.tvpg'),y=e?e.scrollTop:0;show('cast');const n=root.querySelector('.tvpg');if(n)n.scrollTop=y};
-const canCh=c=>E.CHS.includes(c),pickNow=()=>{const L=E.CHS.filter(own);pickCh=typeof rndCh!='undefined'&&rndCh?L[Math.random()*L.length|0]??7:own(mc)?mc:7};
+const canCh=c=>E.CHS.includes(c),pickNow=()=>{const L=E.CHS.filter(own);pickCh=typeof rndCh!='undefined'&&rndCh?L[Math.random()*L.length|0]??7:own(mc)&&canCh(mc)?mc:7};
 const roleTx=c=>{const[r,cl,d]=ROLE[E.RLE[c]]||ROLE.a;return`<span class="tvro" style="--c:${cl}">${r}</span> <span class="ktlo">${d}</span><span class="ktsh">${ROLS[E.RLE[c]]||''}</span>`};
 const kitNm=(S,s)=>{const c=S.ch[s],q=E.kitSeq(S,s,0),Z=S.z;return c==34?['저격총','샷건','장전'][Z.wp[s]]:c==32?['엘라','리스'][Z.tw[s]]:c==4&&q=='x'?'조종':c==30&&q=='D'?'베기':c==33&&Z.tk[s]?'되감기':c==35&&Z.ar.some(a=>a.s==s)?'궤도 변경':KTX[c][0]},
  kitIn=(S,s)=>{const c=S.ch[s],Z=S.z;if(c==9)return'전기 '+Z.chg[s]+'/5';if(c==10)return'별 '+Z.star[s].length+'/3';if(c==31)return S.tc[s]<Z.ov[s]?'세 폼 모두':'지금 '+['불','얼음','바람'][Z.form[s]];if(c==34&&Z.ld[s])return'강화';if(c==24)return Z.nt[s]?[...Z.nt[s]].map(v=>['북','하프','피아노'][v]).join('·'):'0/3음';if(c==22){const k=E.kingAt(S,s),p=S.b[k];return p?[...(p.ln||'')].map(v=>TNM[v]).join('·'):''}return''};
