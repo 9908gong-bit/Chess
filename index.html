@@ -2615,6 +2615,9 @@ html.lsm #ov .lsw .lsme>.ac:only-child{max-width:calc((100% - 16px)/3);margin:0 
 html.lsm #ov .lsw .lsme>.ac>.lim8{top:34px;left:7px;right:auto;translate:none;font-size:11px;font-style:normal;z-index:6}html.lsm #ov .lsw .lsfo>.ac>.lim8{display:none!important}
 .lsck{position:absolute;right:7px;top:7px;z-index:6;padding:2px 9px;border-radius:99px;background:#2fd06a;color:#04220f;font-style:normal;font-size:12px;font-weight:800}html.lsm #ov .lsw .lsme>.ac.lspk{border-color:#2fd06a!important}html.lsm .lsw .steal9{margin:0!important;text-align:left;font-size:13px;translate:none;transform:none}
 html.lsm #ov .lsw .steal9{position:static!important;margin:0!important;padding:0 2px!important;animation:none!important;width:auto!important;inset:auto!important;scale:none!important}
+.lnfc{position:relative}.lnfc .cst{position:absolute;left:0;right:0;bottom:0;margin:0;padding:12px 0 2px;text-align:center;font-size:13px;line-height:1.1;letter-spacing:0;background:linear-gradient(#0000,#070a1ee0);white-space:nowrap}.lnls .lk .cst{opacity:.75}
+.lnfc .cst.s1{color:#6cc4ff}.lnfc .cst.s2{color:#cf8dff}.lnfc .cst.s3{color:#ffc93d}.lnfc .cst.s4{width:auto;background:linear-gradient(90deg,#ff9fc0,#ffe08a,#9ff0c0,#9fd4ff,#d8b0ff);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 1px 2px #000);padding:0 0 2px;animation:none}
+.lnfc .cst:not(.s4){text-shadow:0 1px 3px #000,0 0 2px #000}
 /* 35 실비아: 붉은 달밤 */
 .lc35.hero{background:radial-gradient(circle at 50% 40%,#ff8a96,#b8243c 30%,#3c1026 66%,#0e0812)}
 .lc35{background:linear-gradient(#3a1428,#100810)}
@@ -9123,7 +9126,7 @@ let lsKeep=0;
 function lsChv(h){const d=document.createElement('div');d.innerHTML=h;const T=[...d.children],hd=d.querySelector('h1'),hero=hd?.nextElementSibling,bar=d.querySelector('.skbar'),M=[...d.querySelectorAll(':scope>.menu')],ok=M[0],bk=M.length>1?M[M.length-1]:null;const btk=bk?.querySelector('button')?.getAttribute('onclick')||"go('menu')",back=/go\('char'\)/.test(btk)?"go('menu')":btk;[hd,hero,bar,ok,bk].forEach(e=>e?.remove());
 d.querySelectorAll('.s4in').forEach(e=>d.append(e));const L=charShowList(),own_=L.filter(i=>owned(i)).length;hero?.classList.add('lnhr');
 return`<div class="lnch"><div class="lsbar"><button class="lsbk" onclick="${back.replace(/"/g,'&quot;')}" aria-label="뒤로">‹</button><h1>캐릭터</h1><span class="lnrn">룬 ${runeSlot()}</span>${btn('뽑으러 가기',"pullOpen('','char')",0,'lnpl')}</div>
-<div class="lnlp"><p>보유 캐릭터 <b>${own_}/${L.length}</b></p><div class="lnls" id="lnls"><button class="${rndCh?'cur':''}" onclick="choose(-1)"><img src="${RND_IMG}" alt=""><span>무작위</span></button>${L.map(i=>`<button class="${i==look?'on':''} ${owned(i)?'':'lk'} ${i==mc&&!rndCh?'cur':''}" onclick="lsSee(${i})" data-i="${i}">${dolCan(i)?'<em>돌파</em>':''}<img src="${chFace(i)}" alt="" loading="lazy"><span>${duoNmH(i)}</span></button>`).join('')}</div></div>
+<div class="lnlp"><p>보유 캐릭터 <b>${own_}/${L.length}</b></p><div class="lnls" id="lnls"><button class="${rndCh?'cur':''}" onclick="choose(-1)"><img src="${RND_IMG}" alt=""><span>무작위</span></button>${L.map(i=>`<button class="${i==look?'on':''} ${owned(i)?'':'lk'} ${i==mc&&!rndCh?'cur':''}" onclick="lsSee(${i})" data-i="${i}">${dolCan(i)?'<em>돌파</em>':''}<div class="lnfc"><img src="${chFace(i)}" alt="" loading="lazy">${starLine(i)}</div><span>${duoNmH(i)}</span></button>`).join('')}</div></div>
 <div class="lnct">${hero?hero.outerHTML:''}${bar?bar.outerHTML:''}${ok?`<div class="lnbt">${ok.innerHTML}</div>`:''}</div>
 <div class="lnrt"><div class="lnnm"><h2>${duoNmH(look)}</h2>${starLine(look)}</div><div class="lnsc">${d.innerHTML}</div></div></div>`}
 /* 가로 공통 제목 줄 */
