@@ -1,5 +1,7 @@
 // 회원가입, 로그인, GM 기능. 비밀번호는 코드에 적지 않고 환경 변수로 받습니다.
-const crypto=require('crypto'),pullsv=require('./pullsv.js'),dmsv=require('./dmsv.js'),rangemp=require('./rangemp.js'),duomp=require('./duomp.js'),live=require('./live.js'),pres=require('./pres.js');
+/* 2대2 파일이 고장 나도 서버와 1대1은 켜지게 */
+let duomp={};try{duomp=require('./duomp.js')}catch(e){console.error('[2대2] 불러오지 못함',e)}
+const crypto=require('crypto'),pullsv=require('./pullsv.js'),dmsv=require('./dmsv.js'),rangemp=require('./rangemp.js'),live=require('./live.js'),pres=require('./pres.js');
 const BETA=process.env.BETA==='on'; // on이면 모든 캐릭터 무료
 // 캐릭터는 뽑기·마일리지·개방권으로만 얻음 (골드 구매 없음). 아래 숫자는 예전 가격이고 지금은 캐릭터 수를 세는 데만 씀
 const PRICE=[1000,900,1000,1200,999,1000,1500,0,3000,5500,0,1350,1806,1700,1800,1900,2000,2100,2200,2300,2400,2500,0,2300,2400,0,0,0,0,0,0,0,0,0,0,0]; // 35 실비아: 마일리지 상점 600 34 더스틴 33 카이로 32 엘라 & 리스 31 리벳 30 시온 27 단하 28 현묵 29 청람 · 26 호연: 한정판 뽑기 전용 // 25 루시안: 뽑기 전용 // 24 음유시인 2400골드 // 23 주술사 2300골드 // 22 용사: 던전 20층 클리어 보상 (구매 불가) // 13 청부업자 // 10 별의 창조자(가격 미정), 11 게임마스터, 12 바텐더(1806: '칵테일'이 처음 정의된 해) // 9번 전뢰의 죄수
@@ -546,6 +548,7 @@ exports.handle=async function(m,req,kick){
     duomp.onEnd??=async id=>{const u=(await q('SELECT * FROM users WHERE id=$1',[id]))[0];if(!u||owns(u,36)||!relOK('char',36)&&u.role!='gm')return false;await q('UPDATE users SET chars=$2 WHERE id=$1',[id,[...list(u),36].join(',')]);return true};
     if(!relOK('mode','duo')&&c.u.role!='gm')return{err:'아직 열리지 않았어요.'};
     if(limited('duo'+c.u.id,1500)||m.op=='join'&&limited('duj'+c.u.id,40))return{err:'요청이 너무 많아요. 잠시 후 다시 해 주세요.'};
+    if(!duomp.api)return{err:'2대2는 잠깐 점검하고 있어요. 다른 모드는 그대로 할 수 있어요.'};
     return duomp.api({id:c.u.id,n:c.u.nick||'이름 없음',own:[...Array(100).keys()].filter(i=>owns(c.u,i))},m)}
   if(a=='srmp'){ // 사격장 멀티: rangemp.js
     if(!relOK('char',34)&&c.u.role!='gm')return{err:'아직 열리지 않았어요.'};
