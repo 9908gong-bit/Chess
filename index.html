@@ -8845,8 +8845,8 @@ const smKo=()=>{try{return lgWant()=='ko'}catch{return true}},smHas=k=>!!SMTX[k]
  smAny=i=>['p'+i,...[0,1,2,3,4].map(n=>`u${i}.${n}`)].some(smHas),smAug=a=>a?a[0]=='k'?a:a[0]=='u'?`u${+a.slice(1,-1)}.${a.slice(-1)}`:'':'',
  smBt=on=>on?'<button type="button" class="smbt" onclick="smFlip(event)"><span class="smlo">요약</span><span class="smsh">자세히</span></button>':'';
 /* 켜고 끄기: 2대2의 요약 버튼과 같은 곳에 저장 */
-function smFlip(e){e?.stopPropagation?.();e?.preventDefault?.();const on=document.body.classList.toggle('smmin');try{localStorage.setItem('duo2_ktsum',on?1:0)}catch{}try{ply(SN.tick)}catch{}}
-try{if(localStorage.getItem('duo2_ktsum')=='1')document.body.classList.add('smmin')}catch{}
+function smFlip(e){e?.stopPropagation?.();e?.preventDefault?.();const on=document.documentElement.classList.toggle('smmin');try{localStorage.setItem('duo2_ktsum',on?1:0)}catch{}try{ply(SN.tick)}catch{}}
+try{if(localStorage.getItem('duo2_ktsum')=='1')document.documentElement.classList.add('smmin')}catch{}
 setInterval(tick,250);
 (async()=>{for(;;){const c=code;if(!c){await sleep(150);continue}try{const r=await api({a:'wait',code:c,since:ver});if(c==code){onRoom(r);if(!r.gone&&r.v==null)await sleep(1000)}}catch{if(c==code){msg='서버에 다시 연결하는 중';draw()}await sleep(1000)}}})();
 if(load('beta')){user=betaUser();token=''}
