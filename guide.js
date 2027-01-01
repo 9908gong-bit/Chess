@@ -362,6 +362,29 @@ Object.assign(GD_SCENE,{
  'u35.3':{p:'wYk e1,wYp:a2 c2 g2 h2,bR e8,bK h8',s:[['mv','e8','e1'],['say','킹이 제거돼도…',500],['to','a2','wYk'],['cap','살아 있는 폰으로 옮겨 가요. 내 차례에 다른 폰을 고를 수도 있어요. 폰이 하나도 없으면 져요']]},
  'u35.4':{p:'wYk e1,wYp:a2 b2 c2 d2,bK h8,bP:g7 h7',s:[['say','첫 증강 차례가 되면 폰 1개를',400],['to','d2','wQ'],['cap','한 판에 1번, 퀸, 룩, 비숍, 나이트 중에서 골라요. 차례는 안 끝나고, 다음 내 차례부터 움직여요. 희생하거나 옮겨 갈 수는 없어요']]},
  'u35.5':{p:'wYk e1,wYp:c2 d2 e2,bN e4,bK h8',s:[['mv','e4','c3'],['say','공격을 받아도…',400],['mv','c3','e4'],['cap','20%로 피하고, 공격한 기물은 원래 칸으로 튕겨 나가요']]},
+ 'p39':{p:'wK e1,wN d4,bP:d7 e7,bK e8',s:[['big','0'],['say','첫 카드는 더 풀이에요. 카드를 쓰면 내 차례가 끝나요',600],['cnt','e5',['3','2','1','I']],['say','상대 차례 3번이 지나면 다음 카드가 열려요',600],['big','XXI'],['cap','0번부터 21번 더 월드까지 순서대로 가요. 더 월드를 쓰면 이겨요']]},
+ 'u39.0':{p:'wK e1,wN d4,bK h8',s:[['fx','et_0',{f:'d4',i:'g6'}],['mv','d4','g6'],['cap','어디로 갈지는 바보만 알아요. 무작위 빈칸으로 가요']]},
+ 'u39.1':{p:'wK e1,wR a1,wN g1,bK h8',s:[['fx','et_1',{}],['mv','a1','a6'],['lab','a6','1번째','y'],['mv','g1','f3'],['lab','f3','2번째','y'],['cap','이 카드만 차례가 안 끝나요. 이번 차례에 2번 행동해요']]},
+ 'u39.2':{p:'wK e1,bK e8',s:[['fx','et_2',{}],['cnt','d4',['1','열림']],['cap','다음 카드는 상대 차례 1번만 기다리면 돼요']]},
+ 'u39.3':{p:'wK e1,wP:a2 h2,bK e8',s:[['fx','et_3',{cells:['c3','f2']}],['put',['c3','f2'],'wP','pop'],['cap','내 진영 빈칸에 폰 2개가 생겨요']]},
+ 'u39.4':{p:'wK e1,bQ e7,bK h8',s:[['fx','et_4',{i:'e1'}],['tile',['d1','f1','d2','e2','f2'],'goal','출입 금지'],['bump','e7','e2','막힘'],['cap','상대 차례 3번 동안 내 킹 바로 옆에 못 들어와요. 멀리서 하는 공격은 못 막아요']]},
+ 'u39.5':{p:'wK e1,wN d4,bR d8,bK h8',s:[['fx','et_5',{i:'d4'}],['shield','d4'],['bump','d8','d4','막힘'],['cap','공격을 1번 막아 줘요']]},
+ 'u39.6':{p:'wK e1,wN c3,wB f4,bR f8,bK h8',s:[['fx','et_6',{cells:['c3','f4']}],['chain','c3','f4'],['mv','f8','f4'],['say','이어진 기물이 잡혔어요!',500],['del','f4','fade'],['cap','잡은 기물도 같이 사라져요 (킹 제외)']]},
+ 'u39.7':{p:'wK e1,wR c2,bN c6,bK h8',s:[['fx','et_7',{f:'c2',i:'c6',hit:[['c6','b','N']]}],['mv','c2','c6'],['cap','앞으로 돌진해서 처음 만난 상대 기물을 제거해요 (킹·퀸 제외)']]},
+ 'u39.8':{p:'wK e1,wP d4,bK h8',s:[['fx','et_8',{i:'d4'}],['to','d4','wN'],['cap','내 폰 1개가 나이트가 돼요']]},
+ 'u39.9':{p:'wK e1,wN d4,bK h8',s:[['fx','et_9',{i:'d4'}],['lab','d4','상대에게 안 보임','g'],['cap','상대 차례 3번 동안 숨어 있어요. 나에게는 흐리게 보여요']]},
+ 'u39.10':{p:'wK e1,wP d4,bN f6,bK h8',s:[['say','이미 쓴 카드 중 무작위 1장이 다시 발동해요',500],['lab','d4','스트렝스!','y'],['to','d4','wN'],['cap','무엇이 나올지는 바퀴가 정해요. 대상도 무작위예요']]},
+ 'u39.11':{p:'wK e1,wN d4,bR d8,bK h8',s:[['fx','et_11',{i:'e1'}],['mv','d8','d4'],['say','심판!',300],['del','d4','fade'],['cap','다음 상대 차례에 내 기물을 잡으면 그 기물도 사라져요 (킹 제외)']]},
+ 'u39.12':{p:'wK e1,wP:c4 f3,bK h8',s:[['del','c4','fade'],['lab','c4','바침'],['say','다음 카드가 바로 열렸어요!',500],['cap','내 폰 1개를 바치면 기다리지 않고 바로 다음 카드를 쓸 수 있어요']]},
+ 'u39.13':{p:'wK e1,bR d6,bQ e7,bK h8',s:[['mark','d6','✕'],['fx','et_13',{i:'d6',hit:[['d6','b','R']]}],['del','d6','fade'],['cap','고른 상대 기물 1개를 제거해요 (킹·퀸 제외)']]},
+ 'u39.14':{p:'wK e1,wR a1,wN f5,bK h8',s:[['fx','et_14',{cells:['a1','f5']}],['par',['to','a1','wN'],['to','f5','wR']],['cap','내 기물 2개의 자리를 바꿔요 (킹 제외)']]},
+ 'u39.15':{p:'wK e1,bQ d5,bK h8',s:[['fx','et_15',{i:'d5'}],['lab','d5','못 움직임','r'],['cnt','d5',['3','2','1']],['cap','상대 기물 1개를 상대 차례 3번 동안 묶어요. 퀸도 묶여요']]},
+ 'u39.16':{p:'wK e1,wP d4,bN d5,bP:c5 e5,bB d6,bK h8',s:[['mark','d5','✕'],['fx','et_16',{i:'d5',cells:['d5','c5','e5','d6','d4'],hit:[]}],['del',['d5','c5','e5','d6','d4'],'boom'],['cap','고른 칸과 상하좌우가 무너져요. 내 기물도 제거돼요']]},
+ 'u39.17':{p:'wK e1,wP:d2 e2,bK h8',s:[['say','전에 잡힌 내 룩이…',400],['fx','et_17',{i:'c1',t:'R'}],['put','c1','wR','pop'],['cap','잡힌 내 기물 중 가장 좋은 1개가 첫 줄에 돌아와요 (퀸 제외)']]},
+ 'u39.18':{p:'wK e1,wQ d1,wR a1,wN g1,bK e8',s:[['say','상대 화면에서는…',300],['to',['a1','d1','g1','e1'],'wP'],['cap','상대 차례 2번 동안 내 기물이 전부 폰으로 보여요. 진짜 기물은 그대로예요']]},
+ 'u39.19':{p:'wK e1,wP:b2 d4 g3,bK e8',s:[['par',['mv','b2','b3'],['mv','d4','d5'],['mv','g3','g4']],['cap','내 폰이 모두 1칸 앞으로 가요']]},
+ 'u39.20':{p:'wK e1,bR d6,bK h8',s:[['say','이미 쓴 카드 중 1장을 골라요',400],['lab','d6','데스!','r'],['del','d6','fade'],['cap','원하는 카드를 한 번 더 쓸 수 있어요']]},
+ 'u39.21':{p:'wK e1,wP d4,bQ d8,bK e8',s:[['big','XXI'],['fx','et_21',{i:'e1'}],['cap','마지막 장을 펼치면 그 자리에서 이겨요. 체크 중에는 못 써요']]},
  'p38':{p:'wJa e1,wJb:d1 f2,wJc:d2 f1,wJd e2,bN c3,bK h8',s:[['say','내 기물은 큐비와 고철뿐이에요. 고철은 못 움직여요',600],['put','g5','wJb'],['lab','g5','+고철'],['say','내 차례 4번마다 빈칸에 고철 1개가 떨어져요',600],['out','d2'],['mv','e1','d2'],['lab','d2','고철 +1','g'],['say','큐비가 고철을 치우면 1개를 얻어요',500],['mv','d2','c3'],['lab','c3','고철 +2','g'],['cap','상대 기물을 제거하면 2개를 얻고, 고철 7개마다 큐브 1개가 생겨요']]},
  'u38.0':{p:'wJa d4,wJb f5,bP c6,bK h8',s:[['hl',['b3','b5','c2','c6','e2','e6','f3','f5'],'y'],['say','킹처럼 1칸 + 나이트',500],['mv','d4','c6'],['cap','나이트처럼 뛰어서 잡거나 치울 수 있어요']]},
  'u38.1':{p:'wJa a1,wJb a5,bR h8,bK f8',s:[['mv','a1','h8'],['cap','퀸과 나이트로 움직여요. 고철도 멀리서 한 번에 치워요']]},
@@ -685,8 +708,8 @@ function gdChars(){const L=API.chars();return`<div class="gdw gdcom">
   <div class="gdtalk gdtalk2"><img class="gdmg" src="ui/guide_g.webp" alt="마스터G"><div class="gdsay"><b>마스터G</b><p>누구의 증강이 궁금해요?<br>캐릭터를 눌러 보세요.</p></div></div>
   <div class="gdcg">${L.map(c=>`<button class="${c.lim?'lim':''}" onclick="GUIDE.ch(${c.i})"><img src="${c.f}" alt=""><b>${gdEsc(c.n)}</b></button>`).join('')}</div></div>`}
 function gdChar(){const c=API.chars().find(x=>x.i==GS.ch);if(!c){GS.page='chars';return gdChars()}
-  const L=(c.i==38?API.QBIW:c.i==37?API.NGTW:API.A[c.i]||[]).concat(c.i==33?API.KAIR[0]:c.i==34?API.DUSW:c.i==35?API.SVIW:c.i==36?API.ISOW:[]),k=Math.min(GS.uk,L.length-1),PV=k<0,ps=API.PASSIVE?.[c.i]||['패시브',''],[nm,line]=PV?ps:L[k]||['',''],tw=!PV&&(API.TWIST[c.i]||[]).includes(k)&&API.TWE[c.i]?.[k];if(!tw)GS.ut='n';
-  const W=GS.ut=='w',ef=PV?ps[1]:W?API.TWE[c.i][k]:(c.i==33&&k>4?API.KAIR[1][k-5]:c.i==37||c.i==38?line:API.EFX[c.i]?.[k])||line,key=PV?'p'+c.i:(W?'w':'u')+c.i+'.'+k,has=!!GD_SCENE[key];
+  const L=(c.i==39?API.ETLW:c.i==38?API.QBIW:c.i==37?API.NGTW:API.A[c.i]||[]).concat(c.i==33?API.KAIR[0]:c.i==34?API.DUSW:c.i==35?API.SVIW:c.i==36?API.ISOW:[]),k=Math.min(GS.uk,L.length-1),PV=k<0,ps=API.PASSIVE?.[c.i]||['패시브',''],[nm,line]=PV?ps:L[k]||['',''],tw=!PV&&(API.TWIST[c.i]||[]).includes(k)&&API.TWE[c.i]?.[k];if(!tw)GS.ut='n';
+  const W=GS.ut=='w',ef=PV?ps[1]:W?API.TWE[c.i][k]:(c.i==33&&k>4?API.KAIR[1][k-5]:c.i>36?line:API.EFX[c.i]?.[k])||line,key=PV?'p'+c.i:(W?'w':'u')+c.i+'.'+k,has=!!GD_SCENE[key];
   return`<div class="gdw gdcom">
   <div class="gdtop"><button class="gdbk" onclick="GUIDE.open('chars')" aria-label="뒤로">◀</button><img class="gdface" src="${c.f}" alt=""><b>${gdEsc(c.n)}</b><span>${k+2} / ${L.length+1}</span></div>
   <div class="gdchips" id="gdchips"><button class="gq-psv ${PV?'on':''}" onclick="GUIDE.uk(-1)">패시브</button>${L.map(([n],j)=>`<button class="${j==k?'on':''}" onclick="GUIDE.uk(${j})">${gdEsc(n)}</button>`).join('')}</div>
