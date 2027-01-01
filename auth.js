@@ -4,9 +4,9 @@ let duomp={};try{duomp=require('./duomp.js')}catch(e){console.error('[2대2] 불
 const crypto=require('crypto'),pullsv=require('./pullsv.js'),dmsv=require('./dmsv.js'),rangemp=require('./rangemp.js'),live=require('./live.js'),pres=require('./pres.js');
 const BETA=process.env.BETA==='on'; // on이면 모든 캐릭터 무료
 // 캐릭터는 뽑기·마일리지·개방권으로만 얻음 (골드 구매 없음). 아래 숫자는 예전 가격이고 지금은 캐릭터 수를 세는 데만 씀
-const PRICE=[1000,900,1000,1200,999,1000,1500,0,3000,5500,0,1350,1806,1700,1800,1900,2000,2100,2200,2300,2400,2500,0,2300,2400,0,0,0,0,0,0,0,0,0,0,0,0]; // 37 악몽: 마일리지 상점 600 35 실비아: 마일리지 상점 600 34 더스틴 33 카이로 32 엘라 & 리스 31 리벳 30 시온 27 단하 28 현묵 29 청람 · 26 호연: 한정판 뽑기 전용 // 25 루시안: 뽑기 전용 // 24 음유시인 2400골드 // 23 주술사 2300골드 // 22 용사: 던전 20층 클리어 보상 (구매 불가) // 13 청부업자 // 10 별의 창조자(가격 미정), 11 게임마스터, 12 바텐더(1806: '칵테일'이 처음 정의된 해) // 9번 전뢰의 죄수
+const PRICE=[1000,900,1000,1200,999,1000,1500,0,3000,5500,0,1350,1806,1700,1800,1900,2000,2100,2200,2300,2400,2500,0,2300,2400,0,0,0,0,0,0,0,0,0,0,0,0,0]; // 38 큐비: 초록별 청소부 엔딩 · 마일리지 상점 450 37 악몽: 마일리지 상점 600 35 실비아: 마일리지 상점 600 34 더스틴 33 카이로 32 엘라 & 리스 31 리벳 30 시온 27 단하 28 현묵 29 청람 · 26 호연: 한정판 뽑기 전용 // 25 루시안: 뽑기 전용 // 24 음유시인 2400골드 // 23 주술사 2300골드 // 22 용사: 던전 20층 클리어 보상 (구매 불가) // 13 청부업자 // 10 별의 창조자(가격 미정), 11 게임마스터, 12 바텐더(1806: '칵테일'이 처음 정의된 해) // 9번 전뢰의 죄수
 /* 예약 출시: 날짜(한국 시간 0시)가 되면 자동으로 열려요. 예) char:{17:'2027-04-01'}, rune:{luck:'2027-05-01'}, common:{22:'2027-06-01'} */
-const REL={char:{34:'2026-12-29',35:'2026-12-29',36:'2026-12-30',37:'2026-12-31'}, /* 34 더스틴: 2026-12-29, 36 이졸라: 2026-12-30 출시. 사격장도 이 날짜를 따름 (4성이라 뽑기에는 안 나옴) */rune:{},common:{},mode:{duo:'2026-12-29',dol:'2027-01-01',tower:'2099-01-01'}, /* 2대2: 2026-12-29 전체 공개 */skin:{s0_ny:'2027-02-01',s12_vd:'2027-02-14',s8_fr:'2026-12-25',s14_xm:'2026-12-25',s16_rd:'2026-12-25'}};
+const REL={char:{34:'2026-12-29',35:'2026-12-29',36:'2026-12-30',37:'2026-12-31',38:'2027-01-01'}, /* 34 더스틴: 2026-12-29, 36 이졸라: 2026-12-30 출시. 사격장도 이 날짜를 따름 (4성이라 뽑기에는 안 나옴) */rune:{},common:{},mode:{duo:'2026-12-29',dol:'2027-01-01',tower:'2099-01-01'}, /* 2대2: 2026-12-29 전체 공개 */skin:{s0_ny:'2027-02-01',s12_vd:'2027-02-14',s8_fr:'2026-12-25',s14_xm:'2026-12-25',s16_rd:'2026-12-25'}};
 /* 스킨: id:{ch,price(다이아)} */
 const SKINS={s0_ny:{ch:0,price:500},s12_vd:{ch:12,price:500},s8_fr:{ch:8,price:500},s14_xm:{ch:14,price:300},s16_rd:{ch:16,price:300}};
 const relMs=Object.fromEntries(Object.entries(REL).map(([k,o])=>[k,Object.fromEntries(Object.entries(o).map(([i,d])=>[i,Date.parse(d+'T00:00:00+09:00')]))]));
@@ -111,6 +111,7 @@ async function setup(){
   await q('ALTER TABLE users ADD COLUMN IF NOT EXISTS runes text');
   await q('ALTER TABLE users ADD COLUMN IF NOT EXISTS rune text');
   if(relOK('mode','dol'))await twistBack();
+  await qubiGift();
   await q('ALTER TABLE users ADD COLUMN IF NOT EXISTS dia integer DEFAULT 0');await q('ALTER TABLE users ADD COLUMN IF NOT EXISTS skins text');await q('ALTER TABLE users ADD COLUMN IF NOT EXISTS skinon text');await q('ALTER TABLE users ADD COLUMN IF NOT EXISTS mainch integer');
   await q('ALTER TABLE users ADD COLUMN IF NOT EXISTS ws integer NOT NULL DEFAULT 0');
   await q('ALTER TABLE users ADD COLUMN IF NOT EXISTS xp integer NOT NULL DEFAULT 0');await q('ALTER TABLE users ADD COLUMN IF NOT EXISTS bio text');await q('ALTER TABLE users ADD COLUMN IF NOT EXISTS avatar text');await q('ALTER TABLE users ADD COLUMN IF NOT EXISTS showcase text'); // 프로필: 경험치·자기소개·얼굴 액자·대표 캐릭터
@@ -265,6 +266,8 @@ async function friendApi(me,m){const op=String(m.op||''),tag=parseInt(String(m.t
   if(op=='view'){if(await rel(me.id,x.id)!='ok')return{err:'친구만 프로필을 볼 수 있어요.'};return{prof:fCard(x)}}
   return{err:'알 수 없는 요청이에요.'}}
 // ===== 룬: 하나만 장착. 상점에서 구매(영구) =====
+/* 큐비(38): 초록별 청소부 엔딩이 기록된 사람에게 줌. id 가 없으면 아직 못 받은 사람 모두 (서버가 켜질 때). 이미 있으면 아무 일 없음 */
+const qubiGift=async id=>{if(!relOK('char',38))return 0;let n=0;for(const u of await q('SELECT u.* FROM users u JOIN grn_saves g ON g.uid=u.id WHERE g.done>0'+(id?' AND u.id=$1':''),id?[id]:[])){if(owns(u,38))continue;n+=(await q("UPDATE users SET chars=$2 WHERE id=$1 AND COALESCE(chars,'')=$3 RETURNING id",[u.id,[...list(u),38].join(','),u.chars||''])).length}if(n&&!id)console.log('큐비 지급',n);return n};exports.qubiGift=qubiGift;
 /* 돌파가 열리면 뒤틀린 룬은 없어짐: 가진 사람에게 산 값(12000골드)을 1번 돌려주고 룬을 지움. 서버가 켜질 때마다 불러도 룬이 없으면 아무 일 없음 */
 const twistBack=async()=>{let n=0;for(const u of await q("SELECT id,runes FROM users WHERE runes LIKE '%\"twist\"%'",[])){const l=runeList(u).filter(x=>x!='twist'),r=await q("UPDATE users SET runes=$2,coins=coins+$3,rune=CASE WHEN rune='twist' THEN NULL ELSE rune END WHERE id=$1 AND runes=$4 RETURNING id",[u.id,JSON.stringify(l),RUNE_PRICE.twist,u.runes]);n+=r.length}if(n)console.log('뒤틀린 룬 환불',n)};exports.twistBack=twistBack;
 const RUNE_PRICE={guard:5000,dash:5000,swap:7000,streak:8000,gold:9000,rich:12000,twist:12000,dia:15000};
@@ -294,7 +297,7 @@ const rgDexMerge=(old,d)=>{const o={seen:{},kill:{},got:{},...old},ok=k=>/^[a-zA
   for(const[k,v]of Object.entries(d.seen||{}).slice(0,40))if(ok(k)){const f=Math.max(1,Math.min(20,Math.floor(+v||1)));o.seen[k]=o.seen[k]?Math.min(o.seen[k],f):f}
   for(const[k,v]of Object.entries(d.kill||{}).slice(0,40))if(ok(k))o.kill[k]=(o.kill[k]||0)+Math.max(0,Math.min(300,Math.floor(+v||0)));
   for(const k of Object.keys(d.got||{}).slice(0,40))if(ok(k))o.got[k]=1;return o};
-const TIX_NO=[7,8,9,10,22,26,27,28,29,30,31,32,33,34,35,36,37]; // 개방권으로 못 여는 캐릭터: 무료(라라)·한정판·용사
+const TIX_NO=[7,8,9,10,22,26,27,28,29,30,31,32,33,34,35,36,37,38]; // 개방권으로 못 여는 캐릭터: 무료(라라)·한정판·용사
 const lidOf=u=>u.lid||u.id;
 /* 다른 사람이 쓰고 있거나 잠긴 아이디인지 (me: 나 자신은 빼고) */
 const lidTaken=async(id,me)=>id==gmId||(await q('SELECT 1 FROM users WHERE (id=$1 OR lid=$1) AND id<>$2',[id,me])).length>0||(await q('SELECT 1 FROM lid_old WHERE id=$1 AND uid<>$2 AND until>$3',[id,me,Date.now()])).length>0;
@@ -562,7 +565,8 @@ exports.handle=async function(m,req,kick){
     const d=typeof m.data=='string'?m.data:null,now=Date.now(),at=Math.min(Math.floor(+m.at||0),now+60000);if(!d||d.length>29000||at<=0)return{err:'저장하지 못했어요.'};
     let o;try{o=JSON.parse(d);if(!o||typeof o!='object'||Array.isArray(o)||!(o.ch>=1&&o.ch<=5))throw 0}catch{return{err:'저장하지 못했어요.'}}
     await q('INSERT INTO grn_saves(uid,at,data,t0) VALUES($1,$2,$3,$4) ON CONFLICT (uid) DO UPDATE SET at=EXCLUDED.at,data=EXCLUDED.data WHERE grn_saves.at<EXCLUDED.at',[id,at,d,now]);
-    if(o.end)await q('UPDATE grn_saves SET done=$2 WHERE uid=$1 AND done=0 AND t0<$3',[id,now,now-3600000]); // 시작한 지 1시간도 안 된 엔딩은 기록하지 않음
+    if(o.end){await q('UPDATE grn_saves SET done=$2 WHERE uid=$1 AND done=0 AND t0<$3',[id,now,now-3600000]); // 시작한 지 1시간도 안 된 엔딩은 기록하지 않음
+      const n=await qubiGift(id);if(n)return{ok:1,qb:1,user:pub((await q('SELECT * FROM users WHERE id=$1',[id]))[0])}}
     return{ok:1}}
   if(a=='lampload'||a=='lampsave'){ // 탑의 등불: 하던 판 불러오기·저장 (보상 없음, 자기 것만)
     const id=c.u.id;if(!relOK('mode','tower')&&c.u.role!='gm')return{err:'아직 열리지 않았어요.'};
