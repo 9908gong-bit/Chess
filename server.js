@@ -172,10 +172,10 @@ function api(m){
     if(!r.bot&&r.rank){ // 랭킹전 봇: 배치 중엔 무작위 실력, 이후엔 티어에 맞는 실력(플래티넘 전설, 다이아부터 그 이상)
       const my=r.rk?.[pid]||{},dv=my.div,R=n=>Math.floor(Math.random()*n);
       const lv=dv==null?R(5):dv<4?0:dv<8?1:dv<12?2:dv<16?3:dv<20?4:5,lb=auth.ladderPick(dv),bdiv=lb?lb.div:dv==null?4+R(12):Math.max(0,Math.min(auth.DIVS.length-1,dv+R(3)-1));
-      r.bot={ticket:auth.botStart(pid,true,{bdiv,bot:lb?.id},null,r.hc,r.rnd?.[pid],false),com:true,col:r.col,lv,ms:dv!=null&&dv>=23?6000:dv!=null&&dv>=20?4500:undefined,ch:auth.botChar(),nick:lb?lb.nick:auth.botNick(pid),rune:auth.RUNE_IDS[Math.floor(Math.random()*auth.RUNE_IDS.length)],rank:true,tier:lb?lb.label:auth.divLabel(bdiv),mytier:my.label||''};
+      r.bot={ticket:auth.botStart(pid,true,{bdiv,bot:lb?.id},null,r.hc,r.rnd?.[pid],false),com:true,col:r.col,lv,ms:dv!=null&&dv>=23?6000:dv!=null&&dv>=20?4500:undefined,ch:auth.botChar(),nick:lb?lb.nick:auth.botNick(pid),rune:auth.runePick(),rank:true,tier:lb?lb.label:auth.divLabel(bdiv),mytier:my.label||''};
     }
     if(!r.bot&&r.game&&r.game!='chess')r.bot={ticket:auth.botStart(pid,false,null,r.game,r.hc,r.rnd?.[pid]),game:r.game,com:false,col:r.col,lv:1+Math.floor(Math.random()*4),ch:auth.botChar(),nick:auth.botNick(pid)};
-    if(!r.bot)r.bot={ticket:auth.botStart(pid,r.com,null,r.game,r.hc,r.rnd?.[pid],!!r.mix),com:r.com,mix:!!r.mix,col:r.col,lv:2+Math.floor(Math.random()*3),ch:auth.botChar(),nick:auth.botNick(pid),rune:r.com&&!r.game&&Math.random()<.5?auth.RUNE_IDS[Math.floor(Math.random()*auth.RUNE_IDS.length)]:''}; // 일반 증강 매칭 봇은 50% 확률로 룬 장착 (랭킹전 봇은 항상)
+    if(!r.bot)r.bot={ticket:auth.botStart(pid,r.com,null,r.game,r.hc,r.rnd?.[pid],!!r.mix),com:r.com,mix:!!r.mix,col:r.col,lv:2+Math.floor(Math.random()*3),ch:auth.botChar(),nick:auth.botNick(pid),rune:r.com&&!r.game&&Math.random()<.5?auth.runePick():''}; // 일반 증강 매칭 봇은 50% 확률로 룬 장착 (랭킹전 봇은 항상)
     if(r.bot&&r.bot.plv==null)r.bot.plv=botLv(r.bot.nick); // 봇 레벨 (상대 이름 옆에 표시)
     return{bot:r.bot};
   }

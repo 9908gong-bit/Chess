@@ -6,7 +6,7 @@ const BETA=process.env.BETA==='on'; // on이면 모든 캐릭터 무료
 // 캐릭터는 뽑기·마일리지·개방권으로만 얻음 (골드 구매 없음). 아래 숫자는 예전 가격이고 지금은 캐릭터 수를 세는 데만 씀
 const PRICE=[1000,900,1000,1200,999,1000,1500,0,3000,5500,0,1350,1806,1700,1800,1900,2000,2100,2200,2300,2400,2500,0,2300,2400,0,0,0,0,0,0,0,0,0,0,0,0,0,0]; // 39 에스텔: 뽑기 전용 38 큐비: 초록별 청소부 엔딩 · 마일리지 상점 450 37 악몽: 마일리지 상점 600 35 실비아: 마일리지 상점 600 34 더스틴 33 카이로 32 엘라 & 리스 31 리벳 30 시온 27 단하 28 현묵 29 청람 · 26 호연: 한정판 뽑기 전용 // 25 루시안: 뽑기 전용 // 24 음유시인 2400골드 // 23 주술사 2300골드 // 22 용사: 던전 20층 클리어 보상 (구매 불가) // 13 청부업자 // 10 별의 창조자(가격 미정), 11 게임마스터, 12 바텐더(1806: '칵테일'이 처음 정의된 해) // 9번 전뢰의 죄수
 /* 예약 출시: 날짜(한국 시간 0시)가 되면 자동으로 열려요. 예) char:{17:'2027-04-01'}, rune:{luck:'2027-05-01'}, common:{22:'2027-06-01'} */
-const REL={char:{34:'2026-12-29',35:'2026-12-29',36:'2026-12-30',37:'2026-12-31',38:'2027-01-01',39:'2027-01-01'}, /* 34 더스틴: 2026-12-29, 36 이졸라: 2026-12-30 출시. 사격장도 이 날짜를 따름 (4성이라 뽑기에는 안 나옴) */rune:{},common:{},mode:{duo:'2026-12-29',dol:'2027-01-01',tower:'2099-01-01'}, /* 2대2: 2026-12-29 전체 공개 */skin:{s0_ny:'2027-02-01',s12_vd:'2027-02-14',s8_fr:'2026-12-25',s14_xm:'2026-12-25',s16_rd:'2026-12-25'}};
+const REL={char:{34:'2026-12-29',35:'2026-12-29',36:'2026-12-30',37:'2026-12-31',38:'2027-01-01',39:'2027-01-01'}, /* 34 더스틴: 2026-12-29, 36 이졸라: 2026-12-30 출시. 사격장도 이 날짜를 따름 (4성이라 뽑기에는 안 나옴) */rune:{legacy:'2027-01-01',wall:'2027-01-01',comeback:'2027-01-01',venge:'2027-01-01',pion:'2027-01-01',learn:'2027-01-01'},common:{},mode:{duo:'2026-12-29',dol:'2027-01-01',tower:'2099-01-01'}, /* 2대2: 2026-12-29 전체 공개 */skin:{s0_ny:'2027-02-01',s12_vd:'2027-02-14',s8_fr:'2026-12-25',s14_xm:'2026-12-25',s16_rd:'2026-12-25'}};
 /* 스킨: id:{ch,price(다이아)} */
 const SKINS={s0_ny:{ch:0,price:500},s12_vd:{ch:12,price:500},s8_fr:{ch:8,price:500},s14_xm:{ch:14,price:300},s16_rd:{ch:16,price:300}};
 const relMs=Object.fromEntries(Object.entries(REL).map(([k,o])=>[k,Object.fromEntries(Object.entries(o).map(([i,d])=>[i,Date.parse(d+'T00:00:00+09:00')]))]));
@@ -270,9 +270,10 @@ async function friendApi(me,m){const op=String(m.op||''),tag=parseInt(String(m.t
 const qubiGift=async id=>{if(!relOK('char',38))return 0;let n=0;for(const u of await q('SELECT u.* FROM users u JOIN grn_saves g ON g.uid=u.id WHERE g.done>0'+(id?' AND u.id=$1':''),id?[id]:[])){if(owns(u,38))continue;n+=(await q("UPDATE users SET chars=$2 WHERE id=$1 AND COALESCE(chars,'')=$3 RETURNING id",[u.id,[...list(u),38].join(','),u.chars||''])).length}if(n&&!id)console.log('큐비 지급',n);return n};exports.qubiGift=qubiGift;
 /* 돌파가 열리면 뒤틀린 룬은 없어짐: 가진 사람에게 산 값(12000골드)을 1번 돌려주고 룬을 지움. 서버가 켜질 때마다 불러도 룬이 없으면 아무 일 없음 */
 const twistBack=async()=>{let n=0;for(const u of await q("SELECT id,runes FROM users WHERE runes LIKE '%\"twist\"%'",[])){const l=runeList(u).filter(x=>x!='twist'),r=await q("UPDATE users SET runes=$2,coins=coins+$3,rune=CASE WHEN rune='twist' THEN NULL ELSE rune END WHERE id=$1 AND runes=$4 RETURNING id",[u.id,JSON.stringify(l),RUNE_PRICE.twist,u.runes]);n+=r.length}if(n)console.log('뒤틀린 룬 환불',n)};exports.twistBack=twistBack;
-const RUNE_PRICE={guard:5000,dash:5000,swap:7000,streak:8000,gold:9000,rich:12000,twist:12000,dia:15000};
+const RUNE_PRICE={guard:5000,dash:5000,wall:6000,pion:6000,swap:7000,venge:7000,streak:8000,legacy:8000,gold:9000,learn:10000,rich:12000,comeback:12000,twist:12000,dia:15000};
 const runeList=u=>{try{return JSON.parse(u.runes||'[]')}catch{return[]}};
 exports.RUNE_IDS=Object.keys(RUNE_PRICE);
+exports.runePick=()=>{const l=exports.RUNE_IDS.filter(k=>k!='twist'&&relOK('rune',k));return l[Math.floor(Math.random()*l.length)]};
 // ===== 레벨·경험치: 1~99레벨. 1→2 150, 2→3 400, 이후 레벨마다 +3 (79→80 631), 80부터는 레벨마다 2500 =====
 const XP_NEED=L=>L<=1?150:L==2?400:L<80?400+(L-2)*3:2500;
 const lvOf=xp=>{let L=1;xp=Math.max(0,+xp||0);while(L<99&&xp>=XP_NEED(L)){xp-=XP_NEED(L);L++}return L};
@@ -281,7 +282,7 @@ exports.lvOf=lvOf;
 // 모드별 경험치 (승/패): 랭킹 70/20, 매칭 50/5, 보스 30/5, AI 난이도별 5~40/5, 무작위 대전 20/5, 놀이방·사용자 설정 10/10, 던전 0
 const XP={rank:[70,20],match:[50,5],boss:[30,5],mix:[20,5],play:[10,10],custom:[10,10]},XP_AI=[5,10,20,30,40];
 exports.XP=XP;
-exports.giveXp=async(uid,n)=>{n=Math.floor(+n||0);if(n<=0)return;await q("UPDATE users SET xp=COALESCE(xp,0)+$2 WHERE id=$1 AND role<>'bot'",[uid,n]);for(const[k,c]of cache)if(c.u.id==uid)cache.delete(k)};
+exports.giveXp=async(uid,n)=>{n=Math.floor(+n||0);if(n<=0)return;await q("UPDATE users SET xp=COALESCE(xp,0)+CASE WHEN rune='learn' THEN round($2::numeric*1.3)::int ELSE $2::int END WHERE id=$1 AND role<>'bot'",[uid,n]);for(const[k,c]of cache)if(c.u.id==uid)cache.delete(k)};
 // 게임 보상 지급: 부자 룬 +30%, 연승 룬은 3연승부터 승리 시 +300. 연승 기록(ws)도 여기서 갱신
 exports.gameReward=async(uid,base,won)=>{const[u]=await q('SELECT rune,ws FROM users WHERE id=$1',[uid]);if(!u)return 0;const ws=won?(u.ws||0)+1:0;let n=base;
   if(n>0&&u.rune=='rich')n=Math.round(n*1.3);if(won&&u.rune=='streak'&&ws>=3)n+=300;
