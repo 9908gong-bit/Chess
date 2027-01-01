@@ -68,6 +68,7 @@ for(const[k,c]of cache)if(c.u.id==uid)cache.delete(k)};exports.MIN_SEC=MIN_SEC;
 
 async function setup(){
   await q("CREATE TABLE IF NOT EXISTS users(id text PRIMARY KEY,pass text NOT NULL,role text NOT NULL DEFAULT 'user',coins integer NOT NULL DEFAULT 0,chars text NOT NULL DEFAULT '',banned boolean NOT NULL DEFAULT false,reason text NOT NULL DEFAULT '')");
+  await q('CREATE TABLE IF NOT EXISTS grn_saves(uid text PRIMARY KEY,at bigint NOT NULL,data text NOT NULL,t0 bigint NOT NULL,done bigint NOT NULL DEFAULT 0)'); // 놀이방 초록별 청소부: 하던 판, 처음 시작한 때, 엔딩 본 때(보상 캐릭터 지급용)
   await q('CREATE TABLE IF NOT EXISTS lamp_saves(uid text PRIMARY KEY,at bigint NOT NULL,data text NOT NULL)'); // 놀이방 탑의 등불: 하던 판
   await q('CREATE TABLE IF NOT EXISTS sessions(token text PRIMARY KEY,uid text NOT NULL,expires bigint NOT NULL)');
   await q('CREATE TABLE IF NOT EXISTS gm_logs(at bigint NOT NULL,gm text NOT NULL,target text NOT NULL,act text NOT NULL,val text NOT NULL)');
@@ -555,6 +556,14 @@ exports.handle=async function(m,req,kick){
     if(!relOK('char',34)&&c.u.role!='gm')return{err:'아직 열리지 않았어요.'};
     if(limited('srm'+c.u.id,900)||m.op=='join'&&limited('srj'+c.u.id,40))return{err:'요청이 너무 많아요. 잠시 후 다시 해 주세요.'};
     const o=rangemp.api({id:c.u.id,n:c.u.nick||'이름 없음'},m);if(m.op=='giveup'&&o.st!='play')o.bot=rangeBot(c.u.id);return o}
+  if(a=='grnload'||a=='grnsave'){ // 초록별 청소부: 하던 판 불러오기·저장 (자기 것만). 엔딩을 보면 done 에 때를 남김
+    const id=c.u.id;if(limited('grn'+id,120))return{err:'요청이 너무 많아요. 잠시 후 다시 해 주세요.'};
+    if(a=='grnload'){const x=(await q('SELECT at,data FROM grn_saves WHERE uid=$1',[id]))[0];return{at:x?+x.at:0,data:x?x.data:''}}
+    const d=typeof m.data=='string'?m.data:null,now=Date.now(),at=Math.min(Math.floor(+m.at||0),now+60000);if(!d||d.length>29000||at<=0)return{err:'저장하지 못했어요.'};
+    let o;try{o=JSON.parse(d);if(!o||typeof o!='object'||Array.isArray(o)||!(o.ch>=1&&o.ch<=5))throw 0}catch{return{err:'저장하지 못했어요.'}}
+    await q('INSERT INTO grn_saves(uid,at,data,t0) VALUES($1,$2,$3,$4) ON CONFLICT (uid) DO UPDATE SET at=EXCLUDED.at,data=EXCLUDED.data WHERE grn_saves.at<EXCLUDED.at',[id,at,d,now]);
+    if(o.end)await q('UPDATE grn_saves SET done=$2 WHERE uid=$1 AND done=0 AND t0<$3',[id,now,now-3600000]); // 시작한 지 1시간도 안 된 엔딩은 기록하지 않음
+    return{ok:1}}
   if(a=='lampload'||a=='lampsave'){ // 탑의 등불: 하던 판 불러오기·저장 (보상 없음, 자기 것만)
     const id=c.u.id;if(!relOK('mode','tower')&&c.u.role!='gm')return{err:'아직 열리지 않았어요.'};
     if(limited('lamp'+id,120))return{err:'요청이 너무 많아요. 잠시 후 다시 해 주세요.'};
