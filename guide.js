@@ -362,6 +362,11 @@ Object.assign(GD_SCENE,{
  'u35.3':{p:'wYk e1,wYp:a2 c2 g2 h2,bR e8,bK h8',s:[['mv','e8','e1'],['say','킹이 제거돼도…',500],['to','a2','wYk'],['cap','살아 있는 폰으로 옮겨 가요. 내 차례에 다른 폰을 고를 수도 있어요. 폰이 하나도 없으면 져요']]},
  'u35.4':{p:'wYk e1,wYp:a2 b2 c2 d2,bK h8,bP:g7 h7',s:[['say','첫 증강 차례가 되면 폰 1개를',400],['to','d2','wQ'],['cap','한 판에 1번, 퀸, 룩, 비숍, 나이트 중에서 골라요. 차례는 안 끝나고, 다음 내 차례부터 움직여요. 희생하거나 옮겨 갈 수는 없어요']]},
  'u35.5':{p:'wYk e1,wYp:c2 d2 e2,bN e4,bK h8',s:[['mv','e4','c3'],['say','공격을 받아도…',400],['mv','c3','e4'],['cap','20%로 피하고, 공격한 기물은 원래 칸으로 튕겨 나가요']]},
+ 'p40':{p:'wK e1,wR a1,bQ d8,bP:d7 e7,bK h8',s:[['say','내 차례 1번으로 칸 2곳을 칠해요',500],['fx','ap_paint',{l:[['d8','b'],['a1','y']]}],['tile','d8','arb','파랑'],['tile','a1','ary','노랑'],['say','색은 나와 상대 모두에게 적용돼요',600],['cap','기물이 서 있는 칸도 칠할 수 있어요. 색칠된 칸은 최대 10칸이고, 넘으면 오래된 칸부터 지워져요']]},
+ 'u40.0':{p:'wK e1,wP h2,bQ d8,bK h8',s:[['fx','ap_paint',{l:[['d8','b'],['a4','b']]}],['tile','d8','arb','파랑'],['hl',['d7','d6','c8','b8','e8','f8','c7','b6','e7','f6'],'y'],['say','퀸인데 2칸까지만 갈 수 있어요',700],['cap','파랑 위의 기물은 최대 2칸까지만 움직여요. 나이트는 원래대로 움직여요']]},
+ 'u40.1':{p:'wK e1,wP h2,bQ d8,bK h8',s:[['fx','ap_paint',{l:[['d8','p'],['a4','p']]}],['tile','d8','arp','보라'],['lab','d8','나이트처럼!','r'],['hl',['b7','c6','e6','f7'],'y'],['say','무엇이 될지는 무작위예요. 나갈 때까지 그대로예요',700],['mv','d8','e6'],['cap','칸을 나가면 다시 원래 기물로 돌아와요. 킹은 영향을 안 받아요']]},
+ 'u40.2':{p:'wK e1,wR a1,wN g1,bK h8',s:[['fx','ap_paint',{l:[['a1','y'],['g1','y']]}],['tile',['a1','g1'],'ary','노랑'],['say','다음 내 차례',300],['mv','a1','a6'],['lab','a6','1번째','y'],['mv','g1','f3'],['lab','f3','2번째','y'],['cap','한 차례에 1번까지 더 움직여요. 상대가 밟으면 상대도 쓸 수 있어요']]},
+ 'u40.3':{p:'wK e1,bK h8',s:[['fx','ap_rain',{cells:['d4'],n:1}],['tile','d4','arr','무지개'],['say','칠할 때마다 2%! 영원히 안 지워져요',700],['tile',['b6','c3','e5','f6','g3','a5','d7','h5','c8'],'arr','무지개'],['big','10'],['cap','판에 10개가 생기면 걸작이 완성돼서 바로 이겨요. 아르젠끼리 만나면 안 나와요']]},
  'p39':{p:'wK e1,wN d4,bP:d7 e7,bK e8',s:[['big','0'],['say','첫 카드는 더 풀이에요. 카드를 쓰면 내 차례가 끝나요',600],['cnt','e5',['3','2','1','I']],['say','상대 차례 3번이 지나면 다음 카드가 열려요',600],['big','XXI'],['cap','0번부터 21번 더 월드까지 순서대로 가요. 더 월드를 쓰면 이겨요']]},
  'u39.0':{p:'wK e1,wN d4,bK h8',s:[['fx','et_0',{f:'d4',i:'g6'}],['mv','d4','g6'],['cap','어디로 갈지는 바보만 알아요. 무작위 빈칸으로 가요']]},
  'u39.1':{p:'wK e1,wR a1,wN g1,bK h8',s:[['fx','et_1',{}],['mv','a1','a6'],['lab','a6','1번째','y'],['mv','g1','f3'],['lab','f3','2번째','y'],['cap','이 카드만 차례가 안 끝나요. 이번 차례에 2번 행동해요']]},
@@ -467,7 +472,7 @@ const gdWho=k=>(k[0]=='b'?'상대 ':'내 ')+gdNm(k);
 const gdJo=(w,a,b)=>{const c=w.charCodeAt(w.length-1)-44032,j=c>=0&&c<11172?c%28:0;return w+(a=='으로'?(j&&j!=8?'으로':'로'):j?a:b)};
 function gdGrp(L){const m=new Map;for(const k of L)m.set(gdWho(k),(m.get(gdWho(k))||0)+1);return[...m].map(([n,c])=>n+(c>1?' '+c+'개':'')).join(', ')}
 const GDC={boom:['폭발','폭발에 휘말려'],fire:['불','불에 타서'],zap:['감전','번개를 맞고'],poison:['독','독이 퍼져서'],slash:['베임','베여서'],ice:['우박','우박에 맞아'],suck:['흡수','빨려 들어가'],fade:['사라짐','사라져서'],stomp:['밟힘','밟혀서'],shot:['저격','총에 맞아'],hack:['해킹','해킹당해'],rot:['부패','썩어서'],pay:['바침','제물로 바쳐져'],cut:['막힘','밀려날 곳이 없어서'],train:['열차','열차에 치여'],snake:['물림','뱀에게 물려서'],claw:['할퀴기','발톱에 할퀴여서'],bite:['물림','사나운 개에게 물려'],surr:['항복','항복해서'],duel:['결투','결투하러 사라져서'],back:['퇴장','할 일을 마치고 사라져서'],drag:['끌려감','사나운 개에게 끌려가']};
-const GDT={gate:'진',gateg:'진',aim:'맞는 범위',ice:'못 움직임',elec:'전기블럭',fog:'?로 가려짐',heat:'폭염',vest:'방탄조끼',farm:'농지',rock:'못 지나감',hole:'블랙홀',star:'숨은 함정',goal:'승진하는 줄',home:'내 진영',seat:'단골 자리',tomb:'묘비',gas:'독가스',para:'마비블럭'};
+const GDT={arb:'파랑',arp:'보라',ary:'노랑',arr:'무지개',gate:'진',gateg:'진',aim:'맞는 범위',ice:'못 움직임',elec:'전기블럭',fog:'?로 가려짐',heat:'폭염',vest:'방탄조끼',farm:'농지',rock:'못 지나감',hole:'블랙홀',star:'숨은 함정',goal:'승진하는 줄',home:'내 진영',seat:'단골 자리',tomb:'묘비',gas:'독가스',para:'마비블럭'};
 const gdIx=q=>q.charCodeAt(0)-97+(8-+q[1])*8;
 // 증강마다 쓰는 실제 게임 연출을 설명서 판 위에서 재생. 맞는 순간(초)을 돌려줌
 function gdLive(kind,o,at,alive){const host=document.getElementById('gdc5x');try{
@@ -708,7 +713,7 @@ function gdChars(){const L=API.chars();return`<div class="gdw gdcom">
   <div class="gdtalk gdtalk2"><img class="gdmg" src="ui/guide_g.webp" alt="마스터G"><div class="gdsay"><b>마스터G</b><p>누구의 증강이 궁금해요?<br>캐릭터를 눌러 보세요.</p></div></div>
   <div class="gdcg">${L.map(c=>`<button class="${c.lim?'lim':''}" onclick="GUIDE.ch(${c.i})"><img src="${c.f}" alt=""><b>${gdEsc(c.n)}</b></button>`).join('')}</div></div>`}
 function gdChar(){const c=API.chars().find(x=>x.i==GS.ch);if(!c){GS.page='chars';return gdChars()}
-  const L=(c.i==39?API.ETLW:c.i==38?API.QBIW:c.i==37?API.NGTW:API.A[c.i]||[]).concat(c.i==33?API.KAIR[0]:c.i==34?API.DUSW:c.i==35?API.SVIW:c.i==36?API.ISOW:[]),k=Math.min(GS.uk,L.length-1),PV=k<0,ps=API.PASSIVE?.[c.i]||['패시브',''],[nm,line]=PV?ps:L[k]||['',''],tw=!PV&&(API.TWIST[c.i]||[]).includes(k)&&API.TWE[c.i]?.[k];if(!tw)GS.ut='n';
+  const L=(c.i==40?API.ARGW:c.i==39?API.ETLW:c.i==38?API.QBIW:c.i==37?API.NGTW:API.A[c.i]||[]).concat(c.i==33?API.KAIR[0]:c.i==34?API.DUSW:c.i==35?API.SVIW:c.i==36?API.ISOW:[]),k=Math.min(GS.uk,L.length-1),PV=k<0,ps=API.PASSIVE?.[c.i]||['패시브',''],[nm,line]=PV?ps:L[k]||['',''],tw=!PV&&(API.TWIST[c.i]||[]).includes(k)&&API.TWE[c.i]?.[k];if(!tw)GS.ut='n';
   const W=GS.ut=='w',ef=PV?ps[1]:W?API.TWE[c.i][k]:(c.i==33&&k>4?API.KAIR[1][k-5]:c.i>36?line:API.EFX[c.i]?.[k])||line,key=PV?'p'+c.i:(W?'w':'u')+c.i+'.'+k,has=!!GD_SCENE[key];
   return`<div class="gdw gdcom">
   <div class="gdtop"><button class="gdbk" onclick="GUIDE.open('chars')" aria-label="뒤로">◀</button><img class="gdface" src="${c.f}" alt=""><b>${gdEsc(c.n)}</b><span>${k+2} / ${L.length+1}</span></div>
