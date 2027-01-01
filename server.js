@@ -2,7 +2,7 @@
 process.on('uncaughtException',e=>console.error('[서버 오류]',e&&e.stack||e));process.on('unhandledRejection',e=>console.error('[서버 오류]',e&&e.stack||e));
 const http=require('http'),fs=require('fs'),path=require('path'),crypto=require('crypto');
 const auth=require('./auth');
-const rooms=new Map(),waits=new Map();
+const rooms=new Map(),waits=new Map(),mind=require('./mindsv.js'); // mind: 마스터G 총싸움 심판
 const gameOf=g=>{try{const S=JSON.parse(g);return S&&typeof S=='object'?S:null}catch{return null}},gameOk=g=>typeof g=='string'&&typeof gameOf(g)?.n=='number';
 // 온라인 보상: 일반·증강 매칭은 승300/패30, 비밀번호 방은 승패 모두 50
 function settle(r){
@@ -127,6 +127,7 @@ function lobbyApi(m,pid,now,ch){
 }
 const errRate=new Map(); // 화면 오류 기록 횟수 제한
 const wake=code=>{for(const f of waits.get(code)||[])setImmediate(f)};
+mind.init({room:c=>{const r=rooms.get(c);return r&&!r.left&&!r.closed?r:null},over:(r,res)=>{r.mmr=res;r.v++;wake(r.code)}});
 function api(m){
   const now=Date.now(),{a,pid}=m,ch=Number.isInteger(m.ch)&&m.ch>=0&&m.ch<100?m.ch:0;
   for(const[k,r]of rooms)if(now-Math.max(...Object.values(r.seen))>6e5)rooms.delete(k);
@@ -167,6 +168,7 @@ function api(m){
   if(!r||(pid!=r.h&&pid!=r.u))return{gone:true};
   const host=pid==r.h,c=host==(r.col=='w')?'w':'b';
   r.seen[pid]=now;
+  if(a=='mmjoin')return mind.join(r,c,m);
   // 자동 매칭에 상대가 없으면 봇 대전: 난이도 어려움~전설, 그림자 군주는 7%
   if(a=='sync'&&r.auto&&!r.u&&(r.bot||now-r.at>=(r.rank?RANK_BOT_MS:BOT_MS))){
     if(!r.bot&&r.rank){ // 랭킹전 봇: 배치 중엔 무작위 실력, 이후엔 티어에 맞는 실력(플래티넘 전설, 다이아부터 그 이상)
@@ -263,7 +265,7 @@ const server=http.createServer((q,s)=>{
     const n=buf.length,m=/bytes=(\d*)-(\d*)/.exec(q.headers.range||''),h={'content-type':'audio/mpeg','cache-control':'public, max-age=604800','accept-ranges':'bytes'};
     if(m){const a=m[1]?+m[1]:0,b=m[2]?Math.min(+m[2],n-1):n-1;if(a>b||a>=n){s.writeHead(416,{'content-range':'bytes */'+n});return s.end()}s.writeHead(206,{...h,'content-range':`bytes ${a}-${b}/${n}`,'content-length':b-a+1});s.end(buf.subarray(a,b+1))}
     else{s.writeHead(200,{...h,'content-length':n});s.end(buf)}
-  }else if(q.method=='GET'&&/^\/(beast3d|beast_dr|beast_sn|beast_ph|rogue|range|duo|duoeng|play|guide|tut|pull|shop|pulltab|lang_ja|vo[jk]_\d{1,3})\.(js|css)$/.test(q.url.split('?')[0])){ // 던전·놀이방 코드·스타일 (바뀌면 바로 반영되게 매번 확인)
+  }else if(q.method=='GET'&&/^\/(beast3d|beast_dr|beast_sn|beast_ph|rogue|range|mind|duo|duoeng|play|guide|tut|pull|shop|pulltab|lang_ja|vo[jk]_\d{1,3})\.(js|css)$/.test(q.url.split('?')[0])){ // 던전·놀이방 코드·스타일 (바뀌면 바로 반영되게 매번 확인)
     const f=q.url.split('?')[0].slice(1);sendPage(q,s,f,f.endsWith('.js')?'text/javascript; charset=utf-8':'text/css; charset=utf-8');
   }else if(q.method=='GET'&&q.url.split('?')[0]=='/tower.html'){sendPage(q,s,'tower.html','text/html; charset=utf-8'); // 놀이방 '탑의 등불' (창 안에서 열림)
   }else if(q.method=='GET'&&q.url.split('?')[0]=='/greenstar.html'){sendPage(q,s,'greenstar.html','text/html; charset=utf-8'); // 놀이방 '초록별 청소부' (창 안에서 열림)
@@ -277,5 +279,6 @@ const server=http.createServer((q,s)=>{
   else{s.writeHead(404,{'content-type':'text/plain; charset=utf-8','cache-control':'public, max-age=86400'});s.end('없는 주소예요.')} // 없는 주소·탭 아이콘 요청에 첫 화면(수 MB)을 보내지 않는다
 }).listen(process.env.PORT||3000,()=>console.log('증강 체스 서버 실행'));
 server.on('error',e=>{console.error('[서버 시작 실패]',e&&e.message);process.exit(1)}); // 문을 못 열면 바로 꺼져서 다시 시작되게
+server.on('upgrade',(q,s)=>{s.on('error',()=>{});try{mind.upgrade(q,s)}catch(e){console.error('[총싸움 연결 오류]',e&&e.message);s.destroy()}});
 server.keepAliveTimeout=120000;
 server.headersTimeout=125000;

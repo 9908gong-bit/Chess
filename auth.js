@@ -298,7 +298,7 @@ const rgDexMerge=(old,d)=>{const o={seen:{},kill:{},got:{},...old},ok=k=>/^[a-zA
   for(const[k,v]of Object.entries(d.seen||{}).slice(0,40))if(ok(k)){const f=Math.max(1,Math.min(20,Math.floor(+v||1)));o.seen[k]=o.seen[k]?Math.min(o.seen[k],f):f}
   for(const[k,v]of Object.entries(d.kill||{}).slice(0,40))if(ok(k))o.kill[k]=(o.kill[k]||0)+Math.max(0,Math.min(300,Math.floor(+v||0)));
   for(const k of Object.keys(d.got||{}).slice(0,40))if(ok(k))o.got[k]=1;return o};
-const TIX_NO=[7,8,9,10,22,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40]; // 개방권으로 못 여는 캐릭터: 무료(라라)·한정판·용사
+const TIX_NO=[7,8,9,10,22,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,11]; // 개방권으로 못 여는 캐릭터: 무료(라라)·한정판·용사
 const lidOf=u=>u.lid||u.id;
 /* 다른 사람이 쓰고 있거나 잠긴 아이디인지 (me: 나 자신은 빼고) */
 const lidTaken=async(id,me)=>id==gmId||(await q('SELECT 1 FROM users WHERE (id=$1 OR lid=$1) AND id<>$2',[id,me])).length>0||(await q('SELECT 1 FROM lid_old WHERE id=$1 AND uid<>$2 AND until>$3',[id,me,Date.now()])).length>0;

@@ -6,6 +6,9 @@ const mcap=u=>{try{const o=JSON.parse(u.mile_m||'{}');return o.m==monthKey()?o:{
 exports.T=T;
 // 꾸미기: 가진 것(own)과 달고 있는 테두리·칭호
 /* 돌파: users.dol = {캐릭터:[단계, 꺼 둔 것, 안 쓴 별 조각]}. 별 조각은 돌파 화면에서 직접 눌러야 단계가 됨(dolup). 방에 보내는 글자는 '7:p01;0:p' (켜 둔 것만) */
+/* 마스터G(11)가 3성으로 바뀌며 돌파가 없어져, 쌓아 둔 것을 1개당 5 마일리지로 돌려줌. 돌려주면 기록에서 지워 한 번만 */
+async function mgBack(q){let n=0;for(const u of await q(`SELECT id,dol FROM users WHERE dol LIKE '%"11"%'`)){let o;try{o=JSON.parse(u.dol)}catch{continue}const v=o?.[11];if(!v)continue;delete o[11];const k=Math.max(0,Math.min(6,+v[0]||0))+Math.max(0,Math.min(6,+v[2]||0));if((await q('UPDATE users SET mile=COALESCE(mile,0)+$2,dol=$3 WHERE id=$1 AND dol=$4 RETURNING id',[u.id,k*5,JSON.stringify(o),u.dol])).length)n++}if(n)console.log('마스터G 돌파 환급',n+'명')}
+exports.mgBack=mgBack;
 const dolOf=u=>{let o={},r={};try{o=JSON.parse(u.dol||'{}')||{}}catch{}for(const i of T.DOLS){const v=o[i],n=u.role=='gm'?6:Math.min(6,Math.max(0,+v?.[0]||0));const st=Math.min(6-n,Math.max(0,+v?.[2]||0));if(n||st)r[i]=[n,String(v?.[1]||'').replace(/[^p0-4]/g,''),st]}return r};
 exports.dolStr=u=>Object.entries(dolOf(u)).map(([i,[n,f]])=>i+':'+[...(T.DOLO[i]||'p01234').slice(0,n)].filter(k=>!f.includes(k)).join('')).join(';');
 const cosOf=u=>{let o={};try{o=JSON.parse(u.cos||'{}')||{}}catch{}const own=(Array.isArray(o.own)?o.own:[]).filter(k=>T.COS.fr[k]||T.COS.ti[k]);const can=k=>own.includes(k)||u.role=='gm';return{own,fr:T.COS.fr[o.fr]&&can(o.fr)?o.fr:'',ti:T.COS.ti[o.ti]&&can(o.ti)?o.ti:''}};
@@ -17,6 +20,7 @@ exports.init=async q=>{
   await q('ALTER TABLE users ADD COLUMN IF NOT EXISTS rgdia_day text');   // 던전에서 다이아를 받은 날
   await q('ALTER TABLE users ADD COLUMN IF NOT EXISTS cos text');
   await q('ALTER TABLE users ADD COLUMN IF NOT EXISTS dol text');         // 돌파
+  mgBack(q).catch(e=>console.error('마스터G 돌파 환급 실패',e.message));
   await q('ALTER TABLE users ADD COLUMN IF NOT EXISTS bujuk integer NOT NULL DEFAULT 0'); // 사신의 부적
   await q("ALTER TABLE users ADD COLUMN IF NOT EXISTS bseen text NOT NULL DEFAULT ''"); // 보스 설명서에서 열린 막바지 내용 (c 별의 창조자, s 사신수)
   await q("ALTER TABLE users ADD COLUMN IF NOT EXISTS seals text NOT NULL DEFAULT ''"); // 신수의 인장
