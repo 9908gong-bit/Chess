@@ -1,13 +1,13 @@
 // 마스터G의 결투장 멀티: 대전(자동 연결)·방 만들기(4자리 코드, 서로 고르는 기물이 보임). 메모리에만 두고 보상은 없음
 // 총싸움 자체는 mindsv.js 가 심판. 여기서는 사람을 모으고 기물·맵을 정해 mindsv 에 넘김
 const crypto=require('crypto');
-const K=['P','N','B','R','Q','K'],MP=['board','toy','keep','arcade','sky'],GONE=12000;
+const K=['P','N','B','R','Q','K','J'],MP=['castle','rail'],GONE=12000;
 const mats=new Map(),mine=new Map();let wait=null,mind=null; // 방 번호 → 방, 유저 → 방, 대전에서 기다리는 방
 const now=()=>Date.now(),rnd=l=>l[crypto.randomInt(l.length)],pc=v=>v=='?'||K.includes(v)?v:'?',mk=(u,p,dv)=>({id:u.id,n:u.n,pc:pc(p),dv:dv=='p'?'p':'m',ok:0,seen:now()});
 function make(u,m,code){const M={k:code||'q'+crypto.randomBytes(6).toString('hex'),code:code||'',map:'?',p:[mk(u,m.pc,m.dv)],st:'wait',d:null,mmr:null,lm:'',last:null,at:now()};M.v={get code(){return'duel-'+M.k},get g(){return M.d?JSON.stringify({mmd:M.d}):''},get mmr(){return M.mmr},M};mats.set(M.k,M);mine.set(u.id,M);return M}
 function drop(M){mats.delete(M.k);if(wait===M)wait=null;for(const p of M.p)if(mine.get(p.id)===M)mine.delete(p.id)}
 function quit(M,id){if(mine.get(id)===M)mine.delete(id);M.p=M.p.filter(p=>p.id!=id);if(!M.p.length||!M.code)return drop(M);M.st=M.st=='play'?'play':'wait';for(const p of M.p)p.ok=0} // 방장이 나가면 남은 사람이 방장
-function go(M){const[a,b]=M.p,f=p=>p.pc=='?'?rnd(K):p.pc,map='castle';M.mmr=null;M.d={id:Math.random(),c:'w',a:f(a),d:f(b),map,ar:1,t3:1,mo:[a.dv=='m'?1:0,b.dv=='m'?1:0]};M.ids=[a.id,b.id];M.st='play';M.pt=now();a.ok=b.ok=0;if(wait===M)wait=null}
+function go(M){const[a,b]=M.p,f=p=>p.pc=='?'?rnd(K):p.pc,map=M.map=='?'?rnd(M.code?MP.filter(x=>x!=M.lm):MP):M.map;M.lm=map;M.mmr=null;M.d={id:Math.random(),c:'w',a:f(a),d:f(b),map,ar:1,t3:1,mo:[a.dv=='m'?1:0,b.dv=='m'?1:0]};M.ids=[a.id,b.id];M.st='play';M.pt=now();a.ok=b.ok=0;if(wait===M)wait=null}
 function view(M,id){const i=M.p.findIndex(p=>p.id==id),o={st:M.st,code:M.code,me:i,map:M.map,p:M.p.map(p=>({n:p.n,pc:p.pc,ok:p.ok,dv:p.dv}))};if(M.d){const s=M.ids.indexOf(id);if(s>=0)o.d={id:M.d.id,a:M.d.a,d:M.d.d,map:M.d.map,me:s,w:M.mmr&&M.mmr.id===M.d.id?M.mmr.w:null,pt:M.mmr&&M.mmr.id===M.d.id?M.mmr.pt:null,od:s<0?'':M.d.mo[1-s]?'m':'p',op:M.p.find(p=>p.id!=id)?.n||''}}return o}
 function sweep(){const t=now();for(const M of[...mats.values()]){if(M.st=='play'){if(M.mmr||t-M.pt>600000)M.st=M.p.length>1?'room':'wait',M.p.forEach(p=>{p.seen=t});else continue}for(const p of[...M.p])if(t-p.seen>GONE)quit(M,p.id)}}
 setInterval(sweep,4000).unref?.();
