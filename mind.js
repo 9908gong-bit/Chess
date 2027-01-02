@@ -11,7 +11,7 @@ const WPN={
  Q:{n:'돌격소총',d:11,r:.115,m:28,rl:1.6,s:.017,c:1,f0:20,f1:44,lo:.65,hd:1.4,kick:.009,auto:1},
  K:{n:'검',d:66,r:.5,m:0,rl:0,s:0,c:1,reach:3.5,hd:1,kick:0,melee:1,auto:1}};
 /* 기물: hp 체력, v 빠르기, sk 능력 이름, cd 다시 쓰기(초) */
-const PCE={P:{n:'폰',hp:260,v:6.3,sk:'분신',cd:10},N:{n:'나이트',hp:265,v:6.6,sk:'비행',cd:16},B:{n:'비숍',hp:240,v:6.1,sk:'그랩',cd:7},R:{n:'룩',hp:390,v:6,sk:'벽',cd:12},Q:{n:'퀸',hp:320,v:6.3,sk:'내려찍기',cd:12},K:{n:'킹',hp:500,v:7,sk:'염동력',cd:8}};
+const PCE={P:{n:'폰',hp:260,v:6.3,sk:'분신',cd:10},N:{n:'나이트',hp:265,v:6.6,sk:'비행',cd:16},B:{n:'비숍',hp:240,v:6.1,sk:'그랩',cd:7},R:{n:'룩',hp:390,v:6,sk:'벽',cd:12},Q:{n:'퀸',hp:320,v:6.3,sk:'내려찍기',cd:12},K:{n:'킹',hp:550,v:7,sk:'염동력',cd:8}};
 const T_MAX=90,GRAV=21,JUMP=8,EYE=1.5,TALL=1.8,RAD=.48,STEP=.55,WALL_HP=200,WALL_T=18,DEC_T=9,FLY_T=4,SLAM_D=120,SLAM_R=5,THROW_D=90,PULL_R=17;
 const dirOf=(y,p)=>[-Math.sin(y)*Math.cos(p),Math.sin(p),-Math.cos(y)*Math.cos(p)];
 /* 맵: 단단한 것들. 상자 {x0,x1,y0,y1,z0,z1} · 기둥 {x,z,r,y0,y1}. k 는 그리는 모양 */
