@@ -588,7 +588,6 @@ exports.handle=async function(m,req,kick){
     if(!duomp.api)return{err:'2대2는 잠깐 점검하고 있어요. 다른 모드는 그대로 할 수 있어요.'};
     return duomp.api({id:c.u.id,n:c.u.nick||'이름 없음',own:[...Array(100).keys()].filter(i=>owns(c.u,i))},m)}
   if(a=='duelmp'){ // 마스터G의 결투장: duelsv.js
-    if(c.u.role!='gm')return{err:'아직 열리지 않았어요.'}; // 지금은 GM 만
     if(limited('dul'+c.u.id,1500)||m.op=='join'&&limited('duj'+c.u.id,40))return{err:'요청이 너무 많아요. 잠시 후 다시 해 주세요.'};
     if(m.op=='ct'){if(m.ct==null)return{ct:c.u.mmct||''};const t=String(m.ct);if(t.length>4000||t[0]!='{')return{err:'저장하지 못했어요.'};try{JSON.parse(t)}catch{return{err:'저장하지 못했어요.'}}await q('UPDATE users SET mmct=$2 WHERE id=$1',[c.u.id,t]);c.u.mmct=t;return{ok:1}} // 조작 설정 저장
     const o=duelsv.api({id:c.u.id,n:c.u.nick||'이름 없음'},m);if(o.st=='bot')o.bot={n:rangeBot(c.u.id).n};return o}
