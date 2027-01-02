@@ -1,43 +1,46 @@
 /* 마스터마음 온라인 총싸움 심판. 두 화면이 웹소켓으로 조작을 보내면 서버가 같은 규칙(mindsim.js)으로 계산해 초당 30번 상태를 돌려줌.
    들어오기: /api a:'mmjoin' {code,id} → 한 번 쓰는 열쇠 k → wss://…/mm?k=… . 결과는 방의 r.mmr={id,w} 로도 알려서, 연결이 끊겨도 판이 이어짐 */
-const crypto=require('crypto'),{Sim,Brain,MAPS,PCE,NF,NE}=require('./mindsim.js');
+const crypto=require('crypto'),{Sim,Brain,MAPS,PCE,NF,NE,ASim,ABrain,loFix}=require('./mindsim.js');
 const KD='PNBRQK',T=1/60,TICK=1000/30,INTRO=5400,duels=new Map(),keys=new Map();let hook=null,loop=null;
 const r3=(k,v)=>typeof v=='number'?Math.round(v*1000)/1000:v,js=o=>JSON.stringify(o,r3),num=(v,a,b)=>typeof v=='number'&&isFinite(v)?v<a?a:v>b?b:v:0;
 exports.init=h=>{hook=h};/* {room(code)→방, over(방,결과)} */
 class Duel{
- constructor(r,d){this.code=r.code;this.id=d.id;this.S=new Sim(KD.includes(d.a)?d.a:'P',KD.includes(d.d)?d.d:'P',MAPS[d.map]?d.map:'board');this.at=Date.now();this.P=[0,1].map(()=>({ws:null,rdy:0,q:[],ack:0,bud:0,last:0,br:null,wv:''}));this.hist=[];this.go=0;this.rd=0;this.end=0;this.ob=''}
+ constructor(r,d){this.code=r.code;this.id=d.id;const A=KD.includes(d.a)?d.a:'P',B=KD.includes(d.d)?d.d:'P',mp=MAPS[d.map]?d.map:'board';this.ar=d.ar?1:0;this.pk=0;this.S=d.ar?new ASim(A,B,mp,Math.random,{mo:d.mo}):new Sim(A,B,mp);this.at=Date.now();this.P=[0,1].map(()=>({ws:null,rdy:0,q:[],ack:0,bud:0,last:0,br:null,wv:''}));this.hist=[];this.go=0;this.rd=0;this.end=0;this.ob=''}
  send(o,i){const t=js(o);for(const k of i==null?[0,1]:[i])this.P[k].ws?.send(t)}
- ready(i){const p=this.P[i];p.rdy=1;const n=Date.now();if(!this.rd)this.rd=n;if(this.go)this.send({k:'go',ms:this.go-n},i);else if(this.P.every(q=>q.rdy||q.br))this.start()}
+ ready(i){const p=this.P[i];p.rdy=1;const n=Date.now();if(!this.rd)this.rd=n;p.gone=0;if(this.go)this.send({k:'go',ms:this.go-n},i);else if(this.P.every(q=>q.rdy||q.br)){if(!this.ar)return this.start();/* 결투장: 20초 동안 무기 고르기 */if(!this.pk){this.pk=n+20000;this.send({k:'pick',ms:20000})}else this.send({k:'pick',ms:this.pk-n},i)}}
+ lo(i,o){if(!this.ar)return;const S=this.S;if(!this.go||Date.now()<this.go){if(!this.go)S.equip(S.E[i],loFix(o.lo));if(o.ok)this.P[i].lok=1}else if(!S.over)S.setLo(i,o.lo,o.ok)}
  start(){if(this.go)return;this.go=Date.now()+INTRO;this.send({k:'go',ms:INTRO})}
  cmds(i,l){const p=this.P[i];if(!this.go||Date.now()<this.go||!Array.isArray(l))return;for(const c of l.slice(0,30))if(Array.isArray(c)&&c[0]>p.ack&&c[0]>(p.q[p.q.length-1]?.[0]||0)&&p.q.length<40)p.q.push(c)}
  /* 쏜 사람 화면에 상대가 보이던 자리로 잠깐 되돌려 판정 (최대 0.35초) */
  past(i,rt,now){const h=this.hist,t=Math.max(now-350,Math.min(now,num(rt,0,1e15)));if(!h.length)return null;let b=h.length-1;while(b>0&&h[b].t>t)b--;const A=h[b],B=h[b+1],k=B?Math.max(0,Math.min(1,(t-A.t)/(B.t-A.t||1))):0,p=A.p[1-i],q=B?B.p[1-i]:p;return p.map((v,n)=>v+(q[n]-v)*k)}
- run(i,c,now){const S=this.S,e=S.E[i],f=S.E[1-i],b=c[5]|0,I={x:num(c[1],-1,1),z:num(c[2],-1,1),yaw:num(c[3],-1e4,1e4),pit:num(c[4],-1.5,1.5),fire:b&1,jump:b&2,skill:b&4,reload:b&8,zoom:b&16};let o=null;
-  if((b&5||e.chg>0)&&f.hp>0){const p=this.past(i,c[6],now);if(p){o=[f.x,f.y,f.z];[f.x,f.y,f.z]=p}}S.stepE(e,I,T);if(o)[f.x,f.y,f.z]=o}
+ run(i,c,now){const S=this.S,e=S.E[i],f=S.E[1-i],b=c[5]|0,I={x:num(c[1],-1,1),z:num(c[2],-1,1),yaw:num(c[3],-1e4,1e4),pit:num(c[4],-1.5,1.5),fire:b&1,jump:b&2,skill:b&4,reload:b&8,zoom:b&16,sel:b>>5&7};let o=null;
+  if((b&5||e.chg>0||e.fan>0)&&f.hp>0){const p=this.past(i,c[6],now);if(p){o=[f.x,f.y,f.z];[f.x,f.y,f.z]=p}}S.stepE(e,I,T);if(o)[f.x,f.y,f.z]=o}
  tick(now){const S=this.S;
-  if(!this.go){if(this.P.every(p=>p.br||p.rdy)||this.rd&&now-this.rd>15000)this.start();else if(now-this.at>30000)this.auto();return}
+  if(!this.go&&this.ar&&this.pk){if(now>=this.pk||this.P.every(p=>p.br||p.lok))this.start();return}
+  if(!this.go){if(this.ar&&this.P.every(p=>p.br||p.rdy)){this.pk=now+(this.P.every(p=>p.br)?0:20000);this.send({k:'pick',ms:20000});return}if(this.P.every(p=>p.br||p.rdy)||this.rd&&now-this.rd>15000)this.start();else if(now-this.at>30000)this.auto();return}
   if(now<this.go)return;if(this.end){if(now-this.end>9000)this.kill();return}
   if(!this.pt){this.pt=now-TICK;for(const p of this.P)p.last=now}const dt=Math.min(.12,(now-this.pt)/1000);this.pt=now;S.clock(dt);
   this.hist.push({t:now,p:S.E.map(e=>[e.x,e.y,e.z])});if(this.hist.length>16)this.hist.shift();
+  if(this.ar&&!S.over)this.P.forEach((p,i)=>{if(p.ws||p.br)p.gone=0;else{p.gone=p.gone||now;if(now-p.gone>25000)S.end(1-i,'quit')}});
   this.P.forEach((p,i)=>{p.bud=Math.min(.4,p.bud+dt*(p.q.length>6?1.1:1));
    if(p.br){while(p.bud>=T){p.bud-=T;S.stepE(S.E[i],p.br.act(T),T)}return}
    while(p.q.length&&p.bud>=T){p.bud-=T;const c=p.q.shift();p.ack=c[0];p.last=now;this.run(i,c,now)}
    if(!p.q.length&&now-p.last>300)while(p.bud>=T){p.bud-=T;S.stepE(S.E[i],{},T)}});
   for(let n=Math.max(1,Math.round(dt/T)),k=0;k<n;k++)S.stepW(dt/n);
-  const ev=S.ev;S.ev=[];const ob=js(S.objs.map(q=>[q.x,q.y,q.z,q.rt,q.held?q.held.i:-1])),wv=js(S.walls);
-  const base={k:'s',t:now,l:S.left,ev,d:S.decs.map(d=>({i:d.i,k:d.k,x:d.x,y:d.y,z:d.z,yaw:d.yaw}))};if(ob!=this.ob){this.ob=ob;base.o=JSON.parse(ob)}
-  this.P.forEach((p,i)=>{if(!p.ws)return;const e=S.E[i],f=S.E[1-i],o={...base,a:p.ack,m:NF.map(k=>e[k]??null),f:NE.map(k=>f[k]??null)};if(f.hook)o.fh=[f.hook.x,f.hook.y,f.hook.z];if(p.wv!=wv){p.wv=wv;o.w=S.walls}if(p.nw){p.nw=0;o.o=JSON.parse(ob)}if(S.over)o.over=S.over;p.ws.send(js(o))});
+  const ev=S.ev;S.ev=[];if(this.ar&&ev.some(x=>x.k=='spawn'))this.hist=[];const ob=js(S.objs.map(q=>[q.x,q.y,q.z,q.rt,q.held?q.held.i:-1])),wv=js(S.walls);
+  const base={k:'s',t:now,l:S.left,ev,d:S.decs.map(d=>({i:d.i,k:d.k,x:d.x,y:d.y,z:d.z,yaw:d.yaw}))};if(this.ar)base.q=S.pack();if(ob!=this.ob){this.ob=ob;base.o=JSON.parse(ob)}
+  this.P.forEach((p,i)=>{if(!p.ws)return;const e=S.E[i],f=S.E[1-i],o={...base,a:p.ack,m:(S.NF||NF).map(k=>e[k]??null),f:(S.NE||NE).map(k=>f[k]??null)};if(f.hook)o.fh=[f.hook.x,f.hook.y,f.hook.z];if(p.wv!=wv){p.wv=wv;o.w=S.walls}if(p.nw){p.nw=0;o.o=JSON.parse(ob)}if(S.over)o.over=S.over;p.ws.send(js(o))});
   if(S.over)this.done()}
- done(){this.end=Date.now();const r=hook.room(this.code);if(r)hook.over(r,{id:this.id,w:this.S.over.w})}
+ done(){this.end=Date.now();const r=hook.room(this.code);if(r)hook.over(r,{id:this.id,w:this.S.over.w,pt:this.S.pt})}
  /* 아무도 못 들어오면 기물끼리 알아서 */
- auto(){const S=this.S,B=[new Brain(S,0,2),new Brain(S,1,2)];for(let n=0;!S.over&&n<6000;n++){S.step(T,[B[0].act(T),B[1].act(T)]);S.ev=[]}if(!S.over)S.over={w:1,why:'time'};this.go=1;this.done()}
+ auto(){if(this.ar){this.S.over={w:-1,why:'time'};this.go=1;return this.done()}const S=this.S,B=[new Brain(S,0,2),new Brain(S,1,2)];for(let n=0;!S.over&&n<6000;n++){S.step(T,[B[0].act(T),B[1].act(T)]);S.ev=[]}if(!S.over)S.over={w:1,why:'time'};this.go=1;this.done()}
  kill(){duels.delete(this.code);for(const p of this.P)p.ws?.close();for(const[k,v]of keys)if(v.D===this)keys.delete(k)}
 }
 const all=()=>{const now=Date.now();for(const D of duels.values()){try{D.tick(now)}catch(e){console.error('[총싸움 오류]',e&&e.stack||e);if(!D.S.over)D.S.over={w:1,why:'err'};if(!D.end)D.done();else D.kill()}}
  if(!duels.size){clearInterval(loop);loop=null}};
 exports.join=(r,c,m)=>{let d=null;try{d=JSON.parse(r.g).mmd}catch{}if(r.mmr&&r.mmr.id===m.id)return{res:r.mmr.w};if(!d||d.id!==m.id)return{none:1};
  let D=duels.get(r.code);if(D&&D.id!==d.id){D.kill();D=null}if(!D){if(duels.size>60)return{none:1};D=new Duel(r,d);duels.set(r.code,D);loop=loop||setInterval(all,TICK)}
- const i=d.c==c?0:1,p=D.P[i];if(m.bot){if(!p.br){p.br=new Brain(D.S,i,2);if(!D.rd)D.rd=Date.now()}return{ok:1}}p.br=null;
+ const i=d.c==c?0:1,p=D.P[i];if(m.bot){if(!p.br){p.br=D.ar?new ABrain(D.S,i,2):new Brain(D.S,i,2);if(!D.rd)D.rd=Date.now()}return{ok:1}}p.br=null;
  for(const[k,v]of keys)if(v.D===D&&v.i==i)keys.delete(k);const k=crypto.randomBytes(18).toString('hex');keys.set(k,{D,i});return{k,i}};
 exports.count=()=>duels.size;
 /* ── 작은 웹소켓 ── */
@@ -48,4 +51,4 @@ class Ws{constructor(s,on){this.s=s;this.b=Buffer.alloc(0);this.ok=1;s.setNoDela
  close(){if(this.ok===1){try{this.raw(8,Buffer.alloc(0))}catch{}this.ok=0;this.s.end();setTimeout(()=>this.s.destroy(),1000).unref()}}}
 exports.upgrade=(q,s)=>{const m=/^\/mm\?k=([0-9a-f]{36})$/.exec(q.url||''),v=m&&keys.get(m[1]),w=q.headers['sec-websocket-key'];if(!v||!w||String(q.headers.upgrade).toLowerCase()!='websocket'){s.end('HTTP/1.1 400 Bad Request\r\nConnection: close\r\n\r\n');return}
  keys.delete(m[1]);s.write('HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: '+crypto.createHash('sha1').update(w+'258EAFA5-E914-47DA-95CA-C5AB0DC85B11').digest('base64')+'\r\n\r\n');
- const{D,i}=v,p=D.P[i];const ws=new Ws(s,t=>{if(p.ws!==ws)return;if(t==null){p.ws=null;return}let o;try{o=JSON.parse(t)}catch{return}if(!o)return;if(o.k=='c')D.cmds(i,o.l);else if(o.k=='r')D.ready(i);else if(o.k=='p')ws.send('{"k":"p","t":'+num(o.t,0,1e15)+'}');else if(o.k=='q'&&D.go&&Date.now()>D.go&&!D.S.over){D.S.E[i].hp=0;D.S.end(1-i,'quit')}});p.ws?.close();p.ws=ws;p.nw=1;p.wv='';p.q=[]};
+ const{D,i}=v,p=D.P[i];const ws=new Ws(s,t=>{if(p.ws!==ws)return;if(t==null){p.ws=null;return}let o;try{o=JSON.parse(t)}catch{return}if(!o)return;if(o.k=='c')D.cmds(i,o.l);else if(o.k=='r')D.ready(i);else if(o.k=='lo')D.lo(i,o);else if(o.k=='p')ws.send('{"k":"p","t":'+num(o.t,0,1e15)+'}');else if(o.k=='q'&&D.go&&Date.now()>D.go&&!D.S.over){D.S.E[i].hp=0;D.S.end(1-i,'quit')}});p.ws?.close();p.ws=ws;p.nw=1;p.wv='';p.q=[]};

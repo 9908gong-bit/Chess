@@ -137,7 +137,7 @@ async function setup(){
   await qubiGift();
   await q('ALTER TABLE users ADD COLUMN IF NOT EXISTS dia integer DEFAULT 0');await q('ALTER TABLE users ADD COLUMN IF NOT EXISTS skins text');await q('ALTER TABLE users ADD COLUMN IF NOT EXISTS skinon text');await q('ALTER TABLE users ADD COLUMN IF NOT EXISTS mainch integer');
   await q('ALTER TABLE users ADD COLUMN IF NOT EXISTS ws integer NOT NULL DEFAULT 0');
-  await q('ALTER TABLE users ADD COLUMN IF NOT EXISTS xp integer NOT NULL DEFAULT 0');await q('ALTER TABLE users ADD COLUMN IF NOT EXISTS bio text');await q('ALTER TABLE users ADD COLUMN IF NOT EXISTS avatar text');await q('ALTER TABLE users ADD COLUMN IF NOT EXISTS showcase text'); // 프로필: 경험치·자기소개·얼굴 액자·대표 캐릭터
+  await q('ALTER TABLE users ADD COLUMN IF NOT EXISTS xp integer NOT NULL DEFAULT 0');await q('ALTER TABLE users ADD COLUMN IF NOT EXISTS bio text');await q('ALTER TABLE users ADD COLUMN IF NOT EXISTS avatar text');await q('ALTER TABLE users ADD COLUMN IF NOT EXISTS showcase text');await q('ALTER TABLE users ADD COLUMN IF NOT EXISTS mmct text'); // 프로필, 총싸움 조작 설정: 경험치·자기소개·얼굴 액자·대표 캐릭터
   await q('CREATE TABLE IF NOT EXISTS friends(a text NOT NULL,b text NOT NULL,st text NOT NULL,at bigint NOT NULL,PRIMARY KEY(a,b))'); // 친구: a→b 신청(req), 서로 친구면 양쪽 ok
   await q('ALTER TABLE users ADD COLUMN IF NOT EXISTS xtal integer NOT NULL DEFAULT 0');await q('ALTER TABLE users ADD COLUMN IF NOT EXISTS rgrunes text');await q('ALTER TABLE users ADD COLUMN IF NOT EXISTS rgdex text');await q('ALTER TABLE users ADD COLUMN IF NOT EXISTS rgbest integer NOT NULL DEFAULT 0');await q('ALTER TABLE users ADD COLUMN IF NOT EXISTS srbest integer NOT NULL DEFAULT 0');await q('ALTER TABLE users ADD COLUMN IF NOT EXISTS srwin boolean NOT NULL DEFAULT false');await q('ALTER TABLE users ADD COLUMN IF NOT EXISTS srdia_day text'); // 던전: 크리스탈, 던전 룬, 도감
   for(const r of await q('SELECT nick FROM users WHERE nick IS NOT NULL'))nicks.add(r.nick.toLowerCase());
@@ -589,6 +589,7 @@ exports.handle=async function(m,req,kick){
     return duomp.api({id:c.u.id,n:c.u.nick||'이름 없음',own:[...Array(100).keys()].filter(i=>owns(c.u,i))},m)}
   if(a=='duelmp'){ // 마스터G의 결투장: duelsv.js
     if(limited('dul'+c.u.id,1500)||m.op=='join'&&limited('duj'+c.u.id,40))return{err:'요청이 너무 많아요. 잠시 후 다시 해 주세요.'};
+    if(m.op=='ct'){if(m.ct==null)return{ct:c.u.mmct||''};const t=String(m.ct);if(t.length>4000||t[0]!='{')return{err:'저장하지 못했어요.'};try{JSON.parse(t)}catch{return{err:'저장하지 못했어요.'}}await q('UPDATE users SET mmct=$2 WHERE id=$1',[c.u.id,t]);c.u.mmct=t;return{ok:1}} // 조작 설정 저장
     const o=duelsv.api({id:c.u.id,n:c.u.nick||'이름 없음'},m);if(o.st=='bot')o.bot={n:rangeBot(c.u.id).n};return o}
   if(a=='srmp'){ // 사격장 멀티: rangemp.js
     if(!relOK('char',34)&&c.u.role!='gm')return{err:'아직 열리지 않았어요.'};
