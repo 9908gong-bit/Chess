@@ -127,7 +127,8 @@ function lobbyApi(m,pid,now,ch){
 }
 const errRate=new Map(); // 화면 오류 기록 횟수 제한
 const wake=code=>{for(const f of waits.get(code)||[])setImmediate(f)};
-mind.init({room:c=>{const r=rooms.get(c);return r&&!r.left&&!r.closed?r:null},over:(r,res)=>{r.mmr=res;r.v++;wake(r.code)}});
+const duelsv=require('./duelsv.js');duelsv.init(mind); // 마스터G의 결투장
+mind.init({room:c=>{const d=duelsv.room(c);if(d)return d;const r=rooms.get(c);return r&&!r.left&&!r.closed?r:null},over:(r,res)=>{if(r.M)return duelsv.over(r,res);r.mmr=res;r.v++;wake(r.code)}});
 function api(m){
   const now=Date.now(),{a,pid}=m,ch=Number.isInteger(m.ch)&&m.ch>=0&&m.ch<100?m.ch:0;
   for(const[k,r]of rooms)if(now-Math.max(...Object.values(r.seen))>6e5)rooms.delete(k);

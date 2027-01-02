@@ -13,7 +13,7 @@ class Duel{
  /* 쏜 사람 화면에 상대가 보이던 자리로 잠깐 되돌려 판정 (최대 0.35초) */
  past(i,rt,now){const h=this.hist,t=Math.max(now-350,Math.min(now,num(rt,0,1e15)));if(!h.length)return null;let b=h.length-1;while(b>0&&h[b].t>t)b--;const A=h[b],B=h[b+1],k=B?Math.max(0,Math.min(1,(t-A.t)/(B.t-A.t||1))):0,p=A.p[1-i],q=B?B.p[1-i]:p;return p.map((v,n)=>v+(q[n]-v)*k)}
  run(i,c,now){const S=this.S,e=S.E[i],f=S.E[1-i],b=c[5]|0,I={x:num(c[1],-1,1),z:num(c[2],-1,1),yaw:num(c[3],-1e4,1e4),pit:num(c[4],-1.5,1.5),fire:b&1,jump:b&2,skill:b&4,reload:b&8,zoom:b&16};let o=null;
-  if(b&5&&f.hp>0){const p=this.past(i,c[6],now);if(p){o=[f.x,f.y,f.z];[f.x,f.y,f.z]=p}}S.stepE(e,I,T);if(o)[f.x,f.y,f.z]=o}
+  if((b&5||e.chg>0)&&f.hp>0){const p=this.past(i,c[6],now);if(p){o=[f.x,f.y,f.z];[f.x,f.y,f.z]=p}}S.stepE(e,I,T);if(o)[f.x,f.y,f.z]=o}
  tick(now){const S=this.S;
   if(!this.go){if(this.P.every(p=>p.br||p.rdy)||this.rd&&now-this.rd>15000)this.start();else if(now-this.at>30000)this.auto();return}
   if(now<this.go)return;if(this.end){if(now-this.end>9000)this.kill();return}
