@@ -34,20 +34,43 @@ const KEY='rRseEfaqQtTdwWczxvg',VOW=['k','o','i','O','j','p','u','P','h','hk','h
 const qwerty=w=>[...w].map(ch=>{const k=ch.charCodeAt(0)-0xAC00;if(k<0||k>11171)return'';return KEY[Math.floor(k/588)]+VOW[Math.floor(k%588/28)]+FIN[k%28]}).join('').toLowerCase();
 const yy=()=>String(pick([85,88,90,92,93,94,95,96,97,98,99,0,1,2,3,4,5,6,7,8,9,10,11])).padStart(2,'0'),num=()=>chance(.3)?yy():chance(.4)?String(1+Math.floor(Math.random()*99)):pick(['123','1004','777','7','99','11','0','486','1234','2580','0412','1225','0101','69','88','3']);
 const cap=w=>chance(.18)?w[0].toUpperCase()+w.slice(1):w;
+// 직접 적은 닉네임 묶음. 비슷한 낱말이 겹치지 않게 골라 씀
+const NKP=`밥먹고올게 퇴근하고싶다 월급루팡 수학포기함 시험망했어 초코우유사줘 왜안돼지 이거어떻게해 닉뭘로하지 새벽세시반 엄마몰래 숙제는내일 진짜이게맞나 아몰랑 그럴수있지 어쩌라고요 잠만보 주말언제와 버스놓침 김치찌개 국물이끝내줘 계란말이 라볶이 민초단장 반숙파 얼죽아 아이스티 두유 콜라제로 사이다한캔 편의점가자 삼각김밥 불닭 군만두서비스 돈까스망치 냉면육수 비빔막국수 콩국수에소금 제육볶음 육개장큰컵 누룽지 약과 호두과자 찹쌀떡 식혜 옥수수수염 번데기 소떡소떡 탕후루 꿀호떡 대파
+이불밖은위험 지하철이호선 강남역열번출구 부산갈매기 제주감귤 대구사람 전주한옥 춘천닭갈비 속초바다 여수밤바다 목포는항구 울산큰고래 인천상륙 수원왕갈비 안동찜닭 포항물회 동해물과 한강라면 남산타워 을지로 성수동 망원시장 정자역 판교노예 노량진
+잠실새내 물리학과 경영학과 공대생 재수생 삼수는없다 복학생김씨 취준생 신입사원 대리기사 과장님 야근요정 칼퇴 연차쓸래 백수탈출 알바가기싫다 교생쌤 체육쌤 반장 급식실앞 매점빵 축구부 농구화끈 배드민턴 클라이밍 수영강습 헬스등록만 러닝크루 등산스틱 낚시꾼 캠핑의자 자전거도둑 킥보드
+콩이누나 뽀삐아빠 나비집사 초코언니 보리맘 탄이형 두부네 몽실 까망이 흰둥 삼색이 치즈냥 길냥이밥 앵무새똑똑 고슴도치 도마뱀꼬리 금붕어기억력 너구리한마리 수달 쿼카 미어캣 알파카 나무늘보 바다표범 해파리냉채 오징어땅콩 낙지 문어발 꽃게랑 갈치 고등어 멸치볶음 꽁치 삼치
+무릎담요 슬리퍼 양말한짝 안경닦이 충전기 이어폰한쪽 공유기 키보드청소 마우스패드 모니터암 선풍기 전기장판 가습기 보조배터리 리모컨어디 우산두고옴 장바구니 빨래건조대 형광펜 지우개똥 샤프심 수정테이프 계산기 달력 책갈피 포스트잇 스테이플러
+비오는날 눈오는밤 안개 소나기 장마철 가을하늘 초승달 그믐 은하수 오로라 별똥별 노을 새벽공기 봄바람 첫눈 낙엽 단풍 모닥불 파도 등대 무인도 오두막 골목길 막차 환승입니다 종점 급행 간이역 고속도로 휴게소 톨게이트
+하루만더 괜찮아 천천히 느긋하게 아무생각 멍때리기 심호흡 늦잠 낮잠두시간 알람끄고 오분만 꿈나라 밤샘 불면증 커피수혈 에너지음료 비타민 홍삼 감기조심 허리아파 거북목 손목보호 안약
+한판만 져도괜찮 살살해줘 실수였음 방금그거취소 손이미끄러짐 생각중 시간끌기아님 초짜입니다 배우는중 오늘은이긴다 연패중 본전만하자 승률반반 즐겜 빡겜 뇌정지 계산미스 멘탈바사삭 급발진 침착해 퀸은지킨다 폰돌이 나이트무브 룩들어 비숍길막 왕은도망중 스테일
+무명 나그네 여행자 손님 이방인 행인일 옆집사람 윗집소음 막내 둘째딸 장남 외동 삼촌 이모부 할머니손맛 동네형 반장엄마 사촌동생 쌍둥이자리 물병 전갈 염소 황소고집 백마 은행나무 선인장 다육이 몬스테라 민들레 해바라기 수국 동백 라벤더 자스민 유칼립 대나무숲 이끼 버섯
+재즈 통기타 드럼스틱 피아노학원 바이올린 베이스맨 노래방점수 락발라드 인디 코러스 메트로놈 필름카메라 수채화 크레파스 도예 뜨개질 퍼즐조각 종이접기 프라모델 보드게임 바둑삼급 장기두는집 오목 큐브 다트 볼링공 당구장집아들 탁구 테니스엘보
+가나다라 가가가 뀨 뿅 흠냐 띠용 으악 우다다 삐약 꽥 음매 헉 쩝쩝 냠냠 두둥 짜잔 룰루 쿨쿨 반짝 뒹굴 꼬물 오예 에헴 호잇 얍 영차 아자자 읏차`.split(/\s+/),
+NKE=`Haru velvet09 zxcv1234 asdf0987 qwer55 Noel minari lumos kkwak pudding0 Milo odoroki sonamu Rien daisy13 mellow cobalt maple88 Juno tangtang oreoz bonbon haneul2 yeoreum gaeul bomi99 Winter0 seoulite busanman jejuya ohmyking checkplz gambit77 e4e5 Nf3 sicilian opening0 endgame1 castleqq enpassant zugzwang pawnstar1 blunder9 kingside tempo64 dd33 hhh777 aaaa12 lIlIl x0x0x kimchi1 soju ramyun9 tteok bap2 gimbab mandoo87 coffee4me latte02 espresso americano7 teatime matcha0 cider9 penguin3 otter shiba77 corgi corgi12 nabi0 mango31 kiwi lychee plum06 grape1 basil thyme rosemary indigo violet4 amber scarlet olive21 ivory9 pebble river88 canyon harbor7 island0 comet orbit5 saturn apollo13 echo99 vinyl radio1 cassette synth8 tempo9 bass4 drum0 pixel8 arcade1 retro95 glitch vector2 cursor7 nullnull tab4 shift0 ctrlz altf4 enter1 backspace noname1 someone0 whoami nobody3 guest77 player2 hello12 goodbye0 maybe later99 sleep4 yawn nap2 lazyday monday sunday7 june06 april4 october9 dec25 y2k00`.split(/\s+/),
+NKR='minjun seojun doyun siwoo hajun jiho junwoo gunwoo hyunwoo woojin sunwoo minjae yeonwoo seungwoo junhyuk jihoon jiwoo seoyeon seoyun hayun minseo jimin yunseo chaewon sua jia daeun yerin sumin hyewon sungmin donghyun jaehyun youngjin taemin jungmin eunji seulgi taeyang hangyul garam suho yujin dain jinho kyungsoo sangmin byungho mina hana yuna soojin'.split(' '),
+NKN='감자 우산 연필 구름 모래 기차 사과 바람 호수 나침반 단추 풍선 벽돌 종이 유리 시계 램프 지도 열쇠 그네 모자 장갑 목도리 주전자 냄비 접시 국자 바구니 사다리 망치 톱니 나사 자석 돋보기 저울 도장 편지 엽서 봉투 우표 신문 잡지 공책 물감 붓 팔레트 액자 화분 씨앗 새싹 뿌리 열매 가시 넝쿨 잔디 언덕 계곡 폭포 늪 사막 빙하 화산 동굴 절벽 해변 조개 소라 산호 진주'.split(' ');
+const nkD=()=>String(1+Math.floor(Math.random()*12)).padStart(2,'0')+String(1+Math.floor(Math.random()*28)).padStart(2,'0');
 const MAKERS=[
- [18,()=>pick(ADJ)+pick(NOUN)+(chance(.2)?num():'')],
- [10,()=>pick(GIVEN)+(chance(.5)?pick(['이','짱','쓰','님','99','','','']):num())],
- [6,()=>pick(SUR)+pick(GIVEN)+(chance(.35)?num():'')],
- [12,()=>qwerty(chance(.5)?pick(SUR)+pick(GIVEN):pick(GIVEN))+(chance(.75)?num():'')],
- [12,()=>cap(pick(EN))+(chance(.45)?pick(EN):num())],
- [6,()=>[...Array(chance(.5)?3:2)].map(()=>pick('abcdefghijklmnoprstwy')).join('')+(chance(.5)?yy()+pick(['','','01','12','23','07']):pick(['0412','1225','1004','0303','0815']))],
- [12,()=>pick(CHESSW)+pick(TAIL)+(chance(.15)?num():'')],
- [10,()=>pick(NOUN)+pick(['러버','덕후','공주','왕자','짱','킹','대장','조아','최고','맛집','파','사랑','','',''])+(chance(.35)?num():'')],
- [4,()=>{const n=pick(NOUN);return chance(.5)?n+n:n+pick(['123','1','2','00','0'])}],
- [5,()=>pick(['오늘도','내일은','그냥','아무나','진짜','나는야','우리집','동네','월요일','새벽'])+pick(NOUN.concat(TAIL))],
- [5,()=>cap(pick(EN))+pick(['_','',''])+pick(GIVEN.map(qwerty).slice(0,30))]];
+ [34,()=>pick(NKP)],
+ [12,()=>pick(NKE)],
+ [7,()=>pick(NKP)+Math.floor(chance(.6)?1+Math.random()*9:10+Math.random()*90)],
+ [13,()=>{const r=cap(pick(NKR));return r+(chance(.25)?'':chance(.5)?yy():chance(.5)?nkD():String(Math.floor(Math.random()*999)))}],
+ [9,()=>qwerty(pick(SUR)+pick(GIVEN))+(chance(.5)?yy():'')],
+ [9,()=>[...Array(chance(.75)?3:2)].map(()=>pick('abcdefghijklmnoprstwy')).join('')+(chance(.5)?yy():chance(.6)?nkD():yy()+nkD().slice(0,2))],
+ [5,()=>pick(SUR)+pick(GIVEN)],
+ [3,()=>pick(GIVEN)+pick(['이다','아빠','맘','형','누나','동생','임','입니당','스'])],
+ [1,()=>pick(NKN)+pick(NKN)],
+ [2,()=>pick(NKN)+(10+Math.floor(Math.random()*990))]];
 const TOTAL=MAKERS.reduce((a,m)=>a+m[0],0),recentBot=new Map();
-exports.botNick=uid=>{const seen=recentBot.get(uid)||[];for(let k=0;k<60;k++){let r=Math.random()*TOTAL,f=MAKERS[0][1];for(const[w,g]of MAKERS){if((r-=w)<0){f=g;break}}const n=f().replace(/[^가-힣a-zA-Z0-9]/g,'');if(nickBad(n)||nicks.has(n.toLowerCase())||seen.includes(n))continue;recentBot.set(uid,[...seen,n].slice(-80));return n}return'체스'+Math.floor(1000+Math.random()*9000)};
+/* 비슷한 이름 막기: 이어진 두 글자(영문은 네 글자)가 같은 이름이 몇 개인지 셈 */
+const nkPcs=n=>{const o=new Set();for(const w of n.toLowerCase().match(/[가-힣]+|[a-z]+/g)||[]){const k=w.charCodeAt(0)>127?2:4;for(let i=0;i+k<=w.length;i++)o.add(w.slice(i,i+k))}return[...o]};
+const nkNear=(n,L)=>{const P=nkPcs(n);return L.some(x=>{const Q=nkPcs(x);return P.some(p=>Q.includes(p))})};
+const nkRoll=()=>{let r=Math.random()*TOTAL,f=MAKERS[0][1];for(const[w,g]of MAKERS){if((r-=w)<0){f=g;break}}return f().replace(/[^가-힣a-zA-Z0-9]/g,'').slice(0,10)};
+exports.botNick=uid=>{const seen=recentBot.get(uid)||[],near=seen.slice(-25);for(let k=0;k<80;k++){const n=nkRoll();if(nickBad(n)||nicks.has(n.toLowerCase())||seen.includes(n)||(k<60&&nkNear(n,near)))continue;recentBot.set(uid,[...seen,n].slice(-80));return n}return pick(NKR).slice(0,6)+Math.floor(1000+Math.random()*9000)};
+/* 래더 봇 이름: 같은 조각을 쓰는 이름이 둘을 넘지 않게. 예전 조합식 이름(졸린고양이·체스고수 등)과 서로 닮은 이름만 새로 지음 */
+const NKOLD=new RegExp('^('+ADJ.join('|')+')('+NOUN.join('|')+')|^('+CHESSW.join('|')+')('+TAIL.join('|')+')|^('+NOUN.join('|')+')(러버|덕후|공주|왕자|짱|킹|대장|조아|최고|맛집|파|사랑|'+NOUN.join('|')+'|[0-9])|^('+EN.join('|')+')('+EN.join('|')+')$|^(오늘도|내일은|그냥|아무나|진짜|나는야|우리집|동네|월요일|새벽)('+NOUN.concat(TAIL).join('|')+')','i');
+const nkCnt=()=>{const c=new Map();return{ok:n=>nkPcs(n).every(p=>(c.get(p)||0)<2),add:n=>nkPcs(n).forEach(p=>c.set(p,(c.get(p)||0)+1))}};
+const nkMake=C=>{for(let k=0;k<400;k++){const n=nkRoll();if(nickBad(n)||nicks.has(n.toLowerCase())||NKOLD.test(n)||!C.ok(n))continue;return n}return null};
 exports.nickBad=nickBad;
 const gmId=(process.env.GM_ID||'').trim().toLowerCase(),gmPw=process.env.GM_PASSWORD||'';
 let db=null;
@@ -139,18 +162,20 @@ const seasonNow=()=>{const d=new Date(Date.now()+9*3600e3);return d.getUTCFullYe
 const rkLoad=u=>{try{return JSON.parse(u.rk||'{}')||{}}catch{return{}}};
 const rkFresh=(r,s)=>({s,pn:0,pw:0,g:0,w:0,mg:r.mg||0,last:r.last||''});
 const placed=r=>(r.pn||0)>=5&&r.div!=null,scoreOf=r=>placed(r)?r.div*100+r.lp:-1;
+const rkOrder=(a,b)=>b.r.div-a.r.div||b.r.lp-a.r.lp||(b.r.w||0)/(b.r.g||1)-(a.r.w||0)/(a.r.g||1)||(a.id<b.id?-1:1);
+const rkLp=(r,champ)=>!placed(r)?null:champ?(r.div-MASTER0)*100+r.lp:r.lp; // 챔피언은 마스터3부터 모은 점수 (순위와 점수 순서가 맞게)
 const divLabel=div=>{const v=DIVS[Math.max(0,Math.min(TOPDIV,div))];return v.n+' '+v.d};
 const rkLabel=(r,champ)=>!placed(r)?'배치고사 '+(r.pn||0)+'/5':champ?'챔피언':divLabel(r.div);
 exports.DIVS=DIVS;exports.divLabel=divLabel;
 const rkLocks=new Map(),rkLock=(id,f)=>{const p=(rkLocks.get(id)||Promise.resolve()).then(f,f);rkLocks.set(id,p.catch(()=>{}));return p};
 let rkBoard=null,rkBoardAt=0;
 async function rkAll(){if(rkBoard&&Date.now()-rkBoardAt<5000)return rkBoard;const s=seasonNow(),rows=await q('SELECT id,nick,rk FROM users WHERE rk IS NOT NULL');
-  rkBoard=rows.map(x=>({id:x.id,nick:x.nick||'',r:rkLoad(x)})).filter(x=>x.r.s==s&&placed(x.r)).sort((a,b)=>scoreOf(b.r)-scoreOf(a.r));rkBoardAt=Date.now();return rkBoard}
+  rkBoard=rows.map(x=>({id:x.id,nick:x.nick||'',r:rkLoad(x)})).filter(x=>x.r.s==s&&placed(x.r)).sort(rkOrder);rkBoardAt=Date.now();return rkBoard}
 const champs=list=>new Set(list.filter(x=>x.r.div>=MASTER0).slice(0,100).map(x=>x.id));
 let rolled=null;
 async function rollover(){const s=seasonNow();if(s===rolled)return;rolled=s; // 지난 시즌 정리: 끝난 티어로 골드 보상, 새 시즌은 배치고사부터
   const rows=await q('SELECT id,rk FROM users WHERE rk IS NOT NULL'),old=rows.map(x=>({id:x.id,r:rkLoad(x)})).filter(x=>x.r.s!=null&&x.r.s<s);
-  const ch=champs(old.filter(x=>placed(x.r)).sort((a,b)=>scoreOf(b.r)-scoreOf(a.r)));
+  const ch=champs(old.filter(x=>placed(x.r)).sort(rkOrder));
   for(const x of old){let g=0,last=x.r.last||'';if(placed(x.r)){const lab=rkLabel(x.r,ch.has(x.id));g=REWARD[ch.has(x.id)?'챔피언':DIVS[x.r.div].n]||0;last='시즌 '+(x.r.s-SEASON0+1)+' '+lab}
     await q('UPDATE users SET rk=$2,coins=coins+$3 WHERE id=$1',[x.id,JSON.stringify({...rkFresh(x.r,s),last}),g])}
   rkBoard=null;cache.clear();
@@ -173,7 +198,7 @@ function rkApply(r,won,oppDiv,left){let d=0,note='';
   return{d,note}}
 // 랭킹전 결과 반영. oppDiv: 상대 단계(배치 중이면 null)
 exports.rankResult=(uid,won,oppDiv,left)=>rkLock(uid,async()=>{const x=await rkGet(uid);if(!x)return null;const r=x.r,{d,note}=rkApply(r,won,oppDiv,left);
-  await rkPut(uid,r);const all=await rkAll();return{d,note,label:rkLabel(r,champs(all).has(uid)),lp:placed(r)?r.lp:null,ser:r.ser||null,pn:r.pn}});
+  await rkPut(uid,r);const all=await rkAll();return{d,note,label:rkLabel(r,champs(all).has(uid)),lp:rkLp(r,champs(all).has(uid)),ser:r.ser||null,pn:r.pn}});
 // ===== 래더 봇: 랭킹전에 상주하는 봇 계정들. 서로 대결하며 알아서 점수를 올리고 내림 =====
 // 아이디는 '~bot…'이라 가입·로그인 규칙에 맞지 않아 아무도 로그인할 수 없음. 실력은 아이디로 정해진 숨은 값
 const LADDER_N=Number(process.env.LADDER_BOTS??450),LADDER_GPD=Number(process.env.LADDER_GAMES??22); // 봇 수, 봇 1명이 하루에 하는 판수
@@ -185,7 +210,10 @@ function ladderGame(A){if(A.r.s!==seasonNow())A.r=rkFresh(A.r,seasonNow());const
   p=1/(1+Math.pow(10,(800+sc/2+(Math.random()-.5)*100-skillOf(A.id))/400));rkApply(A.r,Math.random()<p,placed(A.r)?od:null,false)}
 async function ladderSave(list){for(const x of list)await q('UPDATE users SET rk=$2 WHERE id=$1',[x.id,JSON.stringify(x.r)]);rkBoard=null}
 async function ladderInit(){if(!LADDER_N)return;const rows=await q("SELECT id,nick,rk FROM users WHERE role='bot'");ladder=rows.map(x=>({id:x.id,nick:x.nick,r:rkLoad(x)}));
-  const add=[];while(ladder.length+add.length<LADDER_N){const id='~bot'+crypto.randomBytes(5).toString('hex'),nick=exports.botNick(id);
+  const C=nkCnt();let nkN=0;for(const x of ladder){if(x.nick&&!NKOLD.test(x.nick)&&C.ok(x.nick)){C.add(x.nick);continue}
+    const n=nkMake(C);if(!n)continue;try{await q('UPDATE users SET nick=$2 WHERE id=$1',[x.id,n])}catch{continue}nicks.delete(String(x.nick).toLowerCase());nicks.add(n.toLowerCase());x.nick=n;C.add(n);nkN++}
+  if(nkN){rkBoard=null;console.log('이름 정리',nkN)}
+  const add=[];while(ladder.length+add.length<LADDER_N){const id='~bot'+crypto.randomBytes(5).toString('hex'),nick=nkMake(C)||exports.botNick(id);C.add(nick);
     await q("INSERT INTO users(id,pass,role,nick) VALUES($1,$2,'bot',$3) ON CONFLICT (id) DO NOTHING",[id,'x:'+crypto.randomBytes(16).toString('hex'),nick]);await giveTag(id);nicks.add(nick.toLowerCase());add.push({id,nick,r:rkFresh({},seasonNow())})}
   if(add.length){ladder=ladder.concat(add); // 처음 만들 때는 시즌 시작부터 지금까지 했을 만큼 미리 대결
     const d=new Date(Date.now()+9*3600e3),days=d.getUTCDate()-1+d.getUTCHours()/24,games=Math.round(ladder.length*LADDER_GPD*Math.max(.3,days)/2);
@@ -206,8 +234,8 @@ exports.rangeBot=rangeBot;
 exports.ladderResult=(id,won,oppDiv)=>rkLock(id,async()=>{const x=ladder.find(y=>y.id==id);if(!x)return;const g=await rkGet(id);if(!g)return;x.r=g.r;rkApply(x.r,won,oppDiv,false);await rkPut(id,x.r)});
 // 랭킹 화면 정보
 async function rankInfo(uid,cn){const x=await rkGet(uid),r=x.r,all=await rkAll(),ch=champs(all),pos=all.findIndex(y=>y.id==uid);
-  return{season:seasonNow()-SEASON0+1,label:rkLabel(r,ch.has(uid)),tier:placed(r)?(ch.has(uid)?'챔피언':DIVS[r.div].n):'',lp:placed(r)?r.lp:null,ser:r.ser||null,pn:r.pn||0,pw:r.pw||0,g:r.g||0,w:r.w||0,mg:cn,need:RANK_CH,last:r.last||'',pos:pos>=0?pos+1:null,
-    top:all.slice(0,10).map(y=>({nick:y.nick,label:rkLabel(y.r,ch.has(y.id)),lp:y.r.lp,g:y.r.g||0,w:y.r.w||0}))}}
+  return{season:seasonNow()-SEASON0+1,label:rkLabel(r,ch.has(uid)),tier:placed(r)?(ch.has(uid)?'챔피언':DIVS[r.div].n):'',lp:rkLp(r,ch.has(uid)),ser:r.ser||null,pn:r.pn||0,pw:r.pw||0,g:r.g||0,w:r.w||0,mg:cn,need:RANK_CH,last:r.last||'',pos:pos>=0?pos+1:null,
+    top:all.slice(0,10).map(y=>({nick:y.nick,label:rkLabel(y.r,ch.has(y.id)),lp:rkLp(y.r,ch.has(y.id)),g:y.r.g||0,w:y.r.w||0}))}}
 async function rankPeek(uid){const x=await rkGet(uid),all=await rkAll();return{div:placed(x.r)?x.r.div:null,label:rkLabel(x.r,champs(all).has(uid)),mg:x.r.mg||0}}
 // ===== 일일 미션 · 출석 =====
 // 미션은 하루에 난이도별 1개씩(한국 시간 0시 초기화). 매칭·랭킹전·대기실·놀이방의 유효한 판(10수 이상)만 셈. AI 대전은 제외
@@ -448,7 +476,7 @@ exports.handle=async function(m,req,kick){
   }
   if(a=='ranktop'){ // 공개 순위표 (베타 계정 랭킹전용): 상위 10명, 내 점수의 순위, 근처 래더 봇
     const all=await rkAll(),ch=champs(all),sc=Number(m.score),dv=m.div==null?null:Number(m.div);
-    return{top:all.slice(0,10).map(y=>({nick:y.nick,label:rkLabel(y.r,ch.has(y.id)),lp:y.r.lp,g:y.r.g||0,w:y.r.w||0})),pos:Number.isFinite(sc)&&sc>=0?all.filter(y=>scoreOf(y.r)>sc).length+1:null,champMin:(()=>{const l=all.filter(x=>ch.has(x.id));return l.length>=100?scoreOf(l[l.length-1].r):null})(),bot:exports.ladderPick(Number.isFinite(dv)?dv:null),season:seasonNow()-SEASON0+1}}
+    return{top:all.slice(0,10).map(y=>({nick:y.nick,label:rkLabel(y.r,ch.has(y.id)),lp:rkLp(y.r,ch.has(y.id)),g:y.r.g||0,w:y.r.w||0})),pos:Number.isFinite(sc)&&sc>=0?all.filter(y=>scoreOf(y.r)>sc||scoreOf(y.r)==sc&&dv!=null&&y.r.div>dv).length+1:null,champMin:(()=>{const l=all.filter(x=>ch.has(x.id));return l.length>=100?scoreOf(l[l.length-1].r):null})(),bot:exports.ladderPick(Number.isFinite(dv)?dv:null),season:seasonNow()-SEASON0+1}}
   const key=sha(String(m.token||''));
   if(a=='logout'){const o=cache.get(key);if(o)pres.off(o.u.id).catch(()=>{});cache.delete(key);await q('DELETE FROM sessions WHERE token=$1',[key]);return{}}
   let c=cache.get(key);
